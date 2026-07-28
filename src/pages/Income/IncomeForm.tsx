@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 
 interface IncomeFormProps {
   onCreate: (income: any) => void;
@@ -11,6 +11,7 @@ export default function IncomeForm({
   onClose,
   initialValues,
 }: IncomeFormProps) {
+  const dateInputRef = useRef(null);
   const [source, setSource] = useState(initialValues?.source || "Salary");
   const [amount, setAmount] = useState(
     initialValues?.amount ? String(initialValues.amount) : "",
@@ -69,9 +70,11 @@ export default function IncomeForm({
         <label style={{ color: "var(--ink)" }}>
           Date
           <input
+            ref={dateInputRef}
             style={{ color: "var(--ink)" }}
             type="date"
             value={date}
+            onClick={() => dateInputRef.current?.showPicker()}
             onChange={(event) => setDate(event.target.value)}
             required
           />

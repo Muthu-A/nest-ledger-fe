@@ -7,15 +7,27 @@ import {
   TrendingUp,
   Pencil,
   Trash2,
+  Home,
+  Car,
+  Plane,
+  GraduationCap,
+  Shield,
+  Heart,
+  PiggyBank,
+  Briefcase,
+  Gift,
 } from "lucide-react";
-import GoalProgressChart from "./GoalProgressChart";
+import DonutChart from "../../components/common/DonutChart";
+import GoalsOverviewChart from "./GoalsOverviewChart";
 import "./goals.css";
+import "../Dashboard/dashboard.css";
 import Button from "../../components/common/Button";
 import Modal from "../../components/common/Modal";
 import CreateGoalModal from "./CreateGoalModal";
 import { goalService } from "../../services/goalService";
 import GoalsSkeleton from "./GoalsSkeleton";
-import SummaryCard from "../../components/common/SummaryCard";
+import SummaryCardsGrid from "../../components/common/SummaryCardsGrid";
+import EmptyStateCard from "../../components/common/EmptyStateCard";
 
 const formatIndianAmount = (amount: number): string => {
   if (amount >= 10000000) {
@@ -42,6 +54,83 @@ interface Goal {
   progress?: number;
   remainingAmount?: number;
 }
+
+const getGoalIcon = (goal: any) => {
+  const value = `${goal.goalName} ${goal.category || ""}`.toLowerCase();
+
+  if (value.includes("house") || value.includes("home"))
+    return {
+      icon: <Home size={18} />,
+      bg: "#EEF4FF",
+      color: "#3B82F6",
+    };
+
+  if (value.includes("car") || value.includes("vehicle"))
+    return {
+      icon: <Car size={18} />,
+      bg: "#F4EFFF",
+      color: "#8B5CF6",
+    };
+
+  if (
+    value.includes("travel") ||
+    value.includes("vacation") ||
+    value.includes("trip")
+  )
+    return {
+      icon: <Plane size={18} />,
+      bg: "#ECFDF5",
+      color: "#16A34A",
+    };
+
+  if (value.includes("education") || value.includes("study"))
+    return {
+      icon: <GraduationCap size={18} />,
+      bg: "#FFF7ED",
+      color: "#F59E0B",
+    };
+
+  if (value.includes("emergency"))
+    return {
+      icon: <Shield size={18} />,
+      bg: "#FEF2F2",
+      color: "#EF4444",
+    };
+
+  if (value.includes("wedding"))
+    return {
+      icon: <Heart size={18} />,
+      bg: "#FDF2F8",
+      color: "#EC4899",
+    };
+
+  if (value.includes("retirement"))
+    return {
+      icon: <PiggyBank size={18} />,
+      bg: "#ECFEFF",
+      color: "#06B6D4",
+    };
+
+  if (value.includes("business"))
+    return {
+      icon: <Briefcase size={18} />,
+      bg: "#EFF6FF",
+      color: "#2563EB",
+    };
+
+  if (value.includes("gift"))
+    return {
+      icon: <Gift size={18} />,
+      bg: "#F5F3FF",
+      color: "#7C3AED",
+    };
+
+  return {
+    icon: <Target size={18} />,
+    bg: "#F3F4F6",
+    color: "#6B7280",
+  };
+};
 
 export default function GoalsPage() {
   const [isContributionOpen, setIsContributionOpen] = useState(false);
@@ -92,46 +181,78 @@ export default function GoalsPage() {
   const totalTarget = goals.reduce((sum, goal) => sum + goal.targetAmount, 0);
   const totalSaved = goals.reduce((sum, goal) => sum + goal.currentAmount, 0);
   const totalGoals = goals.length;
+  const savedPercentage =
+    totalTarget > 0 ? Number(((totalSaved / totalTarget) * 100).toFixed(1)) : 0;
   const activeGoals = goals.filter((goal) => goal.status === "ACTIVE").length;
+  const completedGoals = goals.filter((goal) => goal.status === "COMPLETED");
 
-  const chartData = goals.map((goal) => ({
+  const overviewData = goals.map((goal) => ({
     name: goal.goalName,
+    target: goal.targetAmount,
     saved: goal.currentAmount,
-    remaining: goal.targetAmount - goal.currentAmount,
+    remaining: Math.max(goal.targetAmount - goal.currentAmount, 0),
   }));
 
-  const summaryCards = [
+  const categorySummary = goals.reduce(
+    (acc, goal) => {
+      const category = goal.category || "Other";
+      if (!acc[category]) {
+        acc[category] = { name: category, amount: 0 };
+      }
+      acc[category].amount += goal.targetAmount;
+      return acc;
+    },
+    {} as Record<string, { name: string; amount: number }>,
+  );
+
+  const categoryBreakdown = Object.values(categorySummary).map((item) => ({
+    name: item.name,
+    value: item.amount,
+    amount: item.amount,
+    percentage:
+      totalTarget > 0 ? Math.round((item.amount / totalTarget) * 100) : 0,
+  }));
+
+  const formatCurrency = (value: number) => {
+    if (!value && value !== 0) return "—";
+    return `₹${value.toLocaleString()}`;
+  };
+
+  const summaryData: any[] = [
     {
       icon: <Target size={22} />,
-      badge: "Total",
       label: "Total Goals",
       value: totalGoals,
-      progress: 100,
-      cardType: "income" as const,
+      badge: "Overall",
+      variant: "balance",
+      description: "Across all categories",
     },
     {
       icon: <CheckCircle size={22} />,
-      badge: "Active",
-      label: "Active Goals",
-      value: activeGoals,
-      progress: 100,
-      cardType: "expense" as const,
+      label: "Goals Completed",
+      value: completedGoals.length,
+      badge: "Monthly",
+      variant: "income",
+      description: "Across all categories",
     },
     {
       icon: <Zap size={22} />,
-      badge: "Target",
-      label: "Target Amount",
-      value: formatIndianAmount(totalTarget),
-      progress: 100,
-      cardType: "savings" as const,
+      label: "Total Target",
+      value: formatCurrency(totalTarget),
+      badge: "Monthly",
+      variant: "expense",
+      description: "All Goals",
     },
     {
       icon: <TrendingUp size={22} />,
-      badge: "Progress",
-      label: "Saved Amount",
-      value: formatIndianAmount(totalSaved),
-      progress: totalTarget > 0 ? (totalSaved / totalTarget) * 100 : 0,
-      cardType: "balance" as const,
+      label: "Total Saved",
+      value: formatCurrency(totalSaved),
+      badge: "Monthly",
+      variant: "savings",
+      description:
+        savedPercentage > 0
+          ? `${savedPercentage}% of Target`
+          : "No savings yet",
     },
   ];
 
@@ -144,20 +265,19 @@ export default function GoalsPage() {
     if (!selectedGoal || !selectedGoal.goalId || !amount) return;
     setLoading(true);
     try {
-      const response = await goalService.addContribution(selectedGoal.goalId, {
+      await goalService.addContribution(selectedGoal.goalId, {
         amount: Number(amount),
         date: new Date().toISOString().split("T")[0],
         notes: notes || "",
       });
-      if (response.success) {
-        setAmount("");
-        setNotes("");
-        setIsContributionOpen(false);
-        await queryClient.invalidateQueries(["goals"]);
-      }
+      setAmount("");
+      setNotes("");
+      setIsContributionOpen(false);
+      await queryClient.invalidateQueries(["goals"]);
     } catch (error) {
       console.error("Failed to add contribution:", error);
     } finally {
+      setIsContributionOpen(false);
       setLoading(false);
     }
   };
@@ -188,10 +308,8 @@ export default function GoalsPage() {
   const handleDeleteGoal = async (goalId: string) => {
     try {
       setLoading(true);
-      const response = await goalService.deleteGoal(goalId);
-      if (response.success) {
-        await queryClient.invalidateQueries(["goals"]);
-      }
+      await goalService.deleteGoal(goalId);
+      await queryClient.invalidateQueries(["goals"]);
     } catch (error) {
       console.error("Failed to delete goal:", error);
     } finally {
@@ -204,12 +322,10 @@ export default function GoalsPage() {
   const handleViewContributions = async (goal: Goal) => {
     if (!goal.goalId) return;
     try {
-      const response = await goalService.getContributions(goal.goalId);
-      if (response.success) {
-        setContributionHistory(response.data || []);
-        setSelectedGoal(goal);
-        setShowContributionHistory(true);
-      }
+      const response: any = await goalService.getContributions(goal.goalId);
+      setContributionHistory(response || []);
+      setSelectedGoal(goal);
+      setShowContributionHistory(true);
     } catch (error) {
       console.error("Failed to load contributions:", error);
     }
@@ -244,26 +360,21 @@ export default function GoalsPage() {
   ) => {
     setLoading(true);
     try {
-      const response = await goalService.updateContribution(contributionId, {
+       await goalService.updateContribution(contributionId, {
         amount: updatedAmount,
         notes: updatedNotes,
       });
-      if (response.success) {
         setEditingContribution(null);
         if (selectedGoal && selectedGoal.goalId) {
           handleViewContributions(selectedGoal);
         }
         await queryClient.invalidateQueries(["goals"]);
-      }
     } catch (error) {
       console.error("Failed to update contribution:", error);
     } finally {
       setLoading(false);
     }
   };
-
-  const activeGoalsList = goals.filter((goal) => goal.status === "ACTIVE");
-  const completedGoals = goals.filter((goal) => goal.status === "COMPLETED");
 
   if (isLoading || loading) {
     return <GoalsSkeleton />;
@@ -282,199 +393,191 @@ export default function GoalsPage() {
       </div>
       {/* Summary Cards */}
       <div className="summary-grid">
-        {summaryCards.map((card) => (
-          <SummaryCard
-            key={card.label}
-            icon={card.icon}
-            badge={card.badge}
-            label={card.label}
-            value={card.value}
-            progress={card.progress}
-            cardType={card.cardType}
-          />
-        ))}
+        <SummaryCardsGrid summaryData={summaryData} isLoading={isLoading} />
       </div>
-      {/* Progress Chart */}
-      <GoalProgressChart data={chartData} />
-      {/* Goal Cards */}
-      <div className="card-header">
-        <h3>Active Goals</h3>
+      <div className="dashboard-panels">
+        <GoalsOverviewChart data={overviewData} />
+
+        <DonutChart
+          marginTop="-20px"
+          data={categoryBreakdown}
+          totalExpenses={totalTarget}
+          title="Goals by Category"
+        />
       </div>
-      <div className="goal-grid">
-        {activeGoalsList &&
-          activeGoalsList.length > 0 &&
-          activeGoalsList.map((goal) => {
-            const progress = (goal.currentAmount / goal.targetAmount) * 100;
 
-            return (
-              <div key={goal.goalId || goal.id} className="goal-card">
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    marginBottom: 12,
-                  }}
-                >
-                  <h3>{goal.goalName}</h3>
-                  <div style={{ display: "flex", gap: 8 }}>
-                    <button
-                      style={{
-                        color: "grey",
-                        background: "none",
-                        border: "none",
-                        cursor: "pointer",
-                        padding: 4,
-                      }}
-                      title="Edit"
-                      onClick={() => handleEditGoal(goal)}
-                    >
-                      <Pencil size={18} />
-                    </button>
-                    <button
-                      style={{
-                        color: "red",
-                        background: "none",
-                        border: "none",
-                        cursor: "pointer",
-                        padding: 4,
-                      }}
-                      title="Delete"
-                      onClick={() => {
-                        setShowDeleteModal(true);
-                        setDeleteId(goal.goalId || goal.id || "");
-                      }}
-                    >
-                      <Trash2 size={18} />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="goal-stats">
-                  <div>
-                    <span>Saved</span>
-                    <strong>
-                      ₹{goal.currentAmount.toLocaleString("en-IN")}
-                    </strong>
-                  </div>
-
-                  <div>
-                    <span>Target</span>
-                    <strong>
-                      ₹{goal.targetAmount.toLocaleString("en-IN")}
-                    </strong>
-                  </div>
-                </div>
-
-                <div className="progress-bar">
-                  <div
-                    className="progress-fill"
-                    style={{
-                      width: `${progress}%`,
-                    }}
-                  />
-                </div>
-
-                <div
-                  className="category-footer"
-                  style={{ marginBottom: "10px" }}
-                >
-                  <p className="progress-text">
-                    {progress.toFixed(0)}% Completed
-                  </p>
-                  <p className="progress-text">
-                    Target Date:{" "}
-                    {goal.targetDate
-                      ? new Date(goal.targetDate).toLocaleDateString("en-IN", {
-                          day: "2-digit",
-                          month: "short",
-                          year: "numeric",
-                        })
-                      : "-"}
-                  </p>
-                </div>
-
-                <div style={{ display: "flex", gap: 8 }}>
-                  <Button
-                    text="Add Contribution"
-                    onClick={() => handleAddContribution(goal)}
-                    loading={false}
-                  />
-                  <Button
-                    text="History"
-                    onClick={() => handleViewContributions(goal)}
-                    loading={false}
-                  />
-                </div>
-              </div>
-            );
-          })}
-      </div>
-      {activeGoalsList.length === 0 && (
-        <div style={{ display: "flex", justifyContent: "center" }}>
-          <span>📈</span>
-          <p>No Active Goals Found.</p>
-        </div>
-      )}
-
-      
-      {completedGoals.length > 0 && (
-       <div className="card-header">
-        <h3>Completed Goals</h3>
-      </div>
-      )}
-      {completedGoals.length > 0 && (
-      <div className="goal-grid">
-        {completedGoals?.map((goal) => (
-          <div key={goal.goalId || goal.id} className="completed-goal-card">
-            <div className="celebration-bg"></div>
-
-            <div className="completed-header">
-              <div>
-                <span className="completed-badge">🎉 GOAL ACHIEVED</span>
-                <h3>{goal.goalName}</h3>
-              </div>
-
-              <div className="trophy">🏆</div>
-            </div>
-
-            <div className="completed-message">
-              Congratulations! You reached your savings target.
-            </div>
-
-            <div className="goal-stats">
-              <div>
-                <span>Saved</span>
-                <strong>₹{goal.currentAmount.toLocaleString("en-IN")}</strong>
-              </div>
-
-              <div>
-                <span>Target</span>
-                <strong>₹{goal.targetAmount.toLocaleString("en-IN")}</strong>
-              </div>
-            </div>
-
-            <div className="progress-bar completed-progress">
-              <div className="progress-fill completed-fill"></div>
-            </div>
-
-            <div className="completed-footer">
-              <span>✅ 100% Completed</span>
-
-              <span>
-                {goal.targetDate
-                  ? new Date(goal.targetDate).toLocaleDateString("en-IN", {
-                      day: "2-digit",
-                      month: "short",
-                      year: "numeric",
-                    })
-                  : "-"}
-              </span>
-            </div>
+      <section className="goal-table-panel">
+        <div className="panel-header">
+          <div>
+            <h3>Your Goals</h3>
           </div>
-        ))}
-      </div>
-      )}
+        </div>
+
+        <div className="goal-table-wrapper">
+          {goals.length === 0 ? (
+            <div className="ledger-empty">
+              <EmptyStateCard variant="goals" />
+            </div>
+          ) : (
+            <table className="goal-table">
+              <thead>
+                <tr>
+                  <th>Goal</th>
+                  <th>Category</th>
+                  <th>Target Amount</th>
+                  <th>Saved Amount</th>
+                  <th>Progress</th>
+                  <th>Target Date</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {goals.map((goal) => {
+                  const progress =
+                    goal.targetAmount > 0
+                      ? (goal.currentAmount / goal.targetAmount) * 100
+                      : 0;
+
+                  return (
+                    <tr key={goal.goalId || goal.id}>
+                      <td>
+                        {(() => {
+                          const goalIcon = getGoalIcon(goal);
+
+                          return (
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: 12,
+                              }}
+                            >
+                              <div
+                                style={{
+                                  width: 40,
+                                  height: 40,
+                                  borderRadius: "50%",
+                                  background: goalIcon.bg,
+                                  color: goalIcon.color,
+                                  display: "flex",
+                                  alignItems: "center",
+                                  justifyContent: "center",
+                                  flexShrink: 0,
+                                }}
+                              >
+                                {goalIcon.icon}
+                              </div>
+
+                              <div>
+                                <div
+                                  style={{
+                                    fontWeight: 600,
+                                    color: "var(--ink)",
+                                  }}
+                                >
+                                  {goal.goalName}
+                                </div>
+
+                                <div
+                                  style={{
+                                    fontSize: 12,
+                                    color: "var(--ink-soft)",
+                                  }}
+                                >
+                                  {goal.category || "General Goal"}
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })()}
+                      </td>
+                      <td>{goal.category || "Other"}</td>
+                      <td>₹{goal.targetAmount.toLocaleString("en-IN")}</td>
+                      <td>₹{goal.currentAmount.toLocaleString("en-IN")}</td>
+                      <td>
+                        <div className="table-progress">
+                          <div
+                            className="table-progress-fill"
+                            style={{ width: `${Math.min(progress, 100)}%` }}
+                          />
+                        </div>
+                        <span>{progress.toFixed(0)}%</span>
+                      </td>
+                      <td>
+                        {goal.targetDate
+                          ? new Date(goal.targetDate).toLocaleDateString(
+                              "en-IN",
+                              {
+                                day: "2-digit",
+                                month: "short",
+                                year: "numeric",
+                              },
+                            )
+                          : "-"}
+                      </td>
+                      <td>
+                        <span
+                          className={`status-badge status-${goal.status.toLowerCase()}`}
+                        >
+                          {goal.status === "ACTIVE"
+                            ? "Active"
+                            : goal.status === "COMPLETED"
+                              ? "Completed"
+                              : "Paused"}
+                        </span>
+                      </td>
+                      {goal.status !== "COMPLETED" && (
+                        <td className="goal-actions-cell">
+                          <Button
+                            text={"Add Contribution"}
+                            loading={loading}
+                            onClick={() => handleAddContribution(goal)}
+                          />
+                          <Button
+                            text={"History"}
+                            loading={loading}
+                            onClick={() => handleViewContributions(goal)}
+                          />
+                          <button
+                            style={{
+                              color: "grey",
+                              background: "none",
+                              border: "none",
+                              cursor: "pointer",
+                              padding: 4,
+                            }}
+                            title="Edit"
+                            onClick={() => handleEditGoal(goal)}
+                          >
+                            <Pencil size={18} />
+                          </button>
+                          <button
+                            style={{
+                              color: "red",
+                              background: "none",
+                              border: "none",
+                              cursor: "pointer",
+                              padding: 4,
+                            }}
+                            title="Delete"
+                            onClick={() => {
+                              setShowDeleteModal(true);
+                              setDeleteId(goal.goalId || goal.id || "");
+                            }}
+                          >
+                            <Trash2 size={18} />
+                          </button>
+                        </td>
+                      )}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </section>
 
       {showDeleteModal && deleteId && (
         <Modal

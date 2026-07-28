@@ -8,6 +8,10 @@ export const expenseService = {
     return apiGet<Expense[]>('/expenses', month ? { month } : undefined)
   },
 
+  getExpenseDashboard(month?: string): Promise<Expense[]> {
+    return apiGet<Expense[]>('/expenses/dashboard', month ? { month } : undefined)
+  },
+
   create(expense: ExpenseCreatePayload): Promise<Expense> {
     return apiPost<Expense>('/expenses', expense)
   },

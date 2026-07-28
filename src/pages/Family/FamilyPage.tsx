@@ -1,0 +1,608 @@
+import { useEffect, useMemo, useState } from "react";
+import "./family.css";
+import FamilyIcon from "../../assets/family-icon.png";
+import useAuth from "../../hooks/useAuth";
+import type { Member } from "../../context/AuthContext";
+import {
+  Search,
+  Mail,
+  User,
+  Clock4,
+  HeartHandshake,
+  Crown,
+  Eye,
+  Users,
+  Clock3,
+  UserCheck,
+  XCircle,
+} from "lucide-react";
+import { formatDate } from "../../utils/helpers";
+import { useNavigate } from "react-router-dom";
+import DeleteConfirmModal from "../../components/common/DeleteConfirmModal";
+import Button from "../../components/common/Button";
+
+type FamilyMember = Member & { status?: string; joined?: string };
+
+const getStatusIcon = (status: string) => {
+  switch (status.toLowerCase()) {
+    case "pending":
+      return <Clock3 size={18} color="#F59E0B" />;
+
+    case "joined":
+      return <UserCheck size={18} color="#16A34A" />;
+
+    case "expired":
+      return <XCircle size={18} color="#EF4444" />;
+
+    default:
+      return <Clock3 size={18} color="#94A3B8" />;
+  }
+};
+
+const getStatusClass = (status: string) => {
+  switch (status.toLowerCase()) {
+    case "pending":
+      return "pending";
+
+    case "joined":
+      return "joined";
+
+    case "expired":
+      return "expired";
+
+    default:
+      return "";
+  }
+};
+
+export default function FamilyPage() {
+  const auth = useAuth();
+  const navigate = useNavigate();
+  const [members, setMembers] = useState<FamilyMember[]>(
+    (auth.family?.members as FamilyMember[]) ?? [],
+  );
+  const [search, setSearch] = useState("");
+  const [inviteName, setInviteName] = useState("");
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteMessage, setInviteMessage] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [inviteResult, setInviteResult] = useState<{
+    email: string;
+    code: string;
+    expiresAt?: string;
+  } | null>(null);
+  const [isShowingInviteSuccess, setIsShowingInviteSuccess] = useState(false);
+  const [recentActivity, setRecentActivity] = useState<string[]>([]);
+  const [activityFilter, setActivityFilter] = useState<"all" | "pending" | "joined" | "expired">("all");
+
+  const isOwner = auth.user?.id === auth.family?.ownerId;
+  console.log("isOwner", isOwner, loading);
+
+  useEffect(() => {
+    async function loadFamily() {
+      if (!auth.family?.id) return;
+      setLoading(true);
+      try {
+        const response: any = await auth.refreshFamily();
+        setMembers(response?.members ?? []);
+        setRecentActivity(response?.recentActivities ?? []);
+      } catch (err) {
+        console.error("Failed to refresh family", err);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadFamily();
+  }, [auth.family?.id]);
+
+  const filteredMembers = useMemo(() => {
+    const list = members.length ? members : (auth.family?.members ?? []);
+    const query = search.trim().toLowerCase();
+    if (!query) return list;
+    return list.filter((member) => {
+      const name = String(member.name ?? "").toLowerCase();
+      const email = String(member.email ?? "").toLowerCase();
+      const role = String(member.role ?? "").toLowerCase();
+      return (
+        name.includes(query) || email.includes(query) || role.includes(query)
+      );
+    });
+  }, [members, auth.family?.members, search]);
+
+  const filteredActivity = useMemo(() => {
+    if (activityFilter === "all") return recentActivity;
+    return recentActivity.filter(
+      (activity: any) =>
+        activity.status?.toLowerCase() === activityFilter.toLowerCase(),
+    );
+  }, [recentActivity, activityFilter]);
+
+  async function handleProceed() {
+    if (!inviteEmail) return;
+    setLoading(true);
+    try {
+      const response: any = await auth.inviteMember(inviteEmail);
+      console.log("Invite response:", response);
+
+      const invitationCode =
+        response?.invitationCode || response?.data?.invitationCode || "";
+      const expiresAt = response?.expiresAt || response?.data?.expiresAt || "";
+
+      setInviteResult({
+        email: inviteEmail,
+        code: invitationCode,
+        expiresAt: expiresAt ? formatDate(expiresAt) : "",
+      });
+      setIsShowingInviteSuccess(true);
+    } catch (err) {
+      console.error("Error inviting member:", err);
+      setInviteMessage("Failed to send invite. Please try again.");
+    } finally {
+      setLoading(false);
+      setInviteEmail("");
+      setInviteName("");
+    }
+    if (location.pathname === "/family/setup") navigate("/dashboard");
+  }
+
+  async function handleRemove(id: string) {
+    setLoading(true);
+    try {
+      await auth.removeMember(id);
+      setLoading(false);
+      const response: any = await auth.refreshFamily();
+      setMembers(response?.members ?? []);
+    } catch {
+      // Ignore individual member remove errors while preserving UI state
+    } finally {
+      setShowDeleteModal(false);
+      setLoading(false);
+      setDeleteId(null);
+    }
+  }
+  const familyName = auth.family?.name || "Muthu Family";
+  const totalMembers = members.length;
+
+  console.log("inviteResultinviteResult", inviteResult);
+
+  return (
+    <section className="page family-page">
+      <div className="family-top" style={{ marginTop: "20px" }}>
+        <div className="family-hero">
+          <div
+            className="family-hero-left"
+            style={{
+              display: "flex",
+              flexDirection: "row",
+              marginTop: "-40px",
+            }}
+          >
+            <div className="family-icon-wrapper">
+              <img
+                src={FamilyIcon}
+                alt="Family icon"
+                style={{
+                  height: "100px",
+                  width: "100px",
+                  borderRadius: "200px",
+                }}
+              />
+            </div>
+            <div className="family-badge" style={{ color: "var(--ink)" }}>
+              {familyName} 👑
+              <p className="family-tagline" style={{ color: "var(--ink)" }}>
+                Together for a better financial future
+              </p>
+              <div className="family-meta">
+                <span style={{ color: "var(--ink)" }}>
+                  👥 {totalMembers} Members
+                </span>
+                <span style={{ color: "var(--ink)" }}>•</span>
+                <span style={{ color: "var(--ink)" }}>Created Jan 2026</span>
+                {/* <button
+                  className="button small"
+                  style={{
+                    backgroundColor: "white",
+                    color: "#16a34a",
+                    marginLeft: "20px",
+                  }}
+                >
+                  Copy Invite Link
+                </button>
+                <button
+                  className="button small ghost"
+                  style={{
+                    backgroundColor: "white",
+                    color: "#16a34a",
+                    marginLeft: "10px",
+                  }}
+                >
+                  QR Code
+                </button> */}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* <div className="family-summary-cards">
+          {stats.map((item) => {
+            const Icon = item.Icon;
+            return (
+              <div key={item.label} className={`summary-card ${item.variant}`}>
+                <div className="summary-card-top">
+                  <div className="summary-card-icon" style={{marginTop:'-10px' }}>
+                    <Icon size={18} />
+                  </div>
+                  <div style={{flexDirection:'column'}}>
+                  <strong className="summary-value" style={{ color: "var(--text)" }}>{item.value}</strong>
+                  <span className="summary-label">{item.label}</span>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div> */}
+      </div>
+
+      <div className="family-grid" style={{ marginTop: "-20px" }}>
+        <div className="members-panel">
+          <div className="members-header">
+            <h3>Members ({totalMembers})</h3>
+            <div className="table-controls">
+              <div className="search-box">
+                <Search size={18} />
+                <input
+                  type="search"
+                  placeholder="Search member"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="members-table">
+            <div className="table-scroll">
+              <table className="bills-table">
+                <thead>
+                  <tr>
+                    <th>Member</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Joined</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredMembers.map((member: any) => {
+                    const status = "Active";
+                    const joined = String(formatDate(member.joinedAt) ?? "-");
+                    const displayName = String(member.userId.name ?? "");
+                    const displayEmail = String(member.userId.email ?? "");
+                    const roleText =
+                      member.role === "owner"
+                        ? "Owner"
+                        : member.role === "viewer"
+                          ? "Viewer"
+                          : "Member";
+                    const roleIcon =
+                      member.role === "owner" ? (
+                        <Crown size={14} />
+                      ) : member.role === "viewer" ? (
+                        <Eye size={14} />
+                      ) : (
+                        <Users size={14} />
+                      );
+                    return (
+                      <tr key={member.id} className="table-row-hover">
+                        <td>
+                          <div className="member-cell">
+                            <div className="avatar">
+                              {displayName.charAt(0)}
+                            </div>
+                            <div className="member-info">
+                              <div className="member-name-row">
+                                <strong>{displayName}</strong>
+                                {member.role === "owner" ? (
+                                  <Crown
+                                    size={14}
+                                    className="member-role-icon owner-icon"
+                                  />
+                                ) : null}
+                              </div>
+                              <div className="member-email">{displayEmail}</div>
+                            </div>
+                          </div>
+                        </td>
+                        <td>
+                          <span className={`role-badge ${member.role}`}>
+                            <span className="role-badge-icon">{roleIcon}</span>
+                            {roleText}
+                          </span>
+                        </td>
+                        <td>
+                          <div className={`status ${'online'}`}>
+                            {status}
+                          </div>
+                        </td>
+                        <td>{joined}</td>
+                        <td>
+                          {isOwner && auth?.user?.id !== member.id ? (
+                            <button
+                              style={{
+                                background: "transparent",
+                                color: "red",
+                              }}
+                              className="button small ghost"
+                              onClick={() => {
+                                setDeleteId(member.id);
+                                setShowDeleteModal(true);
+                              }}
+                            >
+                              Remove
+                            </button>
+                          ) : (
+                            <span className="action-placeholder">—</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* <div className="recent-activity">
+            <h4>Recent Activity</h4>
+            <ul>
+              <li>Hari joined the family — 12 Mar 2026 • 10:30 AM</li>
+              <li>Invitation sent to Priya — 10 Mar 2026 • 06:45 PM</li>
+              <li>Keerthi joined the family — 05 Mar 2026 • 09:20 AM</li>
+            </ul>
+          </div> */}
+        </div>
+
+        <aside className="invite-panel">
+          <div className="invite-card">
+            <h4>Invite New Member</h4>
+            <p>Add your family member to share and manage finances</p>
+
+            <div style={{ marginTop: "20px" }}>
+              <label htmlFor="name">Name</label>
+              <div className="input-wrapper">
+                <User size={18} className="input-icon" />
+                <input
+                  style={{ border: "none" }}
+                  id="name"
+                  type="text"
+                  placeholder="Enter member name"
+                  value={inviteName}
+                  onChange={(e) => setInviteName(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div style={{ marginTop: "20px" }}>
+              <label htmlFor="email">Email Address</label>
+              <div className="input-wrapper">
+                <Mail size={18} className="input-icon" />
+                <input
+                  style={{ border: "none" }}
+                  id="email"
+                  type="email"
+                  placeholder="you@example.com"
+                  value={inviteEmail}
+                  onChange={(e) => setInviteEmail(e.target.value)}
+                  required
+                />
+              </div>
+            </div>
+            {inviteMessage && <p className="invite-message">{inviteMessage}</p>}
+            <div style={{ marginTop: "20px" }}>
+              <Button
+                loading={loading}
+                text="Invite Member"
+                onClick={handleProceed}
+                disabled={!inviteEmail || !isOwner || loading}
+              />
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <div className="family-bottom" style={{ marginTop: "-5px" }}>
+        <div className="recent-activity-card">
+          <div className="card-header">
+            {/* <div className="card-icon green-icon">
+              <Clock4 size={20} />
+            </div> */}
+            <div>
+              <h4>Recent Activity</h4>
+              <div className="activity-filters" style={{marginTop:'-15px'}}>
+            <button
+              className={`filter-btn ${activityFilter === "all" ? "active" : ""}`}
+              onClick={() => setActivityFilter("all")}
+            >
+              All
+            </button>
+            <button
+              className={`filter-btn ${activityFilter === "pending" ? "active" : ""}`}
+              onClick={() => setActivityFilter("pending")}
+            >
+              Pending
+            </button>
+            <button
+              className={`filter-btn ${activityFilter === "joined" ? "active" : ""}`}
+              onClick={() => setActivityFilter("joined")}
+            >
+              Joined
+            </button>
+            <button
+              className={`filter-btn ${activityFilter === "expired" ? "active" : ""}`}
+              onClick={() => setActivityFilter("expired")}
+            >
+              Expired
+            </button>
+          </div>
+            </div>
+          </div>
+
+          
+
+          {filteredActivity.length > 0 ? (
+            <ul className="activity-list">
+              {filteredActivity.map((activity: any) => (
+                <li key={activity.id || activity.email}>
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "12px",
+                    }}
+                  >
+                    <div
+                      className={`activity-icon ${getStatusClass(activity.status)}`}
+                    >
+                      {getStatusIcon(activity.status)}
+                    </div>
+
+                    <div>
+                      <strong>{activity.email}</strong>
+
+                      <p>
+                        {activity.status === "pending"
+                          ? `Sent on ${new Date(activity.sendTime).toLocaleDateString()}`
+                          : activity.status === "joined"
+                            ? `Joined on ${new Date(activity.joinedAt).toLocaleDateString()}`
+                            : `Expired on ${new Date(
+                                activity.expiredAt || activity.sendTime,
+                              ).toLocaleDateString()}`}
+                      </p>
+                    </div>
+                  </div>
+
+                  <span
+                    className={`status-badge ${getStatusClass(activity.status)}`}
+                  >
+                    {activity.status.charAt(0).toUpperCase() +
+                      activity.status.slice(1)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+
+          {/* <ul className="activity-list">
+            <li>
+              <div>
+                <strong>Hari joined the family</strong>
+                <p>12 Mar 2026 · 10:30 AM</p>
+              </div>
+              <span className="status-badge">Completed</span>
+            </li>
+            <li>
+              <div>
+                <strong>Invitation sent to Priya</strong>
+                <p>10 Mar 2026 · 06:45 PM</p>
+              </div>
+              <span className="status-badge pending">Pending</span>
+            </li>
+            <li>
+              <div>
+                <strong>Keerthi joined the family</strong>
+                <p>05 Mar 2026 · 09:20 AM</p>
+              </div>
+              <span className="status-badge">Completed</span>
+            </li>
+          </ul> */}
+        </div>
+
+        <div className="family-promo-card">
+          <div className="promo-content">
+            <div className="promo-icon">
+              <HeartHandshake size={48} />
+            </div>
+            <h3>Stronger Together</h3>
+            <p>
+              Invite your family members to build better financial habits and
+              achieve goals faster.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {isShowingInviteSuccess && inviteResult && (
+        <div
+          className="invite-success-overlay"
+          onClick={() => {
+            setInviteResult(null);
+            setIsShowingInviteSuccess(false);
+          }}
+        >
+          <div
+            className="invite-success-card"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              className="invite-success-close"
+              onClick={() => {
+                setInviteResult(null);
+                setIsShowingInviteSuccess(false);
+              }}
+              aria-label="Close"
+            >
+              ✕
+            </button>
+
+            <div className="invite-success-header">
+              <div className="success-icon">✅</div>
+
+              <div>
+                <h4>Invitation Sent!</h4>
+                <p>{inviteResult.email}</p>
+              </div>
+            </div>
+
+            <label>Invitation Code</label>
+
+            <div className="invite-code-box">
+              <span>{inviteResult.code}</span>
+
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  navigator.clipboard.writeText(inviteResult.code);
+                }}
+              >
+                📋 Copy
+              </button>
+            </div>
+
+            {inviteResult.expiresAt && (
+              <small>
+                Expires on{" "}
+                {new Date(inviteResult.expiresAt).toLocaleDateString()}
+              </small>
+            )}
+          </div>
+        </div>
+      )}
+
+      {showDeleteModal && (
+        <DeleteConfirmModal
+          title={"Delete User"}
+          description={"User"}
+          onClose={() => {
+            setShowDeleteModal(false);
+            setDeleteId(null);
+          }}
+          handleSubmit={() => handleRemove(deleteId as string)}
+        />
+      )}
+    </section>
+  );
+}

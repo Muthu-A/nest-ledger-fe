@@ -1,0 +1,58 @@
+import { apiDelete, apiGet, apiPost, apiPut } from './api'
+import type {
+  Investment,
+  InvestmentAllocationPoint,
+  InvestmentDashboardSummary,
+  InvestmentReminder,
+  InvestmentTrendPoint,
+} from '../types/investment'
+
+export const investmentService = {
+  getInvestments(params?: Record<string, string | number | boolean | undefined>) {
+    return apiGet<Investment[]>('/investments', params)
+  },
+
+  getInvestment(id: string) {
+    return apiGet<Investment>(`/investments/${id}`)
+  },
+
+  createInvestment(investment: Partial<Investment>) {
+    return apiPost<Investment>('/investments', investment)
+  },
+
+  updateInvestment(id: string, investment: Partial<Investment>) {
+    return apiPut<Investment>(`/investments/${id}`, investment)
+  },
+
+  deleteInvestment(id: string) {
+    return apiDelete<void>(`/investments/${id}`)
+  },
+
+  duplicateInvestment(id: string) {
+    return apiPost<Investment>(`/investments/${id}/duplicate`, {})
+  },
+
+  getDashboardSummary() {
+    return apiGet<InvestmentDashboardSummary>('/investments/dashboard')
+  },
+
+  getAllocation() {
+    return apiGet<InvestmentAllocationPoint[]>('/investments/allocation')
+  },
+
+  getMonthlyTrend(months = 12) {
+    return apiGet<InvestmentTrendPoint[]>('/investments/monthly-trend', { months })
+  },
+
+  getRecentInvestments(limit = 10) {
+    return apiGet<Investment[]>(`/investments/recent`, { limit })
+  },
+
+  getUpcomingReminders() {
+    return apiGet<InvestmentReminder[]>('/investments/reminders')
+  },
+
+  getStatistics() {
+    return apiGet<Record<string, unknown>>('/investments/statistics')
+  },
+}

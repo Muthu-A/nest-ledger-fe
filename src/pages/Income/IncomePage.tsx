@@ -1,71 +1,179 @@
+import "./income.css";
 import { useEffect, useMemo, useState } from "react";
-import { Pencil, Trash2 } from "lucide-react";
+import {
+  Pencil,
+  Trash2,
+  CalendarDays,
+  PiggyBank,
+  CreditCard,
+  DollarSign,
+  ShieldCheck,
+  Briefcase,
+  Landmark,
+  Gift,
+  Coins,
+  TrendingUp,
+  Wallet,
+  CircleDollarSign,
+  Laptop,
+} from "lucide-react";
+import DatePicker from "react-datepicker";
+import "react-datepicker/dist/react-datepicker.css";
 import IncomeForm from "./IncomeForm";
 import Modal from "../../components/common/Modal";
+import DonutChart from "../../components/common/DonutChart";
+import IncomeVsExpensesChart from "../../components/common/IncomeVsExpensesChart";
 import { useIncome } from "../../hooks/useIncome";
-import { incomeService } from "../../services/incomeService";
-import { useMonth } from '../../context/MonthContext'
-import { formatCurrency } from "../../utils/currency";
+import {
+  incomeService,
+  type IncomeResponse,
+} from "../../services/incomeService";
+import { useMonth } from "../../context/MonthContext";
 import { formatDate } from "../../utils/helpers";
 import type { Income } from "../../types/income";
-import IncomePageSkeleton from "./IncomePageSkeleton";
-import { useRealtime } from '../../context/RealtimeContext'
+import { useRealtime } from "../../context/RealtimeContext";
+import SummaryCardsGrid from "../../components/common/SummaryCardsGrid";
+import useMonthlyExpenses from "../../hooks/useMonthlyExpenses";
+import DashboardSkeleton from "../Dashboard/DashboardSkeleton";
+import useAuth from "../../hooks/useAuth";
+
+const getIncomeSourceIcon = (source: string) => {
+  const value = source.toLowerCase();
+
+  if (value.includes("salary")) return <Briefcase size={16} color="#068033" />;
+
+  if (value.includes("business")) return <Landmark size={16} color="#2563EB" />;
+
+  if (value.includes("freelance")) return <Laptop size={16} color="#8B5CF6" />;
+
+  if (value.includes("bonus")) return <Gift size={16} color="#F59E0B" />;
+
+  if (value.includes("investment"))
+    return <TrendingUp size={16} color="#06B6D4" />;
+
+  if (value.includes("interest")) return <Coins size={16} color="#F97316" />;
+
+  if (value.includes("saving")) return <PiggyBank size={16} color="#EC4899" />;
+
+  return <CircleDollarSign size={16} color="#16A34A" />;
+};
 
 export default function IncomePage() {
-  const { backendIncome, loading } = useIncome();
-  const { incomes: realtimeIncomes } = useRealtime()
+  const auth = useAuth();
+  const { backendIncome, loading, reloadIncome } = useIncome();
+  const { incomes: realtimeIncomes } = useRealtime();
+  const isOwner = auth.user?.id === auth.family?.ownerId;
+  const { month, setMonth } = useMonth();
   const [incomes, setIncomes] = useState<Income[]>([]);
+  const [stats, setStats] = useState({
+    totalIncome: 0,
+    averageIncome: 0,
+    highestIncome: 0,
+    incomeSourcesCount: 0,
+  });
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editIncome, setEditIncome] = useState<Income | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [selectedYear, setSelectedYear] = useState<string>(
+    String(new Date().getFullYear()),
+  );
+  const monthlyExpensesQuery = useMonthlyExpenses(selectedYear);
 
+  const chartData =
+    monthlyExpensesQuery.data &&
+    Array.isArray((monthlyExpensesQuery.data as any).monthlyExpenses)
+      ? (monthlyExpensesQuery.data as any).monthlyExpenses.map((item: any) => ({
+          month: item.month,
+          income: item.income || 0,
+          expenses: item.expenses,
+          savings: item.savings,
+        }))
+      : [];
+
+  // Process backend income response
   useEffect(() => {
-    // merge backend income with any realtime updates (prefer realtime items)
-    const byId: Record<string, Income> = {}
-    for (const b of backendIncome) byId[b.id] = b
-    for (const r of realtimeIncomes || []) {
-      if (!r) continue
-      const id = r.id ?? r._id ?? String(Date.now())
-      byId[id] = { ...(byId[id] || {}), ...r, id }
+    const response = backendIncome as any as IncomeResponse;
+    if (!response || !response.incomes) return;
+
+    const enrichedIncomes = response.incomes.map((item) => ({
+      ...item,
+      id: item.id || (item as any)._id,
+    }));
+
+    setIncomes(enrichedIncomes);
+    if (response.stats) {
+      setStats({
+        totalIncome: response.stats.totalIncome || 0,
+        averageIncome: response.stats.averageIncome || 0,
+        highestIncome: response.stats.highestIncome || 0,
+        incomeSourcesCount: response.stats.incomeSourcesCount || 0,
+      });
     }
-    const merged = Object.values(byId).sort((a: any, b: any) => new Date(b.date).getTime() - new Date(a.date).getTime())
-    setIncomes(merged)
   }, [backendIncome]);
 
-  const { month } = useMonth()
-
-  // When realtime incomes arrive, refresh authoritative data from backend
+  // Refresh when realtime incomes arrive
   useEffect(() => {
-    if (!realtimeIncomes) return
-    let active = true
+    if (!realtimeIncomes) return;
+    let active = true;
 
-    ;(async () => {
+    (async () => {
       try {
-        const data = await incomeService.getAll(month)
-        if (!active) return
-        setIncomes(data)
-      } catch (err) {
-        // ignore - keep current UI state
+        const data = (await incomeService.getAll(
+          month,
+        )) as any as IncomeResponse;
+        if (!active) return;
+        const enriched =
+          data.incomes?.map((item) => ({
+            ...item,
+            id: item.id || (item as any)._id,
+          })) || [];
+        setIncomes(enriched);
+        if (data.stats) {
+          setStats({
+            totalIncome: data.stats.totalIncome || 0,
+            averageIncome: data.stats.averageIncome || 0,
+            highestIncome: data.stats.highestIncome || 0,
+            incomeSourcesCount: data.stats.incomeSourcesCount || 0,
+          });
+        }
+      } catch {
+        // ignore
       }
-    })()
+    })();
 
     return () => {
-      active = false
-    }
-  }, [realtimeIncomes, month])
+      active = false;
+    };
+  }, [realtimeIncomes, month]);
+
+  const sourceBreakdown = useMemo(() => {
+    const map: Record<string, number> = {};
+    incomes.forEach((item) => {
+      map[item.source] = (map[item.source] || 0) + item.amount;
+    });
+    return Object.entries(map).map(([name, amount]) => ({
+      name,
+      amount,
+      value: amount,
+      percentage:
+        stats.totalIncome > 0
+          ? Math.round((amount / stats.totalIncome) * 100)
+          : 0,
+    }));
+  }, [incomes, stats.totalIncome]);
 
   async function handleCreate(income: any) {
     try {
       const createdIncome = await incomeService.create(income);
       setIncomes((current) => [createdIncome, ...current]);
     } catch {
-      // In a real app, display a proper error message here.
       setIncomes((current) => [
         {
           id: `${Date.now()}`,
           source: income.source,
           amount: income.amount,
           date: income.date,
+          createdBy: income.createdBy,
           notes: income.notes,
         },
         ...current,
@@ -76,9 +184,10 @@ export default function IncomePage() {
   async function handleDelete(id: string) {
     try {
       await incomeService.delete(id);
-      setIncomes((current) => current.filter((i) => i.id !== id));
+      await reloadIncome();
+      // setIncomes((current) => current.filter((i) => i.id !== id));
     } catch {
-      // Optionally show error
+      // ignore
     }
     setDeleteId(null);
   }
@@ -91,12 +200,54 @@ export default function IncomePage() {
       );
       setEditIncome(null);
     } catch {
-      // Optionally show error
+      // ignore
     }
   }
 
+  const formatCurrency = (value: number) => {
+    if (!value && value !== 0) return "—";
+    return `₹${value.toLocaleString()}`;
+  };
+
+  const summaryData: any[] = [
+    {
+      icon: <ShieldCheck size={22} />,
+      label: "Total Income",
+      value: formatCurrency(stats.totalIncome),
+      badge: "Overall",
+      variant: "income",
+      description: "This Month",
+    },
+    {
+      icon: <DollarSign size={22} />,
+      label: "Average Income",
+      value: formatCurrency(stats.averageIncome),
+      badge: "Monthly",
+      comparison: "Last Month",
+      variant: "savings",
+      description: "This Year",
+    },
+    {
+      icon: <CreditCard size={22} />,
+      label: "Highest Income",
+      value: formatCurrency(stats.highestIncome),
+      badge: "Monthly",
+      comparison: "Last Month",
+      variant: "balance",
+      description: "This Year",
+    },
+    {
+      icon: <PiggyBank size={22} />,
+      label: "Income Sources",
+      value: formatCurrency(stats.incomeSourcesCount),
+      badge: "Monthly",
+      variant: "expense",
+      description: "Active Sources",
+    },
+  ];
+
   if (loading) {
-    return <IncomePageSkeleton />;
+    return <DashboardSkeleton />;
   }
 
   return (
@@ -106,7 +257,27 @@ export default function IncomePage() {
           <p className="eyebrow">Income</p>
           <h1 style={{ color: "var(--ink)" }}>Salary and sources</h1>
         </div>
-        <div className="page-header-actions">
+        <div className="page-header-actions income-header-actions">
+          <div className="month-selector">
+            <div className="month-picker-wrapper">
+              <CalendarDays className="month-picker-icon" size={18} />
+              <DatePicker
+                selected={month ? new Date(`${month}-01`) : new Date()}
+                onChange={(date: any) => {
+                  if (!date) return;
+                  const year = date.getFullYear();
+                  const monthValue = String(date.getMonth() + 1).padStart(
+                    2,
+                    "0",
+                  );
+                  setMonth(`${year}-${monthValue}`);
+                }}
+                showMonthYearPicker
+                dateFormat="MMMM yyyy"
+                className="month-picker"
+              />
+            </div>
+          </div>
           <button
             type="button"
             className="button primary"
@@ -117,91 +288,114 @@ export default function IncomePage() {
         </div>
       </div>
 
-      <div className="income-cards-container">
+      <SummaryCardsGrid summaryData={summaryData} />
+      <div className="dashboard-panels">
+        <IncomeVsExpensesChart
+          title="Income Breakdown"
+          variant="income-transaction"
+          data={chartData}
+          selectedYear={selectedYear}
+          onYearChange={(year) => setSelectedYear(year)}
+          isLoading={loading}
+        />
+
+        <DonutChart
+          data={sourceBreakdown}
+          totalExpenses={stats.totalIncome}
+          title="Income by source"
+          isLoading={loading}
+        />
+      </div>
+
+      <section className="income-table-panel">
+        <div className="section-header">
+          <h3 style={{ color: "var(--ink)" }}>Income entries</h3>
+          <span className="section-subtitle">
+            Showing latest {incomes.length} record(s)
+          </span>
+        </div>
+
         {incomes.length === 0 ? (
           <div className="ledger-empty">
             <span>💼</span>
-            <p>No income records yet — add your first salary source.</p>
+            <p>No income records for this month.</p>
           </div>
         ) : (
-          incomes.map((income) => (
-            <div key={income.id} className="salary-hero-card">
-              <div className="salary-card-header">
-                <div>
-                  <span className="salary-label">MONTHLY SALARY</span>
-                  <h2>Salary Wallet</h2>
-                </div>
+          <div className="income-table-wrapper">
+            <table className="income-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Source</th>
+                  <th>Amount</th>
+                  <th>Member</th>
+                  <th>Notes</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {incomes &&
+                  incomes?.length > 0 &&
+                  incomes?.map((income) => {
+                    const currentUser =
+                      income?.createdBy?._id === auth?.user?.id;
+                    const isHaveActions = isOwner ? true : currentUser;
+                    return (
+                      <tr key={income.id}>
+                        <td>{formatDate(income.date)}</td>
+                        <td>
+                          {" "}
+                          <div
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: "8px",
+                            }}
+                          >
+                            {getIncomeSourceIcon(income.source)}
 
-                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <div className="salary-month-badge">
-                    {new Date(income.date).toLocaleDateString("en-IN", {
-                      month: "long",
-                      year: "numeric",
-                    })}
-                  </div>
-
-                  <button
-                    className="icon-button"
-                    title="Edit"
-                    style={{
-                      background: "none",
-                      border: "none",
-                      cursor: "pointer",
-                      padding: 4,
-                    }}
-                    onClick={() => setEditIncome(income)}
-                  >
-                    <Pencil size={18} />
-                  </button>
-
-                  <button
-                    className="icon-button"
-                    title="Delete"
-                    style={{
-                      background: "none",
-                      border: "none",
-                      cursor: "pointer",
-                      padding: 4,
-                    }}
-                    onClick={() => setDeleteId(income.id)}
-                  >
-                    <Trash2 size={18} />
-                  </button>
-                </div>
-              </div>
-
-              <div className="salary-card-body">
-                <div className="salary-left">
-                  <span className="salary-source-label">PRIMARY SOURCE</span>
-                  <h1 className="salary-source-name">{income.source}</h1>
-                  <div className="salary-amount">
-                    {formatCurrency(income.amount)}
-                  </div>
-
-                  <p className="salary-quote">
-                    "Every salary is a reward for yesterday's effort and an
-                    investment in tomorrow's goals."
-                  </p>
-                </div>
-
-                <div className="salary-icon-circle">💼</div>
-              </div>
-
-              <div className="salary-card-footer">
-                <div>
-                  <span>Salary Date</span>
-                  <strong>{formatDate(income.date)}</strong>
-                </div>
-
-                <div>
-                  <span>Source</span>
-                  <strong>{income.source}</strong>
-                </div>
-              </div>
-            </div>
-          ))
+                            <span>{income.source}</span>
+                          </div>
+                        </td>
+                        <td style={{ color: "#0cd757" }}>
+                          {formatCurrency(income.amount)}
+                        </td>
+                        <td>{income?.createdBy?.name || "—"}</td>
+                        <td>{income.notes || "—"}</td>
+                        <td className="income-actions-cell">
+                          <div
+                            title="Edit"
+                            style={{
+                              color: isHaveActions ? "blue" : "gray",
+                              cursor: isHaveActions ? "pointer" : "not-allowed",
+                            }}
+                            onClick={() => {
+                              if (isHaveActions) setEditIncome(income);
+                            }}
+                          >
+                            <Pencil size={18} />
+                          </div>
+                          <div
+                            title="Delete"
+                            style={{
+                              color: isHaveActions ? "red" : "gray",
+                              cursor: isHaveActions ? "pointer" : "not-allowed",
+                            }}
+                            onClick={() => {
+                              if (isHaveActions) setDeleteId(income.id);
+                            }}
+                          >
+                            <Trash2 size={18} />
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+              </tbody>
+            </table>
+          </div>
         )}
-      </div>
+      </section>
 
       {isModalOpen && (
         <Modal title="Add income" onClose={() => setIsModalOpen(false)}>

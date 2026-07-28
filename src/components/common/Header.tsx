@@ -67,7 +67,7 @@ export default function Header({ onMenuClick }: any) {
                 textTransform: "uppercase",
               }}
             >
-              Family Budget Tracker
+              Family Finance Management System
             </span>
           </div>
         </Link>

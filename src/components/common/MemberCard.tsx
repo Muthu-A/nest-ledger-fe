@@ -1,4 +1,3 @@
-import React from "react";
 import type { Member } from "../../context/AuthContext";
 
 type Props = {
@@ -183,8 +182,6 @@ export default function MemberCard({
   onRemove,
   onChangeRole,
 }: Props) {
-  console.log('member',member);
-  
   return (
     <div style={{...styles.section,marginBottom: 10}}>
       <div style={styles.ownerCard}>

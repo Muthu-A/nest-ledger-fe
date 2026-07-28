@@ -1,0 +1,73 @@
+<svg width="1200" height="320" viewBox="0 0 1200 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="320">
+      <stop offset="0%" stop-color="#0F9D58"/>
+      <stop offset="55%" stop-color="#18B368"/>
+      <stop offset="100%" stop-color="#22C55E"/>
+    </linearGradient>
+
+    <radialGradient id="circle1">
+      <stop offset="0%" stop-color="white" stop-opacity=".20"/>
+      <stop offset="100%" stop-color="white" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="circle2">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity=".12"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="wave" x1="0" x2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity=".08"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity=".02"/>
+    </linearGradient>
+
+  </defs>
+
+  <rect width="1200" height="320" rx="28" fill="url(#bg)"/>
+
+  <!-- Big abstract circles -->
+
+  <circle cx="930" cy="60" r="170" fill="url(#circle1)"/>
+
+  <circle cx="1080" cy="250" r="140" fill="url(#circle2)"/>
+
+  <circle cx="760" cy="170" r="120" fill="url(#circle2)"/>
+
+  <!-- Bottom Wave -->
+
+  <path
+    d="
+      M0 260
+      C160 220 280 310 460 270
+      C620 235 760 175 940 215
+      C1070 245 1140 300 1200 280
+      L1200 320
+      L0 320
+      Z"
+    fill="url(#wave)"
+  />
+
+  <!-- Top Soft Shape -->
+
+  <path
+    d="
+      M730 -20
+      C930 30
+      1100 10
+      1240 120
+      L1240 -20
+      Z"
+    fill="white"
+    fill-opacity=".05"
+  />
+
+  <!-- Decorative Dots -->
+
+  <circle cx="880" cy="85" r="3" fill="white" opacity=".35"/>
+  <circle cx="910" cy="110" r="2" fill="white" opacity=".35"/>
+  <circle cx="940" cy="70" r="2.5" fill="white" opacity=".35"/>
+  <circle cx="985" cy="130" r="3" fill="white" opacity=".25"/>
+  <circle cx="1025" cy="95" r="2" fill="white" opacity=".30"/>
+
+</svg>

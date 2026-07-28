@@ -1,37 +1,32 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { incomeService } from '../services/incomeService'
 import { useMonth } from '../context/MonthContext'
 import type { Income } from '../types/income'
 
-export function useIncome(): { backendIncome: Income[]; loading: boolean } {
+export function useIncome(): {
+  backendIncome: Income[]
+  loading: boolean
+  reloadIncome: () => Promise<void>
+} {
   const [backendIncome, setIncomes] = useState<Income[]>([])
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(true)
   const { month } = useMonth()
 
+  const loadIncome = useCallback(async () => {
+    setLoading(true)
+    try {
+      const data:any = await incomeService.getAll(month)
+      setIncomes(data)
+    } catch {
+      setIncomes([])
+    } finally {
+      setLoading(false)
+    }
+  }, [month])
+
   useEffect(() => {
-    let active = true
-
-    async function loadIncome() {
-      try {
-        const data = await incomeService.getAll(month)
-        if (active) {
-          setIncomes(data)
-          setLoading(false)
-        }
-      } catch {
-        if (active) {
-          setIncomes([])
-          setLoading(false)
-        }
-      }
-    }
-
     loadIncome()
+  }, [loadIncome])
 
-    return () => {
-      active = false
-    }
-  }, [])
-
-  return { backendIncome, loading }
+  return { backendIncome, loading, reloadIncome: loadIncome }
 }

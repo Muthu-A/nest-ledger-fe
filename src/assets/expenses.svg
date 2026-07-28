@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="100%" height="100%">
+  <path d="M 40 140 C 20 80, 50 30, 110 30 C 170 30, 190 90, 160 140 C 130 190, 60 190, 40 140 Z" fill="#feeced" opacity="0.9"/>
+  
+  <path d="M 25 65 Q 30 65 30 60 Q 30 65 35 65 Q 30 65 30 70 Q 30 65 25 65 Z" fill="#e74c3c"/>
+  <path d="M 155 35 Q 160 35 160 30 Q 160 35 165 35 Q 160 35 160 40 Q 160 35 155 35 Z" fill="#e74c3c"/>
+  <circle cx="170" cy="75" r="2" fill="#e74c3c"/>
+
+  <ellipse cx="100" cy="165" rx="60" ry="7" fill="#f5d5d8"/>
+
+  <path d="M 50 115 L 140 115 L 140 145 C 140 155, 130 160, 120 160 L 60 160 C 50 160, 50 150, 50 145 Z" fill="#d93b58"/>
+
+  <path d="M 60 115 L 60 45 L 70 55 L 80 45 L 90 55 L 100 45 L 110 55 L 120 45 L 120 115 Z" fill="#ffffff" stroke="#d93b58" stroke-width="3" stroke-linejoin="round"/>
+  
+  <line x1="75" y1="75" x2="105" y2="75" stroke="#ffb3bc" stroke-width="4" stroke-linecap="round"/>
+  <line x1="75" y1="90" x2="105" y2="90" stroke="#ffb3bc" stroke-width="4" stroke-linecap="round"/>
+  <line x1="75" y1="105" x2="95" y2="105" stroke="#ffb3bc" stroke-width="4" stroke-linecap="round"/>
+  
+  <line x1="75" y1="55" x2="75" y2="70" stroke="#e74c3c" stroke-width="4" stroke-linecap="round"/>
+  <polygon points="70,65 75,75 80,65" fill="#e74c3c"/>
+
+  <rect x="50" y="115" width="105" height="45" rx="6" fill="#fb7b8f" stroke="#d93b58" stroke-width="3"/>
+  
+  <path d="M 155 115 L 140 115 L 140 160 L 150 160 C 153 160, 155 158, 155 155 Z" fill="#e84c66" stroke="#d93b58" stroke-width="3"/>
+  <circle cx="140" cy="138" r="5" fill="#fb7b8f" stroke="#d93b58" stroke-width="2"/>
+
+  <circle cx="150" cy="148" r="18" fill="#fb7b8f" stroke="#d93b58" stroke-width="3"/>
+  <text x="143" y="155" font-size="18" font-family="sans-serif" font-weight="bold" fill="#ffffff">₹</text>
+</svg>

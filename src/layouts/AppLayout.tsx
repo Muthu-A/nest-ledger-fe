@@ -7,16 +7,16 @@ import MobileNav from "../components/common/MobileNav";
 import FamilyManagementModal from '../components/family/FamilyManagementModal'
 import useAuth from '../hooks/useAuth'
 import { MonthProvider } from '../context/MonthContext'
-import { useState as useLocalState } from 'react'
-import { Mic } from 'lucide-react'
+// import { useState as useLocalState } from 'react'
+// import { Mic } from 'lucide-react'
 // import VoiceAssistant from '../components/voice/VoiceAssistant'
 import ActivityToast from '../components/common/ActivityToast'
-import { useRealtime } from '../context/RealtimeContext'
-import { handleParsedVoiceCommands } from '../utils/voiceCommandHandler'
+// import { useRealtime } from '../context/RealtimeContext'
+// import { handleParsedVoiceCommands } from '../utils/voiceCommandHandler'
 
 export default function AppLayout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [voiceOpen, setVoiceOpen] = useLocalState(false)
+  // const [voiceOpen, setVoiceOpen] = useLocalState(false)
   const [soundEnabled, setSoundEnabled] = useState(() => {
     try {
       return localStorage.getItem('notification-sound-enabled') === 'true'
@@ -26,7 +26,7 @@ export default function AppLayout() {
   })
   const audioContextRef = useRef<any>(null)
   const auth = useAuth()
-  const realtime = useRealtime()
+  // const realtime = useRealtime()
 
   const enableSound = async () => {
     try {
@@ -75,7 +75,7 @@ export default function AppLayout() {
               style={{
                 position: 'fixed',
                 right: 24,
-                bottom: 96,
+                bottom: 26,
                 padding: '10px 16px',
                 borderRadius: 999,
                 display: 'flex',

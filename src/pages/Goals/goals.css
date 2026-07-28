@@ -161,6 +161,120 @@
   justify-content: space-between;
 }
 
+.panel {
+  background: white;
+  border-radius: 20px;
+  border: 1px solid #e5e7eb;
+  padding: 20px;
+}
+
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.panel-subtitle {
+  color: #6b7280;
+  margin-top: 6px;
+  font-size: 0.95rem;
+}
+
+.goal-table-panel {
+  background: white;
+  border-radius: 20px;
+  border: 1px solid #e5e7eb;
+  padding: 24px;
+}
+
+.goal-table-wrapper {
+  overflow-x: auto;
+}
+
+.goal-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.goal-table th,
+.goal-table td {
+  padding: 16px 12px;
+  text-align: left;
+  border-bottom: 1px solid #f3f4f6;
+  color: #374151;
+}
+
+.goal-table th {
+  color: #6b7280;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.table-progress {
+  width: 100px;
+  height: 10px;
+  background: #e5e7eb;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+
+.table-progress-fill {
+  height: 100%;
+  background: #22c55e;
+  border-radius: 999px;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.status-active {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.status-completed {
+  background: #dbeafe;
+  color: #1e3a8a;
+}
+
+.status-paused {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.icon-button {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 8px;
+  border-radius: 12px;
+  transition: background 0.2s ease;
+}
+
+.icon-button:hover {
+  background: rgba(15, 23, 42, 0.05);
+}
+
+.goal-actions-cell {
+  display: flex;
+  gap: 8px;
+}
+
+.overview-panel,
+.category-panel {
+  min-height: 420px;
+}
+
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -264,7 +378,7 @@
   background: var(--surface);
   border-radius: 16px;
   padding: 20px;
-  margin: 24px 0;
+  margin-top: -20px;
 }
 
 .skeleton-chart-title {
@@ -495,4 +609,37 @@
     calc(100% - 12px) calc(50% - 3px);
   background-size: 6px 6px;
   background-repeat: no-repeat;
+}
+
+.overview-chart-card {
+    min-height: 410px;
+  max-height:410px;
+  background: #fff;
+  border-radius: 18px;
+  padding: 20px;
+  border: 1px solid #eef2f7;
+}
+
+.panel-header{
+    margin-bottom:20px;
+}
+
+.panel-header h3{
+    font-size:22px;
+    font-weight:700;
+    color:#1f2937;
+}
+
+.panel-subtitle{
+    color:#6b7280;
+    font-size:14px;
+    margin-top:4px;
+}
+
+.recharts-default-legend{
+    font-size:13px;
+}
+
+.recharts-tooltip-wrapper{
+    outline:none;
 }

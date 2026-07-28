@@ -5,6 +5,7 @@ export interface DashboardBreakdownItem {
 }
 
 export interface DashboardSummary {
+  changes: {}
   month: string
   income: number
   expense: number

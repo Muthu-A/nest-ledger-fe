@@ -4,7 +4,7 @@ import Modal from "../../components/common/Modal";
 import { useExpenses } from "../../hooks/useExpenses";
 import { formatCurrency } from "../../utils/currency";
 import { categories } from "../../constants/categories";
-import { Mic, Plus } from "lucide-react";
+import { Mic, Plus, CalendarDays } from "lucide-react";
 import {
   expenseService,
   type ExpenseCreatePayload,
@@ -12,6 +12,13 @@ import {
 import type { Expense } from "../../types/expense";
 import ExpensePageSkeleton from "./ExpensePageSkeleton";
 import Button from "../../components/common/Button";
+import { Wallet, Receipt, TrendingUp, ReceiptText } from "lucide-react";
+import SummaryCardsGrid from "../../components/common/SummaryCardsGrid";
+import IncomeVsExpensesChart from "../../components/common/IncomeVsExpensesChart";
+import DonutChart from "../../components/common/DonutChart";
+import DatePicker from "react-datepicker";
+import "react-datepicker/dist/react-datepicker.css";
+import { useMonth } from "../../context/MonthContext";
 
 /* ---------- category meta (emoji + tint class) ---------- */
 const CATEGORY_META: Record<string, { emoji: string; tint: string }> = {
@@ -60,7 +67,9 @@ function dayLabel(d: string | Date) {
 }
 
 export default function ExpensePage() {
-  const { backendExpenses, loading } = useExpenses();
+  const { backendExpenses, expenseDashboardData, reloadExpenses, loading } =
+    useExpenses();
+  const { month, setMonth } = useMonth();
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -110,6 +119,7 @@ export default function ExpensePage() {
         ...expense,
         category: expense.subCategory,
       });
+      await reloadExpenses();
       setExpenses((c) => [created, ...c]);
     } catch {
       setVoiceError("Failed to save expense. Please try again.");
@@ -182,6 +192,7 @@ export default function ExpensePage() {
           }),
         ),
       );
+      await reloadExpenses();
       setExpenses((c) => [...created, ...c]);
       handleVoiceClose();
     } catch {
@@ -267,49 +278,161 @@ export default function ExpensePage() {
     startVoiceRecognition();
   }
 
+  const formatCurrency = (value: number) => {
+    if (!value && value !== 0) return "—";
+    return `₹${value.toLocaleString()}`;
+  };
+  const summaryDataList: any[] = [
+    {
+      icon: <Wallet size={22} />,
+      label: "Total Expenses",
+      value: formatCurrency(expenseDashboardData?.summary?.totalExpenses),
+      badge: "Monthly",
+      description: "This Month",
+      variant: "income",
+      percentage: expenseDashboardData?.summary?.expenseChangePercentage,
+      compareText: "vs last month",
+    },
+    {
+      icon: <Receipt size={22} />,
+      label: "Average Monthly Expense",
+      value: formatCurrency(
+        expenseDashboardData?.summary?.averageMonthlyExpense,
+      ),
+      badge: "Monthly",
+      description: "This Month",
+      variant: "expense",
+      percentage: expenseDashboardData?.summary?.averageChangePercentage,
+      compareText: "vs last 3 months",
+    },
+    {
+      icon: <TrendingUp size={22} />,
+      label: "Highest Expense",
+      value: formatCurrency(
+        expenseDashboardData?.summary?.highestExpense?.amount,
+      ),
+      badge: "Monthly",
+      variant: "savings",
+      hideArrow: true,
+      description: `${expenseDashboardData?.summary?.highestExpense?.category.replace(/\b\w/g, (c) => c.toUpperCase())} . ${
+        expenseDashboardData?.summary?.highestExpense?.date
+          ? new Date(
+              expenseDashboardData?.summary?.highestExpense?.date,
+            ).toLocaleDateString("en-IN", {
+              day: "2-digit",
+              month: "short",
+              year: "numeric",
+            })
+          : "-"
+      } `,
+    },
+    {
+      icon: <ReceiptText size={22} />,
+      label: "Total Transactions",
+      value: expenseDashboardData?.summary?.totalTransactions,
+      badge: "Overall",
+      description: "This Month",
+      variant: "balance",
+    },
+  ];
+
+  const chartData =
+    expenseDashboardData?.monthlyTrend &&
+    Array.isArray(expenseDashboardData?.monthlyTrend as any)
+      ? (expenseDashboardData?.monthlyTrend as any).map((item: any) => ({
+          month: item.month,
+          expenses: item.expense,
+        }))
+      : [];
+
+  const expenseBreakdownData =
+    expenseDashboardData?.categoryBreakdown?.map((item: any) => ({
+      name: item.category,
+      value: item.amount,
+      percentage: item.percentage,
+      amount: item.amount,
+    })) || [];
+
   if (loading) {
     return <ExpensePageSkeleton />;
   }
 
   return (
-    <section className="page expense-page">
-      {/* ---------- Warm summary header ---------- */}
-      <div className="expense-hero">
-        <div className="hero-text">
-          <p className="hero-eyebrow">This month</p>
-          <h1 className="hero-amount">{formatCurrency(totalExpenses)}</h1>
-          <p className="hero-sub">
-            across {expenses.length}{" "}
-            {expenses.length === 1 ? "entry" : "entries"}
-          </p>
+    <section className="page expense-page" style={{marginTop:'10px'}}>
+      <div className="page-header">
+        <div>
+          <h1 style={{ color: "var(--ink)" }}>Expenses</h1>
         </div>
-        <div className="hero-actions">
-          <button
-            type="button"
-            className="button primary"
-            onClick={() => setIsModalOpen(true)}
-          >
-            <Plus size={16} /> Add
-          </button>
-          <button
-            type="button"
-            className="button primary"
-            onClick={handleVoiceStart}
-          >
-            <Mic size={16} /> Voice
-          </button>
+        <div className="page-header-actions income-header-actions">
+          <div className="month-selector">
+            <div className="month-picker-wrapper">
+              <CalendarDays className="month-picker-icon" size={18} />
+              <DatePicker
+                selected={month ? new Date(`${month}-01`) : new Date()}
+                onChange={(date: any) => {
+                  if (!date) return;
+                  const year = date.getFullYear();
+                  const monthValue = String(date.getMonth() + 1).padStart(
+                    2,
+                    "0",
+                  );
+                  setMonth(`${year}-${monthValue}`);
+                }}
+                showMonthYearPicker
+                dateFormat="MMMM yyyy"
+                className="month-picker"
+              />
+            </div>
+          </div>
+          <div className="hero-actions">
+            <button
+              type="button"
+              className="button primary"
+              onClick={() => setIsModalOpen(true)}
+            >
+              <Plus size={16} /> Add
+            </button>
+            <button
+              type="button"
+              className="button primary"
+              onClick={handleVoiceStart}
+            >
+              <Mic size={16} /> Voice
+            </button>
+          </div>
         </div>
+      </div>
+
+      {/* Summary Cards */}
+      <div className="summary-grid">
+        <SummaryCardsGrid summaryData={summaryDataList} />
+      </div>
+
+      <div className="dashboard-panels" style={{marginTop:'-40px'}}>
+        <IncomeVsExpensesChart
+          title="Expenses Overview"
+          variant="expense"
+          data={chartData}
+          isLoading={loading}
+        />
+
+        <DonutChart
+          data={expenseBreakdownData}
+          totalExpenses={expenseDashboardData?.summary?.totalExpenses}
+          title="Expense Breakdown"
+        />
       </div>
 
       {/* ---------- Date-grouped ledger ---------- */}
       <div className="ledger">
+        <h3 style={{ color: "var(--ink)" ,marginTop:'-20px'}}>Expense Entries</h3>
+
         {grouped.length === 0 && (
           <div className="ledger-empty">
             <span>🌱</span>
             <p>No spending yet — your jar is full.</p>
           </div>
         )}
-
         {grouped.map((group) => (
           <section key={group.key} className="ledger-group">
             <header className="ledger-day">
@@ -320,20 +443,30 @@ export default function ExpensePage() {
             <ul className="ledger-list">
               {group.items.map((item) => {
                 const meta = getMeta(item.subCategory);
+
                 return (
                   <li key={item.id} className="ledger-row">
                     <div className={`row-icon ${meta.tint}`}>{meta.emoji}</div>
+
                     <div className="row-main">
                       <p className="row-title">
                         {item.subCategory.replace(/\b\w/g, (c) =>
                           c.toUpperCase(),
                         )}
                       </p>
+
                       {item.notes && <p className="row-note">{item.notes}</p>}
                     </div>
-                    <span className="row-amount">
-                      −{formatCurrency(item.amount)}
-                    </span>
+
+                    <div className="row-right">
+                      <span className="row-amount expense">
+                        −{formatCurrency(item.amount)}
+                      </span>
+
+                      <span className="row-created-by">
+                        By {item.createdByName || "You"}
+                      </span>
+                    </div>
                   </li>
                 );
               })}
@@ -435,7 +568,11 @@ export default function ExpensePage() {
                   </div>
                 ))}
                 <div className="form-actions voice-submit-actions">
-                  <Button text='Submit recognized expenses' onClick={()=>handleVoiceSubmit()} loading={isSubmitLoading}/>
+                  <Button
+                    text="Submit recognized expenses"
+                    onClick={() => handleVoiceSubmit()}
+                    loading={isSubmitLoading}
+                  />
                 </div>
               </div>
             )}

@@ -14,6 +14,6 @@
   <text x="178" y="84" font-family="var(--font-sans)" font-size="42" font-weight="700" fill="#1c3829" letter-spacing="-1" style="fill:rgb(28, 56, 41);stroke:none;color:rgb(255, 255, 255);stroke-width:1px;stroke-linecap:butt;stroke-linejoin:miter;opacity:1;font-family:&quot;Anthropic Sans&quot;, sans-serif;font-size:42px;font-weight:700;text-anchor:start;dominant-baseline:auto">Nest Ledger</text>
 
   <!-- Tagline -->
-  <text x="180" y="114" font-family="var(--font-sans)" font-size="13" font-weight="500" fill="#16a34a" letter-spacing="3" style="fill:rgb(22, 163, 74);stroke:none;color:rgb(255, 255, 255);stroke-width:1px;stroke-linecap:butt;stroke-linejoin:miter;opacity:1;font-family:&quot;Anthropic Sans&quot;, sans-serif;font-size:13px;font-weight:500;text-anchor:start;dominant-baseline:auto">FAMILY BUDGET TRACKER</text>
+  <text x="180" y="114" font-family="var(--font-sans)" font-size="13" font-weight="500" fill="#16a34a" letter-spacing="3" style="fill:rgb(22, 163, 74);stroke:none;color:rgb(255, 255, 255);stroke-width:1px;stroke-linecap:butt;stroke-linejoin:miter;opacity:1;font-family:&quot;Anthropic Sans&quot;, sans-serif;font-size:13px;font-weight:500;text-anchor:start;dominant-baseline:auto">FAMILY FINANCE MANAGEMENT SYSTEM</text>
 
 </svg>

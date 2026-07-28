@@ -19,11 +19,7 @@ export function createSocket(url: string, token?: string) {
   socket = io(url, opts)
 
   socket.on('connect', () => {
-    try {
-      // log connection info for debugging
-      // eslint-disable-next-line no-console
-      console.info('[Socket] connected', { id: socket?.id, url })
-    } catch (e) {}
+    // connection established
   })
 
   socket.on('connect_error', (err: any) => {

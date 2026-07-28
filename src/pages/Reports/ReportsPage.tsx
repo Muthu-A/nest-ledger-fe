@@ -1,24 +1,76 @@
-import { BarChart3, CreditCard, DollarSign, ShieldCheck } from "lucide-react";
+import {
+  CalendarDays,
+  CreditCard,
+  DollarSign,
+  PiggyBank,
+  ShieldCheck,
+} from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { categories } from "../../constants/categories";
 import { useReports } from "../../hooks/useReports";
-import { formatCurrency } from "../../utils/currency";
 import type { Report } from "../../types/report";
 import type { RecentTransaction } from "../../types/dashboard";
-import ReportsPageSkeleton from "./ReportsPageSkeleton";
-import { useRecentTransactions } from '../../hooks/useRecentTransactions'
+import { useRecentTransactions } from "../../hooks/useRecentTransactions";
+import SummaryCardsGrid from "../../components/common/SummaryCardsGrid";
+import { useDashboardSummary } from "../../hooks/useDashboardSummary";
+import { useMonth } from "../../context/MonthContext";
+import DatePicker from "react-datepicker";
+import IncomeVsExpensesChart from "../../components/common/IncomeVsExpensesChart";
+import FinancialInsights from "./FinancialInsights";
+import BudgetOverviewComponent from "../../components/common/BudgetOverviewComponent";
+import RecentTransactionsComponent from "../../components/common/RecentTransactionsComponent";
+import GoalsOverviewChart from "../Goals/GoalsOverviewChart";
+import type { Goal } from "../Goals/Card";
+import { goalService } from "../../services/goalService";
+import { useQuery } from "@tanstack/react-query";
+import DashboardSkeleton from "../Dashboard/DashboardSkeleton";
 
 export default function ReportsPage() {
-  const reports = useReports();
+  const { month: selectedMonth, setMonth: setSelectedMonth } = useMonth();
+  const reports = useReports(selectedMonth);
   const [loading, setLoading] = useState(true);
-  const recentQuery = useRecentTransactions()
-  const [recentTransactions, setRecentTransactions] = useState<RecentTransaction[]>([])
+  const recentQuery = useRecentTransactions();
+  const [selectedYear, setSelectedYear] = useState<string>(
+    String(new Date().getFullYear()),
+  );
+
+  const { data: goalsResp }:any = useQuery({
+    queryKey: ["goals"],
+    queryFn: () => goalService.getAllGoals(),
+  });
+
+  // normalize response shape
+  const respData = (goalsResp && (goalsResp.data ?? goalsResp)) || [];
+
+  // map API response to local Goal interface
+  const mappedGoals = respData.map((g: any) => ({
+    id: g.goalId,
+    goalId: g.goalId,
+    goalName: g.goalName,
+    category: g.category,
+    targetAmount: g.targetAmount,
+    currentAmount: g.currentAmount,
+    targetDate: g.targetDate,
+    status: g.status,
+    progress: g.progress,
+    remainingAmount: g.remainingAmount,
+  })) as Goal[];
+
+  const goals = mappedGoals;
+  const { data: dashboardSummary }: any = useDashboardSummary(selectedMonth);
+
+  const [recentTransactions, setRecentTransactions] = useState<
+    RecentTransaction[]
+  >([]);
 
   useEffect(() => {
-    if (recentQuery.isLoading) return
-    setRecentTransactions((recentQuery.data as any)?.recentTransactions || (recentQuery.data as any) || [])
-    setLoading(false)
-  }, [recentQuery.data, recentQuery.isLoading])
+    if (recentQuery.isLoading) return;
+    setRecentTransactions(
+      (recentQuery.data as any)?.recentTransactions ||
+        (recentQuery.data as any) ||
+        [],
+    );
+    setLoading(false);
+  }, [recentQuery.data, recentQuery.isLoading]);
 
   const totals = useMemo(
     () => ({
@@ -29,32 +81,69 @@ export default function ReportsPage() {
     [reports],
   );
 
-  const summaryCards = [
+  const formatCurrency = (value: number) => {
+    if (!value && value !== 0) return "—";
+    return `₹${value.toLocaleString()}`;
+  };
+
+  const summaryData: any[] = [
     {
+      icon: <ShieldCheck size={22} />,
       label: "Total income",
-      value: formatCurrency(totals.income),
-      icon: DollarSign,
-      variant: "total-income",
+      value: formatCurrency(dashboardSummary?.monthlySummary?.[0]?.income),
+      badge: "Overall",
+      variant: "balance",
+      percentage:
+        dashboardSummary?.monthlySummary?.[0].changes?.["income"] || 0,
+      compareText: "Vs Last Month",
     },
     {
-      label: "Total expense",
-      value: formatCurrency(totals.expense),
-      icon: CreditCard,
-      variant: "total-expense",
+      icon: <DollarSign size={22} />,
+      label: "Total Expense",
+      value: formatCurrency(dashboardSummary?.monthlySummary?.[0]?.expense),
+      badge: "Monthly",
+      variant: "income",
+      percentage:
+        dashboardSummary?.monthlySummary?.[0].changes?.["expense"] || 0,
+      compareText: "Vs Last Month",
     },
     {
-      label: "Savings",
-      value: formatCurrency(totals.savings),
-      icon: ShieldCheck,
-      variant: "total-savings",
+      icon: <CreditCard size={22} />,
+      label: "Total Savings",
+      value: formatCurrency(dashboardSummary?.monthlySummary?.[0]?.savings),
+      badge: "Monthly",
+      comparison: "Vs Last Month",
+      variant: "expense",
+      percentage:
+        dashboardSummary?.monthlySummary?.[0].changes?.["savings"] || 0,
+      compareText: "Vs Last Month",
     },
     {
-      label: "Balance",
-      value: formatCurrency(totals.income - totals.expense),
-      icon: BarChart3,
-      variant: "total-balance",
+      icon: <PiggyBank size={22} />,
+      label: "Total Balance",
+      value: formatCurrency(
+        dashboardSummary?.monthlySummary?.[0]?.income -
+          dashboardSummary?.monthlySummary?.[0]?.expense,
+      ),
+      badge: "Monthly",
+      comparison: "Vs Last Month",
+      variant: "savings",
+      percentage:
+        dashboardSummary?.monthlySummary?.[0].changes?.["balance"] || 0,
+      compareText: "Vs Last Month",
     },
   ];
+
+  const chartData =
+    dashboardSummary?.monthlyExpenses &&
+    Array.isArray(dashboardSummary?.monthlyExpenses as any)
+      ? (dashboardSummary?.monthlyExpenses as any).map((item: any) => ({
+          month: item.month,
+          income: item.income || 0,
+          expenses: item.expenses,
+          savings: item.income - item.expenses,
+        }))
+      : [];
 
   const monthsCount = reports.length;
   const averageIncome = monthsCount ? totals.income / monthsCount : 0;
@@ -68,11 +157,16 @@ export default function ReportsPage() {
     { month: "", income: 0, expense: 0, savings: 0 } as Report,
   );
 
-  const latestMonth = reports[reports.length - 1]?.month ?? "";
+  const overviewData = goals.map((goal) => ({
+    name: goal.goalName,
+    target: goal.targetAmount,
+    saved: goal.currentAmount,
+    remaining: Math.max(goal.targetAmount - goal.currentAmount, 0),
+  }));
 
   if (loading) {
-  return <ReportsPageSkeleton />;
-}
+    return <DashboardSkeleton />;
+  }
 
   return (
     <section className="page reports-page">
@@ -81,134 +175,103 @@ export default function ReportsPage() {
           <p className="eyebrow">Reports</p>
           <h1 style={{ color: "var(--ink)" }}>Spending insights</h1>
         </div>
+        <div className="month-selector">
+          <div className="month-picker-wrapper">
+            <CalendarDays className="month-picker-icon" size={18} />
+            <DatePicker
+              selected={
+                selectedMonth ? new Date(`${selectedMonth}-01`) : new Date()
+              }
+              onChange={(date) => {
+                if (!date) return;
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, "0");
+                setSelectedMonth(`${year}-${month}`);
+              }}
+              showMonthYearPicker
+              dateFormat="MMMM yyyy"
+              className="month-picker"
+            />
+          </div>
+        </div>
       </div>
 
       <div className="summary-grid">
-        {summaryCards.map((item) => {
-          const Icon = item.icon;
-
-          return (
-            <article
-              key={item.label}
-              className={`modern-card modern-card-${item.variant}`}
-            >
-              <div className="modern-card-top">
-                <div className="modern-card-icon">
-                  <Icon size={22} />
-                </div>
-
-                <span className="modern-card-badge">This Month</span>
-              </div>
-
-              <div className="modern-card-body">
-                <span
-                  className="modern-card-label"
-                  style={{ color: "var(--text)" }}
-                >
-                  {item.label}
-                </span>
-
-                <h2>{item.value}</h2>
-              </div>
-
-              <div className="modern-card-footer">
-                <div className="progress-track">
-                  <div className={`progress-fill progress-${item.variant}`} />
-                </div>
-              </div>
-            </article>
-          );
-        })}
+        <SummaryCardsGrid summaryData={summaryData} />
       </div>
 
-      <section className="report-panel report-chart-panel">
-        <h2 style={{ color: "var(--text)" }}>Monthly performance</h2>
+      <div className="dashboard-panels" style={{ marginTop: "-40px" }}>
+        <FinancialInsights
+          monthsCount={monthsCount}
+          averageIncome={averageIncome}
+          averageExpense={averageExpense}
+          highestExpenseMonth={highestExpenseMonth}
+          highestSavingsMonth={highestSavingsMonth}
+          formatCurrency={formatCurrency}
+        />
 
-        <div className="dashboard-panels">
-          {/* LEFT CARD */}
-          <section className="panel">
-            <h2 className="chart-label" style={{ color: "var(--text)" }}>
-              Report highlights
-            </h2>
+        <IncomeVsExpensesChart
+          data={chartData}
+          title="Income vs Expenses"
+          selectedYear={selectedYear}
+          onYearChange={(y) => setSelectedYear(y)}
+        />
+      </div>
 
-            <div className="report-highlights">
-              <div className="highlight-item">
-                <strong style={{ color: "var(--text)" }}>{monthsCount}</strong>
-                <span style={{ color: "var(--text)" }}>Months analyzed</span>
-              </div>
+      <div className="dashboard-panels">
+        <BudgetOverviewComponent
+          selectedMonth={selectedMonth}
+        />
 
-              <div className="highlight-item">
-                <strong style={{ color: "var(--text)" }}>{formatCurrency(averageIncome)}</strong>
-                <span style={{ color: "var(--text)" }}>Avg monthly income</span>
-              </div>
+        <RecentTransactionsComponent
+          height="410px"
+          transactions={recentTransactions.map((t: any) => ({
+            id: t.id,
+            description: t.description,
+            category: t.category,
+            amount: t.amount,
+            date: t.date,
+            type: t.type || "expense",
+          }))}
+          limit={10}
+        />
+      </div>
 
-              <div className="highlight-item">
-                <strong style={{ color: "var(--text)" }}>{formatCurrency(averageExpense)}</strong>
-                <span style={{ color: "var(--text)" }}>Avg monthly expense</span>
-              </div>
+      <div className="dashboard-panels" style={{ marginTop: "20px" }}>
+        <GoalsOverviewChart data={overviewData} />
 
-              <div className="highlight-item">
-                <strong style={{ color: "var(--text)" }}>{highestExpenseMonth.month || "-"}</strong>
-                <span style={{ color: "var(--text)" }}>Highest expense month</span>
-              </div>
-
-              <div className="highlight-item">
-                <strong style={{ color: "var(--text)" }}>{highestSavingsMonth.month || "-"}</strong>
-                <span style={{ color: "var(--text)" }}>Highest savings month</span>
-              </div>
-            </div>
-          </section>
-
-          {/* RIGHT CARD */}
-          <section className="panel">
-            <h2 className="chart-label" style={{ color: "var(--text)" }}>
-              Latest month split
-            </h2>
-
-            <div className="report-donut">
-              <div className="donut-segment income" />
-              <div className="donut-segment expense" />
-              <div className="donut-center">{latestMonth || "-"}</div>
-            </div>
-
-            <div className="donut-legend">
-              <span className="legend-item income" style={{ color: "var(--text)" }}>
-                Income
-              </span>
-              <span className="legend-item expense" style={{ color: "var(--text)" }}>
-                Expense
-              </span>
-              <span className="legend-item savings" style={{ color: "var(--text)" }}>
-                Savings
-              </span>
-            </div>
-          </section>
-        </div>
-      </section>
-
-      <div className="report-panel-table">
-        <h2 style={{ color: "var(--text)" }}>Monthly history</h2>
-        <div className="report-table-wrapper">
-        <table className="report-table">  
-          <thead>
-            <tr>
-              <th>Month</th>
-              <th>Income</th>
-              <th>Expense</th>
-              <th>Savings</th>
-            </tr>
-          </thead>
-          <tbody>
-            {reports.map((report: Report) => (
-              <tr key={report.month}>
-                <td>{report.month}</td>
-                <td>{formatCurrency(report.income)}</td>
-                <td>{formatCurrency(report.expense)}</td>
-                <td>{formatCurrency(report.savings)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div
+          className="report-panel-table"
+          style={{
+            marginTop: "-20px",
+            height: "410px",
+            maxHeight: "410px",
+            minHeight: "410px",
+          }}
+        >
+          <h2 style={{ color: "var(--text)" }}>Monthly history</h2>
+          <div className="report-table-wrapper">
+            <table className="report-table">
+              <thead>
+                <tr>
+                  <th>Month</th>
+                  <th>Income</th>
+                  <th>Expense</th>
+                  <th>Savings</th>
+                </tr>
+              </thead>
+              <tbody>
+                {reports.map((report: Report) => (
+                  <tr key={report.month}>
+                    <td>{report.month}</td>
+                    <td style={{color:'#16a34a'}}>{formatCurrency(report.income)}</td>
+                    <td style={{color:'#dc2626'}}>{formatCurrency(report.expense)}</td>
+                    <td style={{color:'#28e3e7'}}>{formatCurrency(report.savings)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </section>

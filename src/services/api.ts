@@ -35,13 +35,25 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
     headers,
   })
 
-  if (!response.ok) {
-    const errorText = await response.text()
-    throw new Error(`API request failed: ${response.status} ${response.statusText} - ${errorText}`)
+  const text = await response.text().catch(() => '')
+  let payload: any = null
+
+  try {
+    payload = text ? JSON.parse(text) : null
+  } catch (error) {
+    payload = null
   }
 
-  // attempt JSON parse
-  return response.json() as Promise<T>
+  if (!response.ok) {
+    const message = payload?.message || text || response.statusText
+    throw new Error(message)
+  }
+
+  if (payload && typeof payload === 'object' && 'success' in payload && 'data' in payload) {
+    return payload.data as T
+  }
+
+  return payload ?? ({} as T)
 }
 
 export function apiGet<T>(path: string, params?: QueryParams): Promise<T> {
@@ -63,6 +75,11 @@ export function apiPost<T>(path: string, body: unknown): Promise<T> {
 export function apiPut<T>(path: string, body: unknown): Promise<T> {
   const url = buildUrl(path)
   return request<T>(url, { method: 'PUT', body: JSON.stringify(body) })
+}
+
+export function apiPatch<T>(path: string, body: unknown): Promise<T> {
+  const url = buildUrl(path)
+  return request<T>(url, { method: 'PATCH', body: JSON.stringify(body) })
 }
 
 export function apiDelete<T = void>(path: string): Promise<T> {

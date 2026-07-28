@@ -48,8 +48,6 @@ export default function PWAInstallPrompt() {
       setShowInstall(false);
 
       localStorage.removeItem(DISMISS_KEY);
-
-      console.log("Nest Ledger installed.");
     };
 
     const updateListener = () => {

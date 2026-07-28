@@ -15,7 +15,7 @@ export const updateSW = registerSW({
   },
 
   onOfflineReady() {
-    console.log("✅ Nest Ledger is ready for offline use.");
+    // Service worker is ready for offline use.
   },
 });
 const queryClient = new QueryClient()

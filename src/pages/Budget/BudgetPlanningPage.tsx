@@ -5,17 +5,33 @@ import {
   TrendingUp,
   Pencil,
   Trash2,
+  Home,
+  Utensils,
+  Car,
+  Zap,
+  Heart,
+  Film,
+  ShoppingBag,
+  GraduationCap,
+  Plane,
+  Gift,
+  Circle,
+  CalendarDays,
 } from "lucide-react";
 import "./budget.css";
 import { useState } from "react";
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import CreateBudgetModal from "./CreateBudgetModal";
 import Button from "../../components/common/Button";
 import SmartFinancialPlanner from "../SmartPlanner/SmartFinancialPlanner";
 import BudgetPlanningSkeleton from "./BudgetPlanningSkeleton";
 import { budgetService } from "../../services/budgetService";
-import { useMonth } from '../../context/MonthContext'
+import { useMonth } from "../../context/MonthContext";
 import Modal from "../../components/common/Modal";
+import SummaryCardsGrid from "../../components/common/SummaryCardsGrid";
+import BudgetOverview from "./BudgetOverview";
+import DonutChart from "../../components/common/DonutChart";
+import DatePicker from "react-datepicker";
 
 interface Budget {
   budgetId: string;
@@ -26,52 +42,133 @@ interface Budget {
   progress: number;
 }
 
-const formatIndianAmount = (amount: number): string => {
-  if (amount >= 10000000) {
-    return `₹${(amount / 10000000).toFixed(1)}Cr`;
-  } else if (amount >= 100000) {
-    return `₹${(amount / 100000).toFixed(1)}L`;
-  } else if (amount >= 1000) {
-    return `₹${(amount / 1000).toFixed(1)}K`;
-  } else {
-    return `₹${amount.toFixed(0)}`;
+export const getCategoryIcon = (category: string) => {
+  switch (category.toLowerCase()) {
+    case "home":
+      return <Home size={18} />;
+
+    case "food":
+      return <Utensils size={18} />;
+
+    case "transport":
+      return <Car size={18} />;
+
+    case "utilities":
+      return <Zap size={18} />;
+
+    case "health":
+      return <Heart size={18} />;
+
+    case "entertainment":
+      return <Film size={18} />;
+
+    case "shopping":
+      return <ShoppingBag size={18} />;
+
+    case "education":
+      return <GraduationCap size={18} />;
+
+    case "travel":
+      return <Plane size={18} />;
+
+    case "gifts":
+      return <Gift size={18} />;
+
+    case "savings":
+      return <PiggyBank size={18} />;
+
+    default:
+      return <Circle size={18} />;
   }
 };
 
+const getBudgetStatus = (progress: number) => {
+  if (progress > 100) {
+    return {
+      text: "Over Budget",
+      color: "#dc2626",
+      bg: "#fee2e2",
+    };
+  }
+
+  if (progress >= 96) {
+    return {
+      text: "At Limit",
+      color: "#ef4444",
+      bg: "#fef2f2",
+    };
+  }
+
+  if (progress >= 81) {
+    return {
+      text: "Near Limit",
+      color: "#f59e0b",
+      bg: "#fff7ed",
+    };
+  }
+
+  if (progress >= 51) {
+    return {
+      text: "Healthy",
+      color: "#0ea5e9",
+      bg: "#ecfeff",
+    };
+  }
+
+  return {
+    text: "On Track",
+    color: "#16a34a",
+    bg: "#ecfdf5",
+  };
+};
+
 export default function BudgetPlanningPage() {
+  const { month: selectedMonth, setMonth: setSelectedMonth } = useMonth();
   const [showBudgetModal, setShowBudgetModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [loading, setLoading] = useState(false);
   // derive budgets and summary from queries
-  
+
   const [editingBudget, setEditingBudget] = useState<Budget | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
-  const { month: currentMonth } = useMonth()
+  const { month: currentMonth } = useMonth();
 
-  const queryClient = useQueryClient()
+  const queryClient = useQueryClient();
 
   const { data: budgetsResp, isLoading: budgetsLoading } = useQuery({
-    queryKey: ['budgets', currentMonth],
+    queryKey: ["budgets", currentMonth],
     queryFn: () => budgetService.getBudgetList(currentMonth),
-  })
+  });
 
   const { data: summaryResp, isLoading: summaryLoading } = useQuery({
-    queryKey: ['budgetSummary', currentMonth],
+    queryKey: ["budgetSummary", currentMonth],
     queryFn: () => budgetService.getBudgetSummary(currentMonth),
-  })
+  });
 
-  const budgetsData = (budgetsResp && (budgetsResp.data ?? budgetsResp)) || []
-  const summaryData = (summaryResp && (summaryResp.data ?? summaryResp)) || null
+  const budgetsData = (budgetsResp && (budgetsResp.data ?? budgetsResp)) || [];
+  const summaryData =
+    (summaryResp && (summaryResp.data ?? summaryResp)) || null;
 
-  const budgets = budgetsData
-  const summary = summaryData || {
+  const budgets = budgetsData;
+  const summary: any = summaryData || {
     monthlyIncome: 0,
     totalBudget: 0,
     totalSpent: 0,
     remainingBudget: 0,
     budgetUtilizationPercentage: 0,
-  }
+  };
+
+  const totalBudget = summary.totalBudget || 0;
+  const totalSpent = summary.totalSpent || 0;
+
+  // Budget Used %
+  const budgetUsedPercentage =
+    totalBudget > 0 ? (totalSpent / totalBudget) * 100 : 0;
+
+  // Remaining Budget %
+  const remainingBudgetPercentage =
+    totalBudget > 0 ? ((totalBudget - totalSpent) / totalBudget) * 100 : 0;
 
   // don't set state during render; use derived loading for initial skeleton
 
@@ -95,8 +192,8 @@ export default function BudgetPlanningPage() {
       if (response.success) {
         setShowBudgetModal(false);
         setEditingBudget(null);
-        await queryClient.invalidateQueries(['budgets'])
-        await queryClient.invalidateQueries(['budgetSummary'])
+        await queryClient.invalidateQueries(["budgets"]);
+        await queryClient.invalidateQueries(["budgetSummary"]);
       }
     } catch (error) {
       console.error("Failed to save budget:", error);
@@ -109,8 +206,8 @@ export default function BudgetPlanningPage() {
       if (response.success) {
         setShowDeleteModal(false);
         setDeleteId(null);
-        await queryClient.invalidateQueries(['budgets'])
-        await queryClient.invalidateQueries(['budgetSummary'])
+        await queryClient.invalidateQueries(["budgets"]);
+        await queryClient.invalidateQueries(["budgetSummary"]);
       }
     } catch (error) {
       console.error("Failed to delete budget:", error);
@@ -122,131 +219,122 @@ export default function BudgetPlanningPage() {
     setShowBudgetModal(true);
   };
 
+  const formatCurrency = (value: number) => {
+    if (!value && value !== 0) return "—";
+    return `₹${value.toLocaleString()}`;
+  };
+
+  const summaryDataList: any[] = [
+    {
+      icon: <PiggyBank size={22} />,
+      label: "Total Budget",
+      value: formatCurrency(summary.totalBudget),
+      badge: "Monthly",
+      description: "This Month",
+      variant: "income",
+    },
+    {
+      icon: <TrendingDown size={22} />,
+      label: "Total Spent",
+      value: formatCurrency(summary.totalSpent),
+      badge: "Monthly",
+      description: "This Month",
+      variant: "expense",
+    },
+    {
+      icon: <TrendingUp size={22} />,
+      label: "Remaining Budget",
+      value: formatCurrency(summary.remainingBudget),
+      badge: "Monthly",
+      variant: "savings",
+      percentage: remainingBudgetPercentage,
+      hideArrow: true,
+      compareText: "Left",
+      color: remainingBudgetPercentage < 20 ? "red" : "green",
+    },
+    {
+      icon: <Wallet size={22} />,
+      label: "Budget Utilization",
+      value: budgetUsedPercentage.toFixed(2) + "%",
+      badge: "Overall",
+      description: "This Month",
+      variant: "balance",
+      showProgressBar: true,
+    },
+  ];
+
+  const budgetOverViewData =
+    budgets?.map((item, index) => ({
+      id: index + 1,
+      category: item.category,
+      icon: getCategoryIcon(item.category),
+      budget: item.budget,
+      spent: item.spent,
+      remaining: item.remaining,
+      progress: Number(item.progress.toFixed(0)),
+    })) ?? [];
+
+  const donutChartData =
+    budgets?.map((item) => ({
+      name: item.category,
+      value: item.budget, // Pie uses this
+      amount: item.budget,
+      percentage:
+        summary.totalBudget > 0
+          ? Number(((item.budget / summary.totalBudget) * 100).toFixed(1))
+          : 0,
+    })) ?? [];
+
   if (budgetsLoading || summaryLoading || loading) {
     return <BudgetPlanningSkeleton />;
   }
-
   return (
     <div className="budget-page">
       {/* Header */}
       <div className="page-header">
         <h1 style={{ color: "var(--ink)" }}>Budget Planning</h1>
+
+<div className="page-header-actions income-header-actions">
+         <div className="month-selector">
+          <div className="month-picker-wrapper">
+            <CalendarDays className="month-picker-icon" size={18} />
+            <DatePicker
+              selected={
+                selectedMonth ? new Date(`${selectedMonth}-01`) : new Date()
+              }
+              onChange={(date) => {
+                if (!date) return;
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, "0");
+                setSelectedMonth(`${year}-${month}`);
+              }}
+              showMonthYearPicker
+              dateFormat="MMMM yyyy"
+              className="month-picker"
+            />
+          </div>
+        </div>
         <Button
           text="+ Create Budget"
           onClick={() => setShowBudgetModal(true)}
         />
+        </div>
       </div>
 
       {/* Summary Cards */}
       <div className="summary-grid">
-        {/* Monthly Income */}
-        <article className="modern-card modern-card-income">
-          <div className="modern-card-top">
-            <div className="modern-card-icon">
-              <Wallet size={22} />
-            </div>
-            <span className="modern-card-badge">Income</span>
-          </div>
+        <SummaryCardsGrid summaryData={summaryDataList} />
+      </div>
 
-          <div className="modern-card-body">
-            <span className="modern-card-label">Monthly Income</span>
+      <div className="dashboard-panels">
+        <BudgetOverview data={budgetOverViewData} />
 
-            <h2>{formatIndianAmount(summary.monthlyIncome)}</h2>
-          </div>
-
-          <div className="modern-card-footer">
-            <div className="progress-track">
-              <div
-                className="progress-fill progress-income"
-                style={{ width: "100%" }}
-              />
-            </div>
-          </div>
-        </article>
-
-        {/* Budget Allocated */}
-        <article className="modern-card modern-card-expense">
-          <div className="modern-card-top">
-            <div className="modern-card-icon">
-              <PiggyBank size={22} />
-            </div>
-
-            <span className="modern-card-badge">Planned</span>
-          </div>
-
-          <div className="modern-card-body">
-            <span className="modern-card-label">Total Budget</span>
-
-            <h2>{formatIndianAmount(summary.totalBudget)}</h2>
-          </div>
-
-          <div className="modern-card-footer">
-            <div className="progress-track">
-              <div
-                className="progress-fill progress-expense"
-                style={{
-                  width: `${Math.min((summary.totalBudget / summary.monthlyIncome) * 100, 100)}%`,
-                }}
-              />
-            </div>
-          </div>
-        </article>
-
-        {/* Actual Spent */}
-        <article className="modern-card modern-card-savings">
-          <div className="modern-card-top">
-            <div className="modern-card-icon">
-              <TrendingDown size={22} />
-            </div>
-
-            <span className="modern-card-badge">Used</span>
-          </div>
-
-          <div className="modern-card-body">
-            <span className="modern-card-label">Actual Spending</span>
-
-            <h2>{formatIndianAmount(summary.totalSpent)}</h2>
-          </div>
-
-          <div className="modern-card-footer">
-            <div className="progress-track">
-              <div
-                className="progress-fill progress-savings"
-                style={{
-                  width: `${Math.min((summary.totalSpent / summary.totalBudget) * 100, 100)}%`,
-                }}
-              />
-            </div>
-          </div>
-        </article>
-
-        {/* Remaining Budget */}
-        <article className="modern-card modern-card-balance">
-          <div className="modern-card-top">
-            <div className="modern-card-icon">
-              <TrendingUp size={22} />
-            </div>
-
-            <span className="modern-card-badge">Left</span>
-          </div>
-
-          <div className="modern-card-body">
-            <span className="modern-card-label">Remaining Budget</span>
-
-            <h2>{formatIndianAmount(summary.remainingBudget)}</h2>
-          </div>
-
-          <div className="modern-card-footer">
-            <div className="progress-track">
-              <div
-                className="progress-fill progress-balance"
-                style={{
-                  width: `${Math.max((summary.remainingBudget / summary.totalBudget) * 100, 0)}%`,
-                }}
-              />
-            </div>
-          </div>
-        </article>
+        <DonutChart
+          marginTop={"-20px"}
+          data={donutChartData}
+          totalExpenses={summary.totalBudget}
+          title="Expense Breakdown"
+        />
       </div>
 
       <SmartFinancialPlanner />
@@ -254,89 +342,104 @@ export default function BudgetPlanningPage() {
       {/* Category Budget Cards */}
       <div className="budget-section">
         <div className="section-header">
-          <h3>Category Budgets</h3>
+          <h3>Budget Categories</h3>
         </div>
 
         <div className="budget-list">
-          {budgets && budgets.length > 0 ? (
-            budgets.map((item) => {
-              return (
-                <div key={item.budgetId} className="category-budget-card">
-                  <div className="category-header">
-                    <span>{item.category}</span>
-
-                    <span>{item.progress.toFixed(0)}%</span>
-                  </div>
-
-                  <div className="budget-progress">
-                    <div
-                      className={`budget-progress-fill ${
-                        item.progress > 100
-                          ? "danger"
-                          : item.progress > 80
-                            ? "warning"
-                            : "success"
-                      }`}
-                      style={{
-                        width: `${Math.min(item.progress, 100)}%`,
-                      }}
-                    />
-                  </div>
-
-                  <div className="category-footer">
-                    <span>
-                      Spend: ₹{item.spent.toLocaleString()}. Remaining: ₹
-                      {item.remaining.toLocaleString()}
-                    </span>
-
-                    <span>Budget: ₹{item.budget.toLocaleString()}</span>
-                  </div>
-
-                  <div
-                    style={{
-                      display: "flex",
-                      gap: "8px",
-                      marginTop: "12px",
-                      justifyContent: "flex-end",
-                    }}
-                  >
-                    <button
-                      onClick={() => handleEditBudget(item)}
-                      style={{
-                        background: "none",
-                        border: "none",
-                        cursor: "pointer",
-                        padding: "4px",
-                        color: "var(--ink)",
-                      }}
-                    >
-                      <Pencil size={16} />
-                    </button>
-                    <button
-                      onClick={() => {
-                        setDeleteId(item.budgetId);
-                        setShowDeleteModal(true);
-                      }}
-                      style={{
-                        background: "none",
-                        border: "none",
-                        cursor: "pointer",
-                        padding: "4px",
-                        color: 'red',
-                      }}
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  </div>
-                </div>
-              );
-            })
-          ) : (
-            <div className="ledger-empty">
-              <span>📈</span>
-              <p>No Budget planning are available</p>
-            </div>
-          )}
+          <table className="goal-table">
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th>Budget</th>
+                <th>Spent</th>
+                <th>Remaining</th>
+                <th>Progress</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {budgets &&
+                budgets?.length > 0 &&
+                budgets?.map((item) => {
+                  const status = getBudgetStatus(item.progress);
+                  return (
+                    <tr key={item.id}>
+                      <td>
+                        <div className="category">
+                          <div className="category-icon">
+                            {getCategoryIcon(item.category)}
+                          </div>
+                          <span>{item.category}</span>
+                        </div>
+                      </td>
+                      <td>{item.budget.toLocaleString("en-IN")}</td>
+                      <td>₹{item.spent.toLocaleString("en-IN")}</td>
+                      <td>₹{item.remaining.toLocaleString("en-IN")}</td>
+                      <td>
+                        <div className="budget-progress">
+                          <div
+                            className={`budget-progress-fill ${
+                              item.progress > 100
+                                ? "danger"
+                                : item.progress > 80
+                                  ? "warning"
+                                  : "success"
+                            }`}
+                            style={{
+                              width: `${Math.min(item.progress, 100)}%`,
+                            }}
+                          />
+                        </div>
+                        <span>{item.progress.toFixed(0)}%</span>
+                      </td>
+                      <td>
+                        <span
+                          className="budget-status"
+                          style={{
+                            background: status.bg,
+                            color: status.color,
+                          }}
+                        >
+                          {status.text}
+                        </span>
+                      </td>
+                      <td className="goal-actions-cell">
+                        <button
+                          style={{
+                            color: "grey",
+                            background: "none",
+                            border: "none",
+                            cursor: "pointer",
+                            padding: 4,
+                          }}
+                          title="Edit"
+                          onClick={() => handleEditBudget(item)}
+                        >
+                          <Pencil size={18} />
+                        </button>
+                        <button
+                          style={{
+                            color: "red",
+                            background: "none",
+                            border: "none",
+                            cursor: "pointer",
+                            padding: 4,
+                          }}
+                          title="Delete"
+                          onClick={() => {
+                            setShowDeleteModal(true);
+                            setDeleteId(item.budgetId || "");
+                          }}
+                        >
+                          <Trash2 size={18} />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+            </tbody>
+          </table>
         </div>
       </div>
 

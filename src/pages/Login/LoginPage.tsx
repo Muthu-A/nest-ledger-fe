@@ -306,7 +306,7 @@ export default function LoginPage() {
                         onChange={handleCodeChange}
                         disabled={isLoadingInvitation}
                         maxLength={20}
-                        style={{ textTransform: "uppercase" }}
+                        style={{ textTransform: "uppercase", border: "none" }}
                         required={showJoinCode}
                       />
                       {isLoadingInvitation && (
@@ -349,6 +349,7 @@ export default function LoginPage() {
                 <div className="input-wrapper">
                   <Mail size={18} className="input-icon" />
                   <input
+                    style={{ border: "none" }}
                     id="email"
                     type="email"
                     placeholder="you@example.com"
@@ -378,6 +379,7 @@ export default function LoginPage() {
                   <label htmlFor="name">Full Name</label>
                   <div className="input-wrapper">
                     <input
+                      style={{ border: "none" }}
                       id="name"
                       type="text"
                       placeholder="Your full name"
@@ -395,6 +397,7 @@ export default function LoginPage() {
                 <div className="input-wrapper">
                   <Lock size={18} className="input-icon" />
                   <input
+                    style={{ border: "none" }}
                     id="password"
                     type={showPassword ? "text" : "password"}
                     placeholder="Enter your password"

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import Modal from "../common/Modal";
 import useAuth from "../../hooks/useAuth";
 import Button from "../common/Button";
@@ -26,10 +26,6 @@ export default function FamilyManagementModal({ open, onClose }: Props) {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const isOwner = auth.user?.id === auth.family?.ownerId;
-
-  // useEffect(() => {
-  //   setMembers(fam?.members ?? []);
-  // }, [fam]);
 
   useEffect(() => {
     let mounted = true;
@@ -84,14 +80,12 @@ export default function FamilyManagementModal({ open, onClose }: Props) {
       setLoading(false);
       const response: any = await auth.refreshFamily();
       setMembers(response?.members ?? []);
-      // setMembers(auth.family?.members ?? []);
-    } catch (e) {
-      console.log(e);
+    } catch {
+      // Ignore individual member remove errors while preserving UI state
     } finally {
       setShowDeleteModal(false);
       setDeleteId(null);
     }
-    // } else setMembers((s) => s.filter((m: any) => m.id !== id));
   }
 
   async function handleProceed() {

@@ -1,12 +1,20 @@
 import type { Income } from '../types/income'
 import { apiGet, apiPost, apiPut, apiDelete } from './api'
 
+export interface IncomeResponse {
+  incomes: Income[]
+  stats: {
+    totalIncome: number
+    averageIncome: number
+    highestIncome: number
+    highestEntry: number
+    incomeSourcesCount: number
+  }
+}
 
 export const incomeService = {
-  getAll(month?: string): Promise<Income[]> {
-    return apiGet<any[]>('/income', month ? { month } : undefined).then((data) =>
-      data.map((item) => ({ ...item, id: item._id || item.id }))
-    );
+  getAll(month?: string): Promise<IncomeResponse> {
+    return apiGet<IncomeResponse>('/income', month ? { month } : undefined)
   },
 
   create(income: any): Promise<Income> {

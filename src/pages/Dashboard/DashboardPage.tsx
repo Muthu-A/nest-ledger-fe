@@ -1,4 +1,298 @@
-import { CreditCard, DollarSign, PiggyBank, ShieldCheck } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { useMonth } from "../../context/MonthContext";
+import type { DashboardSummary, RecentTransaction } from "../../types/dashboard";
+import { useDashboardSummary } from "../../hooks/useDashboardSummary";
+import { useRecentTransactions } from "../../hooks/useRecentTransactions";
+import { useCategories } from "../../hooks/useCategories";
+import useMonthlyExpenses from "../../hooks/useMonthlyExpenses";
+import DashboardSkeleton from "./DashboardSkeleton";
+import DatePicker from "react-datepicker";
+import "react-datepicker/dist/react-datepicker.css";
+import { CalendarDays } from "lucide-react";
+import SummaryCardsGrid from "../../components/common/SummaryCardsGrid";
+import DonutChart from "../../components/common/DonutChart";
+import IncomeVsExpensesChart from "../../components/common/IncomeVsExpensesChart";
+import GoalsProgressComponent from "../../components/common/GoalsProgressComponent";
+import UpcomingBillsComponent from "../../components/common/UpcomingBillsComponent";
+import RecentTransactionsComponent from "../../components/common/RecentTransactionsComponent";
+import BudgetOverviewComponent from "../../components/common/BudgetOverviewComponent";
+import SpendingInsightsComponent from "../../components/common/SpendingInsightsComponent";
+import QuickActionsComponent from "../../components/common/QuickActionsComponent";
+
+const defaultSummary: DashboardSummary = {
+  month: "",
+  income: 0,
+  expense: 0,
+  savings: 0,
+  balance: 0,
+  breakdown: [],
+};
+
+export default function DashboardPage() {
+  const [monthlySummary, setMonthlySummary] = useState<DashboardSummary[]>([]);
+  const [recentTransactions, setRecentTransactions] = useState<RecentTransaction[]>([]);
+  const { month: selectedMonth, setMonth: setSelectedMonth } = useMonth();
+  const [selectedYear, setSelectedYear] = useState<string>(String(new Date().getFullYear()));
+
+  function normalizeToYYYYMM(raw?: string) {
+    if (!raw) return "";
+    const isoMatch = raw.match(/^(\d{4}-\d{2})/);
+    if (isoMatch) return isoMatch[1];
+
+    const tryParse = (s: string) => {
+      const d = new Date(s);
+      if (!isNaN(d.getTime())) return d;
+      const d2 = new Date("1 " + s);
+      if (!isNaN(d2.getTime())) return d2;
+      return null;
+    };
+
+    const d = tryParse(raw);
+    if (d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      return `${y}-${m}`;
+    }
+
+    return raw;
+  }
+
+  const summaryQuery = useDashboardSummary(selectedMonth);
+  const recentQuery = useRecentTransactions(selectedMonth);
+  const categoriesQuery = useCategories();
+  const monthlyExpensesQuery = useMonthlyExpenses(selectedYear);
+
+  const isLoading = summaryQuery.isLoading || categoriesQuery.isLoading;
+
+  useEffect(() => {
+    const summary = summaryQuery.data;
+    if (!summary) return;
+
+    let processed: any[] = [];
+
+    if (summary && Array.isArray((summary as any).monthlySummary)) {
+      processed = ((summary as any).monthlySummary || []).map((item: any) => ({
+        ...item,
+        yyyymm: normalizeToYYYYMM(item.month),
+      }));
+    } else if (Array.isArray(summary)) {
+      processed = (summary as any).map((item: any) => ({
+        ...item,
+        yyyymm: normalizeToYYYYMM(item.month),
+      }));
+    } else if ((summary as any).month) {
+      processed = [
+        {
+          ...(summary as any),
+          yyyymm: normalizeToYYYYMM((summary as any).month),
+        },
+      ];
+    }
+
+    setMonthlySummary(processed);
+
+    const initialMonth = processed[0]?.yyyymm;
+    if (initialMonth && !selectedMonth) setSelectedMonth(initialMonth);
+  }, [summaryQuery.data, selectedMonth, setSelectedMonth]);
+
+  useEffect(() => {
+    const resp = recentQuery.data;
+    if (!resp) return;
+    setRecentTransactions((resp as any).recentTransactions || (resp as any) || []);
+  }, [recentQuery.data]);
+
+  const currentMonthData = useMemo(
+    () =>
+      monthlySummary.find((item: any) => item.yyyymm === selectedMonth) ??
+      monthlySummary[0] ??
+      defaultSummary,
+    [monthlySummary, selectedMonth],
+  );
+
+  const chartData =
+    monthlyExpensesQuery.data &&
+    Array.isArray((monthlyExpensesQuery.data as any).monthlyExpenses)
+      ? (monthlyExpensesQuery.data as any).monthlyExpenses.map((item: any) => ({
+          month: item.month,
+          income: item.income || 0,
+          expenses: item.amount,
+          savings: (item.income || 0) - item.amount,
+        }))
+      : monthlySummary.map((item) => ({
+          month: item.month,
+          income: item.income || 0,
+          expenses: item.expense,
+          savings: item.savings,
+        }));
+
+  const expenseBreakdownData =
+    currentMonthData.breakdown?.map((item: any) => ({
+      name: item.label,
+      value: item.amount,
+      percentage: item.percent,
+      amount: item.amount,
+    })) || [];
+
+  const mockGoals = [
+    { id: "1", name: "Vacation Trip", current: 8000, target: 20000, icon: "✈️" },
+    { id: "2", name: "New Bike", current: 9000, target: 30000, icon: "🏍️" },
+    { id: "3", name: "Emergency Fund", current: 45000, target: 100000, icon: "🛡️" },
+  ];
+
+  const mockBills = [
+    {
+      id: "1",
+      name: "Electricity Bill",
+      amount: 1500,
+      dueDate: "2026-06-05",
+      daysRemaining: 2,
+      status: "upcoming" as const,
+    },
+    {
+      id: "2",
+      name: "Internet Bill",
+      amount: 799,
+      dueDate: "2026-06-08",
+      daysRemaining: 5,
+      status: "upcoming" as const,
+    },
+    {
+      id: "3",
+      name: "Water Bill",
+      amount: 650,
+      dueDate: "2026-06-13",
+      daysRemaining: 10,
+      status: "upcoming" as const,
+    },
+  ];
+
+  const savingsRatePercentage = currentMonthData.income > 0
+    ? ((currentMonthData.savings / currentMonthData.income) * 100)
+    : 0;
+
+  const mockInsights = [
+    {
+      type: "tip" as const,
+      message: "You spent ₹1,200 more on Food than last month.",
+      category: "Food",
+      value: 1200,
+    },
+  ];
+
+  if (isLoading) {
+    return <DashboardSkeleton />;
+  }
+
+  return (
+    <section className="page dashboard-page">
+      <div className="page-header">
+        <div>
+          <p className="eyebrow">Dashboard</p>
+          <h1 style={{ color: "var(--text)" }}>Monthly summary</h1>
+        </div>
+        <div className="month-selector">
+          <div className="month-picker-wrapper">
+            <CalendarDays className="month-picker-icon" size={18} />
+            <DatePicker
+              selected={selectedMonth ? new Date(`${selectedMonth}-01`) : new Date()}
+              onChange={(date) => {
+                if (!date) return;
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, "0");
+                setSelectedMonth(`${year}-${month}`);
+              }}
+              showMonthYearPicker
+              dateFormat="MMMM yyyy"
+              className="month-picker"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Summary Cards Grid */}
+      <SummaryCardsGrid
+        balance={currentMonthData.balance}
+        income={currentMonthData.income}
+        expenses={currentMonthData.expense}
+        savings={currentMonthData.savings}
+        savingsRate={savingsRatePercentage}
+        comparisonText="12.5% vs May"
+        isLoading={isLoading}
+      />
+
+      {/* Charts Section */}
+      <div className="dashboard-panels">
+        <IncomeVsExpensesChart
+          data={chartData}
+          title="Income vs Expenses"
+          selectedYear={selectedYear}
+          onYearChange={setSelectedYear}
+          isLoading={isLoading}
+        />
+
+        <DonutChart
+          data={expenseBreakdownData}
+          totalExpenses={currentMonthData.expense}
+          title="Expense Breakdown"
+          isLoading={isLoading}
+        />
+      </div>
+
+      {/* Budget & Goals Section */}
+      <div className="dashboard-panels">
+        <BudgetOverviewComponent
+          categories={[]}
+          onTrackCount={7}
+          overspentCount={2}
+          underBudgetCount={3}
+          isLoading={isLoading}
+        />
+
+        <GoalsProgressComponent
+          goals={mockGoals}
+          isLoading={isLoading}
+        />
+      </div>
+
+      {/* Bills & Transactions Section */}
+      <div className="dashboard-panels">
+        <UpcomingBillsComponent
+          bills={mockBills}
+          isLoading={isLoading}
+        />
+
+        <RecentTransactionsComponent
+          transactions={recentTransactions.map((t: any) => ({
+            id: t.id,
+            description: t.description,
+            category: t.category,
+            amount: t.amount,
+            date: t.date,
+            type: t.type || "expense",
+          }))}
+          limit={10}
+          isLoading={isLoading}
+        />
+      </div>
+
+      {/* Insights & Actions Section */}
+      <div className="dashboard-panels">
+        <SpendingInsightsComponent
+          insights={mockInsights}
+          isLoading={isLoading}
+        />
+
+        <QuickActionsComponent
+          onAddIncome={() => {}}
+          onAddExpense={() => {}}
+          onAddGoal={() => {}}
+          onAddBill={() => {}}
+        />
+      </div>
+    </section>
+  );
+}
+import { useEffect, useMemo, useState } from "react";
 import {
   ResponsiveContainer,
   LineChart,
@@ -7,10 +301,7 @@ import {
   YAxis,
   Tooltip,
 } from "recharts";
-import { useEffect, useMemo, useState } from "react";
 import { useMonth } from "../../context/MonthContext";
-// import { categories } from "../../constants/categories";
-// dashboardService is accessed via hooks; direct import removed
 import type {
   DashboardSummary,
   RecentTransaction,
@@ -23,6 +314,16 @@ import DashboardSkeleton from "./DashboardSkeleton";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import { CalendarDays } from "lucide-react";
+import { CreditCard, DollarSign, PiggyBank, ShieldCheck } from "lucide-react";
+import SummaryCardsGrid from "../../components/common/SummaryCardsGrid";
+import DonutChart from "../../components/common/DonutChart";
+import IncomeVsExpensesChart from "../../components/common/IncomeVsExpensesChart";
+import GoalsProgressComponent from "../../components/common/GoalsProgressComponent";
+import UpcomingBillsComponent from "../../components/common/UpcomingBillsComponent";
+import RecentTransactionsComponent from "../../components/common/RecentTransactionsComponent";
+import BudgetOverviewComponent from "../../components/common/BudgetOverviewComponent";
+import SpendingInsightsComponent from "../../components/common/SpendingInsightsComponent";
+import QuickActionsComponent from "../../components/common/QuickActionsComponent";
 
 const defaultSummary: DashboardSummary = {
   month: "",

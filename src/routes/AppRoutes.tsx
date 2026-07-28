@@ -1,12 +1,14 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { lazy, Suspense } from 'react'
 import AppLayout from '../layouts/AppLayout'
 import LoginPage from '../pages/Login/LoginPage'
-import DashboardPage from '../pages/Dashboard/DashboardPage'
+import DashboardPage from '../pages/Dashboard/DashboardPageNew'
 import IncomePage from '../pages/Income/IncomePage'
 import ExpensePage from '../pages/Expenses/ExpensePage'
 import ReportsPage from '../pages/Reports/ReportsPage'
 import GoalsPage from '../pages/Goals/GoalsPage'
 import BudgetPage from '../pages/Budget/BudgetPlanningPage'
+import BillsPage from '../pages/Bills/BillsPage'
 import SignupPage from '../pages/Auth/SignupPage'
 import ForgotPasswordPage from '../pages/Auth/ForgotPasswordPage'
 import ResetPasswordPage from '../pages/Auth/ResetPasswordPage'
@@ -17,6 +19,10 @@ import ProtectedRoute from '../components/common/ProtectedRoute'
 import FamilyRoute from '../components/common/FamilyRoute'
 import useAuth from '../hooks/useAuth'
 import { RouteProvider } from '../context/RouteContext'
+import FamilyPage from '../pages/Family/FamilyPage'
+
+const InvestmentsDashboardPage = lazy(() => import('../pages/Investments/InvestmentsDashboardPage'))
+const InvestmentsPage = lazy(() => import('../pages/Investments/InvestmentsPage'))
 
 function PostLoginRedirect() {
   const auth = useAuth()
@@ -48,6 +54,9 @@ export default function AppRoutes() {
             <Route path="/" element={<AppLayout />}> 
               <Route path="dashboard" element={<DashboardPage />} />
               <Route path="income" element={<IncomePage />} />
+              <Route path="investments" element={<Suspense fallback={<div />}><InvestmentsDashboardPage /></Suspense>} />
+              <Route path="bills" element={<BillsPage />} />
+              <Route path="family" element={<FamilyPage />} />
               <Route path="goals" element={<GoalsPage />} />
               <Route path="budget" element={<BudgetPage />} />
               <Route path="expenses" element={<ExpensePage />} />

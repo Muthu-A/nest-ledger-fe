@@ -1,0 +1,82 @@
+<svg
+  width="1200"
+  height="260"
+  viewBox="0 0 1200 260"
+  fill="none"
+  xmlns="http://www.w3.org/2000/svg"
+>
+  <defs>
+    <!-- Background -->
+    <linearGradient id="bgGradient" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F4FFF8"/>
+      <stop offset="100%" stop-color="#DFF9EE"/>
+    </linearGradient>
+
+    <!-- Bottom wave -->
+    <linearGradient id="waveGradient" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#C8F4E1"/>
+      <stop offset="100%" stop-color="#B8F0D7"/>
+    </linearGradient>
+
+    <!-- Right leaves -->
+    <linearGradient id="leafGradient" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#9AE6B4"/>
+      <stop offset="100%" stop-color="#6FD59A"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Main Card -->
+  <rect
+    x="8"
+    y="8"
+    width="1184"
+    height="244"
+    rx="22"
+    fill="url(#bgGradient)"
+  />
+
+  <!-- Soft Wave -->
+  <path
+    d="M0 185
+       C220 130 420 230 650 180
+       C900 125 1050 210 1200 165
+       L1200 260
+       L0 260
+       Z"
+    fill="url(#waveGradient)"
+    opacity="0.65"
+  />
+
+  <!-- Second Wave -->
+  <path
+    d="M0 215
+       C260 175 520 250 760 210
+       C980 175 1100 235 1200 205
+       L1200 260
+       L0 260
+       Z"
+    fill="#CFF7E8"
+    opacity="0.8"
+  />
+
+  <!-- Decorative Leaves -->
+  <g transform="translate(1065 45)" opacity="0.55">
+    <path d="M40 150V0" stroke="#8FDEB3" stroke-width="6" stroke-linecap="round"/>
+
+    <ellipse cx="18" cy="28" rx="14" ry="32"
+      transform="rotate(-35 18 28)"
+      fill="url(#leafGradient)"/>
+
+    <ellipse cx="62" cy="58" rx="14" ry="32"
+      transform="rotate(35 62 58)"
+      fill="url(#leafGradient)"/>
+
+    <ellipse cx="18" cy="92" rx="14" ry="32"
+      transform="rotate(-35 18 92)"
+      fill="url(#leafGradient)"/>
+
+    <ellipse cx="62" cy="122" rx="14" ry="32"
+      transform="rotate(35 62 122)"
+      fill="url(#leafGradient)"/>
+  </g>
+</svg>
