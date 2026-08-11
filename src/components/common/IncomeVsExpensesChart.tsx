@@ -40,8 +40,6 @@ export default function IncomeExpenseChart({
   onYearChange,
   variant = "income-expense",
 }: IncomeExpenseChartProps) {
-  console.log("datadatadata",data);
-  
   const [localYear, setLocalYear] = useState<string | undefined>(selectedYear);
 
   const currentYear =
@@ -167,7 +165,7 @@ export default function IncomeExpenseChart({
               />
               <Bar
                 dataKey="savings"
-                fill="#28e3e7"
+                fill="#f4bb7f"
                 radius={[8, 8, 0, 0]}
                 barSize={14}
                 name="Savings"
@@ -338,11 +336,11 @@ export default function IncomeExpenseChart({
               <Line
                 type="monotone"
                 dataKey="expenses"
-                stroke="#4f46e5"
+                stroke="#ef4444"
                 strokeWidth={3}
                 dot={{
                   r: 5,
-                  fill: "#4f46e5",
+                  fill: "#ef4444",
                 }}
                 activeDot={{
                   r: 7,
@@ -353,11 +351,11 @@ export default function IncomeExpenseChart({
               <Line
                 type="monotone"
                 dataKey="savings"
-                stroke="#34cef4"
+                stroke="#f4bb7f"
                 strokeWidth={3}
                 dot={{
                   r: 5,
-                  fill: "#34cef4",
+                  fill: "#f4bb7f",
                 }}
                 activeDot={{
                   r: 7,

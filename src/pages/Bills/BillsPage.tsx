@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useIncome } from "../../hooks/useIncome";
 import {
   Bell,
   CalendarDays,
@@ -39,6 +40,8 @@ export default function BillsPage() {
   const [deleteTarget, setDeleteTarget] = useState<Bill | null>(null);
   const [markPaidTarget, setMarkPaidTarget] = useState<Bill | null>(null);
   const [calendarEvents, setCalendarEvents] = useState<any[]>([]);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const { backendIncome, loading: incomeLoading }:any = useIncome();
   const [recentPaidBills, setRecentPaidBills] = useState<Bill[]>([]);
   const [summaryData, setSummaryData] = useState<any>([]);
 
@@ -243,6 +246,16 @@ export default function BillsPage() {
   };
 
   const handleMarkPaid = (bill: Bill) => {
+    if (incomeLoading) return;
+
+    if (backendIncome?.incomes?.length === 0) {
+      setActionError(
+        "Please add income for this month before marking bills as paid.",
+      );
+      return;
+    }
+
+    setActionError(null);
     setMarkPaidTarget(bill);
   };
 
@@ -310,6 +323,20 @@ export default function BillsPage() {
           </button>
         </div>
       </div>
+
+      {actionError && (
+        <div
+          style={{
+            margin: "18px 0",
+            padding: "12px 16px",
+            borderRadius: 12,
+            background: "#fef2f2",
+            color: "#b91c1c",
+          }}
+        >
+          {actionError}
+        </div>
+      )}
 
       <SummaryCardsGrid summaryData={summaryCards} />
 

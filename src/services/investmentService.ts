@@ -16,6 +16,10 @@ export const investmentService = {
     return apiGet<Investment>(`/investments/${id}`)
   },
 
+  getInvestmentHistory(id: string) {
+    return apiGet<Investment>(`/investments/history/${id}`)
+  },
+
   createInvestment(investment: Partial<Investment>) {
     return apiPost<Investment>('/investments', investment)
   },
@@ -30,6 +34,14 @@ export const investmentService = {
 
   duplicateInvestment(id: string) {
     return apiPost<Investment>(`/investments/${id}/duplicate`, {})
+  },
+
+  activateCategory(category: string) {
+    return apiPost<Investment>(`/investments/categories/activate`, { category })
+  },
+
+  deactivateCategory(category: string) {
+    return apiPost<Investment>(`/investments/categories/deactivate`, { category })
   },
 
   getDashboardSummary() {

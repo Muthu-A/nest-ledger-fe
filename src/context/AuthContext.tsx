@@ -9,6 +9,8 @@ export type User = {
   id: string;
   name: string;
   email: string;
+  // optional fields returned by the API
+  role?: string;
 };
 
 export type Member = {
@@ -66,6 +68,7 @@ type AuthContextType = {
   familyId: string | null;
   userRole: Member["role"] | null;
   isAuthenticated: boolean;
+  isAdmin: boolean;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<string | null>;
   signup: (email: string, password: string, name?: string) => Promise<void>;
@@ -82,7 +85,7 @@ type AuthContextType = {
   removeMember: (memberId: string) => Promise<void>;
   changeMemberRole: (memberId: string, role: Member["role"]) => Promise<void>;
   // refresh family data from API
-  refreshFamily: () => Promise<void>;
+  refreshFamily: (token?: string, familyId?: string) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -119,8 +122,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     bootstrapInFlight = (async () => {
       try {
-        const profile = await authService.me(t);
-        setUser(profile.user);
+        const profile = (await authService.me(t)) as any;
+        // Ensure role from the profile (if returned at top-level) is merged into the user
+        const profUser = profile && profile.user ? ({ ...(profile.user as Record<string, any>) } as User) : null;
+        if (profUser && profile?.role) {
+          profUser.role = profile.role as string;
+        }
+        setUser(profUser as User | null);
         setToken(t);
         if (profile.familyId) {
           const fam = await familyService.getFamily(profile.familyId, t);
@@ -202,6 +210,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         } catch (err) {
           // ignore
         }
+      }
+
+      // If login response includes a role (e.g. role: 'admin'), ensure user object reflects it
+      try {
+        const respRole = (resp['role'] as string | undefined) ?? undefined;
+        if (respRole && profile && profile.user) {
+          setUser((u) => ({ ...(u as any), role: respRole } as User));
+        }
+      } catch (e) {
+        // ignore
       }
 
       return effectiveFamilyId;
@@ -338,10 +356,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }
 
-  async function refreshFamily() {
-    if (!token || !family?.id) return;
+  async function refreshFamily(token?: string, familyId?: string) {
+    const tok = token || localStorage.getItem('nl_token');
+    const famId = familyId || family?.id;
+    
+    if (!tok || !famId) return;
     try {
-      const fam = await familyService.getFamily(family.id, token);
+      const fam = await familyService.getFamily(famId, tok);
       const normFam = normalizeFamily(fam);
 
       setFamily(normFam);
@@ -369,6 +390,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     familyId: family?.id ?? null,
     userRole,
     isAuthenticated: !!user && !!token,
+    isAdmin: !!user && (user?.role === 'admin'),
     isLoading,
     showFamilyMgmt,
     openFamilyManagement,

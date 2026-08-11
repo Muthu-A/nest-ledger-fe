@@ -381,8 +381,8 @@
 
 /* ===================== GOALS PROGRESS STYLES ===================== */
 .goals-panel {
-  min-height: 410px;
-  max-height: 410px;
+  min-height: 510px;
+  max-height: 510px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 26px;
@@ -604,7 +604,6 @@
 /* ===================== BUDGET OVERVIEW STYLES ===================== */
 .budget-overview-panel {
   min-height: 410px;
-  max-height: 410px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 26px;

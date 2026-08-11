@@ -20,14 +20,35 @@ import FamilyRoute from '../components/common/FamilyRoute'
 import useAuth from '../hooks/useAuth'
 import { RouteProvider } from '../context/RouteContext'
 import FamilyPage from '../pages/Family/FamilyPage'
+import LandingPage from '../pages/Landing'
+import AdminDashboardPage from '../pages/Dashboard/AdminDashboardPage'
+import AdminUsersPage from '../pages/Dashboard/AdminUsersPage'
 
 const InvestmentsDashboardPage = lazy(() => import('../pages/Investments/InvestmentsDashboardPage'))
-const InvestmentsPage = lazy(() => import('../pages/Investments/InvestmentsPage'))
+const AIInsightsPage = lazy(() => import('../pages/AIInsights/AIInsights'))
+
+// function RootRoute() {
+//   const auth = useAuth();
+
+//   if (auth.isLoading) return null;
+
+//   if (!auth.isAuthenticated) {
+//     return <LandingPage />;
+//   }
+
+//   return auth.familyId ? (
+//     <Navigate to="/dashboard" replace />
+//   ) : (
+//     <Navigate to="/family/setup" replace />
+//   );
+// }
 
 function PostLoginRedirect() {
   const auth = useAuth()
   if (auth.isLoading) return null
-  if (!auth.isAuthenticated) return <Navigate to="/login" replace />
+  if (!auth.isAuthenticated) return <Navigate to="/landing" replace />
+  // Admin users skip family checks and go to admin dashboard
+  if (auth.isAdmin) return <Navigate to="/admin" replace />
   return auth.familyId ? <Navigate to="/dashboard" replace /> : <Navigate to="/family/setup" replace />
 }
 
@@ -37,6 +58,7 @@ export default function AppRoutes() {
       <RouteProvider>
         <Routes>
           <Route path="/" element={<PostLoginRedirect />} />
+          <Route path="/landing" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/post-login" element={<PostLoginRedirect />} />
           <Route path="/signup" element={<SignupPage />} />
@@ -53,6 +75,8 @@ export default function AppRoutes() {
           <Route element={<ProtectedRoute requireFamily={true} />}>
             <Route path="/" element={<AppLayout />}> 
               <Route path="dashboard" element={<DashboardPage />} />
+              <Route path="admin" element={<AdminDashboardPage />} />
+              <Route path="admin/users" element={<AdminUsersPage />} />
               <Route path="income" element={<IncomePage />} />
               <Route path="investments" element={<Suspense fallback={<div />}><InvestmentsDashboardPage /></Suspense>} />
               <Route path="bills" element={<BillsPage />} />
@@ -61,6 +85,7 @@ export default function AppRoutes() {
               <Route path="budget" element={<BudgetPage />} />
               <Route path="expenses" element={<ExpensePage />} />
               <Route path="reports" element={<ReportsPage />} />
+              <Route path="ai-insights" element={<Suspense fallback={<div />}><AIInsightsPage /></Suspense>} />
 
               {/* family required routes */}
               <Route element={<FamilyRoute />}>

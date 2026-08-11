@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Plus,
@@ -18,11 +18,12 @@ import {
   HandCoins,
   CalendarDays,
 } from "lucide-react";
+import { useIncome } from "../../hooks/useIncome";
 import ConfirmModal from "../../components/common/ConfirmModal";
 import InvestmentSummaryCards from "../../components/investments/InvestmentSummaryCards";
 import InvestmentAllocationChart from "../../components/investments/InvestmentAllocationChart";
 import InvestmentTrendChart from "../../components/investments/InvestmentTrendChart";
-import InvestmentForm from "../../components/investments/InvestmentForm";
+import InvestmentForm, { normalizeInvestmentCategory } from "../../components/investments/InvestmentForm";
 import InvestmentDetailsDrawer from "../../components/investments/InvestmentDetailsDrawer";
 import InvestmentTable from "../../components/investments/InvestmentTable";
 import ReminderCards from "../../components/investments/ReminderCards";
@@ -30,6 +31,7 @@ import { investmentService } from "../../services/investmentService";
 import {
   useInvestmentAllocation,
   useInvestmentDashboard,
+  useInvestmentHistory,
   useInvestmentTrend,
   useInvestments,
   useUpcomingInvestmentReminders,
@@ -41,8 +43,8 @@ import DonutChart from "../../components/common/DonutChart";
 import IncomeVsExpensesChart from "../../components/common/IncomeVsExpensesChart";
 import DeleteConfirmModal from "../../components/common/DeleteConfirmModal";
 import EmptyStateCard from "../../components/common/EmptyStateCard";
-import DatePicker from "react-datepicker";
-import { useMonth } from "../../context/MonthContext";
+// import DatePicker from "react-datepicker";
+// import { useMonth } from "../../context/MonthContext";
 import DashboardSkeleton from "../Dashboard/DashboardSkeleton";
 
 export const getInvestmentIcon = (category?: string): any => {
@@ -121,12 +123,15 @@ export default function InvestmentsDashboardPage() {
   const queryClient = useQueryClient();
   const [formOpen, setFormOpen] = useState(false);
   const [editInvestment, setEditInvestment] = useState<Investment | null>(null);
-  const [selectedInvestment, setSelectedInvestment] =
-    useState<Investment | null>(null);
+  const [selectedInvestmentId, setSelectedInvestmentId] = useState<string | null>(null);
   const [deleteInvestment, setDeleteInvestment] = useState<Investment | null>(
     null,
   );
-   const { month: selectedMonth, setMonth: setSelectedMonth } = useMonth();
+  const [selectedInvestment, setSelectedInvestment] =
+    useState<Investment | null>(null);
+  // const { month: selectedMonth, setMonth: setSelectedMonth } = useMonth();
+  const { backendIncome, loading: incomeLoading }: any = useIncome();
+  const [actionError, setActionError] = useState<string | null>(null);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
   const dashboardQuery = useInvestmentDashboard();
@@ -135,6 +140,27 @@ export default function InvestmentsDashboardPage() {
   const trendQuery: any = useInvestmentTrend();
   const remindersQuery: any = useUpcomingInvestmentReminders();
   const recentQuery: any = useInvestments({ limit: 5 });
+  const allInvestmentsQuery: any = useInvestments();
+  const selectedInvestmentQuery: any = useInvestmentHistory(selectedInvestmentId ?? undefined);
+  const selectedInvestmentHistory = selectedInvestmentQuery?.data?.investments ?? null;
+
+  const handleOpenInvestmentForm = () => {
+    if (incomeLoading) return;
+
+    if (backendIncome?.incomes?.length === 0) {
+      setActionError(
+        "Please add income for this month before creating an investment.",
+      );
+      return;
+    }
+
+    setActionError(null);
+    setFormOpen(true);
+  };
+
+  const recentInvestments = Array.isArray(recentQuery.data)
+    ? recentQuery.data
+    : recentQuery.data?.investments ?? [];
 
   const createInvestmentMutation = useMutation({
     mutationFn: (data: Partial<Investment>) =>
@@ -185,6 +211,30 @@ export default function InvestmentsDashboardPage() {
     },
   });
 
+  const activateCategoryMutation = useMutation({
+    mutationFn: (category: string) =>
+      investmentService.activateCategory(category),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["investments"] });
+      queryClient.invalidateQueries({ queryKey: ["investments-dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["investments-allocation"] });
+      queryClient.invalidateQueries({ queryKey: ["investments-trend"] });
+      queryClient.invalidateQueries({ queryKey: ["investments-reminders"] });
+    },
+  });
+
+  const deactivateCategoryMutation = useMutation({
+    mutationFn: (category: string) =>
+      investmentService.deactivateCategory(category),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["investments"] });
+      queryClient.invalidateQueries({ queryKey: ["investments-dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["investments-allocation"] });
+      queryClient.invalidateQueries({ queryKey: ["investments-trend"] });
+      queryClient.invalidateQueries({ queryKey: ["investments-reminders"] });
+    },
+  });
+
   const summary = dashboardQuery.data && {
     totalInvested: dashboardQuery.data.totalInvested,
     totalCurrentValue: dashboardQuery.data.currentPortfolioValue,
@@ -193,31 +243,10 @@ export default function InvestmentsDashboardPage() {
     thisMonthGain: dashboardQuery.data.thisMonthGain,
     thisMonthGainPercentage: dashboardQuery.data.thisMonthGainPercentage,
     thisMonthInvestment: dashboardQuery.data.monthlyInvested,
+    monthlyComparisonPercentage: dashboardQuery.data.monthlyComparisonPercentage,
   };
 
-  const recentInvestments = Array.isArray(recentQuery.data)
-    ? recentQuery.data
-    : [];
   const topReminders = remindersQuery?.data?.reminders ?? [];
-
-  const categoryItems = useMemo(() => {
-    const grouped = recentInvestments.reduce((acc, item) => {
-      const key = item.category || "Others";
-      const existing = acc.get(key) ?? {
-        category: key,
-        invested: 0,
-        currentValue: 0,
-        count: 0,
-      };
-      existing.invested += item.amountInvested;
-      existing.currentValue += item.currentValue;
-      existing.count += 1;
-      acc.set(key, existing);
-      return acc;
-    }, new Map<string, { category: string; invested: number; currentValue: number; count: number }>());
-
-    return Array.from(grouped.values()).slice(0, 5);
-  }, [recentInvestments]);
 
   // Normalize allocation data for DonutChart and compute total allocation
   const allocationRaw = allocationQuery?.data?.allocation ?? [];
@@ -237,16 +266,52 @@ export default function InvestmentsDashboardPage() {
   );
 
   const handleSubmitInvestment = (formData: any) => {
+    const payload: Partial<Investment> = {
+      investmentName: formData.investmentName,
+      category: formData.category,
+      amountInvested: Number(formData.amountInvested),
+      currentValue: Number(formData.currentValue),
+      platform: formData.platform,
+      purchaseDate: formData.purchaseDate,
+      frequency: formData.frequency,
+      reminderEnabled: formData.reminderEnabled,
+      reminderDate: formData.reminderDate,
+      notes: formData.notes,
+    };
+
     if (editInvestment) {
       return updateInvestmentMutation
         .mutateAsync({
           id: editInvestment._id,
-          data: formData,
+          data: payload,
         })
         .then(() => undefined);
     }
 
-    return createInvestmentMutation.mutateAsync(formData).then(() => undefined);
+    if (formData.actionMode === "existing") {
+      const matchingInvestment = Array.isArray(allInvestmentsQuery.data)
+        ? allInvestmentsQuery.data.find(
+            (investment: any) =>
+              normalizeInvestmentCategory(investment.category) ===
+              normalizeInvestmentCategory(formData.category),
+          )
+        : (allInvestmentsQuery.data?.investments ?? []).find(
+            (investment: any) =>
+              normalizeInvestmentCategory(investment.category) ===
+              normalizeInvestmentCategory(formData.category),
+          );
+
+      if (matchingInvestment?._id) {
+        return updateInvestmentMutation
+          .mutateAsync({
+            id: matchingInvestment._id,
+            data: payload,
+          })
+          .then(() => undefined);
+      }
+    }
+
+    return createInvestmentMutation.mutateAsync(payload).then(() => undefined);
   };
 
   const handleDeleteInvestment = () => {
@@ -282,9 +347,10 @@ export default function InvestmentsDashboardPage() {
       label: "Total Invested",
       value: formatCurrency(summary?.totalInvested ?? 0),
       badge: "Overall",
-      compareText: "Vs Last Month",
+      // compareText: "Vs Last Month",
       variant: "balance",
-      percentage: summary?.gainPercentage ?? 0,
+      // percentage: summary?.gainPercentage ?? 0,
+      description: "Invested across all assets",
     },
     {
       icon: <CalendarPlus size={22} />,
@@ -293,7 +359,7 @@ export default function InvestmentsDashboardPage() {
       badge: "Monthly",
       compareText: "Vs Last Month",
       variant: "savings",
-      percentage: summary?.thisMonthGainPercentage ?? 0,
+      percentage: summary?.monthlyComparisonPercentage ?? 0,
     },
     {
       icon: <BadgeIndianRupee size={22} />,
@@ -310,7 +376,7 @@ export default function InvestmentsDashboardPage() {
       value: formatCurrency(summary?.gain ?? 0),
       badge: "Monthly",
       compareText: "Vs Last Month",
-      variant: "expense",
+      variant: "investment",
       percentage: summary?.gainPercentage ?? 0,
     },
   ];
@@ -336,7 +402,7 @@ export default function InvestmentsDashboardPage() {
           </h2>
         </div>
         <div className="actions-row">
-          <div className="month-selector">
+          {/* <div className="month-selector">
           <div className="month-picker-wrapper">
             <CalendarDays className="month-picker-icon" size={18} />
             <DatePicker
@@ -354,16 +420,30 @@ export default function InvestmentsDashboardPage() {
               className="month-picker"
             />
           </div>
-        </div>
+        </div> */}
           <button
             type="button"
             className="button primary"
-            onClick={() => setFormOpen(true)}
+            onClick={handleOpenInvestmentForm}
           >
             <Plus size={16} /> Add Investment
           </button>
         </div>
       </div>
+
+      {actionError && (
+        <div
+          style={{
+            margin: "18px 0",
+            padding: "12px 16px",
+            borderRadius: 12,
+            background: "#fef2f2",
+            color: "#b91c1c",
+          }}
+        >
+          {actionError}
+        </div>
+      )}
 
       {/* Summary Cards Grid */}
       <SummaryCardsGrid summaryData={summaryData} />
@@ -394,10 +474,10 @@ export default function InvestmentsDashboardPage() {
             </div>
           </div>
           <div className="my-investments-list">
-            {recentQuery?.data?.investments?.length === 0 ? (
+            {recentInvestments.length === 0 ? (
              <EmptyStateCard showButton={false} variant="transactions" title="No Investments Found" description="You haven't made any investments yet." />
             ) : (
-              recentQuery?.data?.investments?.map((item: any) => {
+              recentInvestments.map((item: any) => {
                 const gainPercentage =
                   item?.amountInvested > 0
                     ? (
@@ -477,13 +557,24 @@ export default function InvestmentsDashboardPage() {
           <h3>Recent Investments</h3>
         </div>
         <InvestmentTable
-          investments={
-            recentQuery?.data?.investments ? recentQuery.data.investments : []
-          }
-          onView={(investment) => setSelectedInvestment(investment)}
+          investments={recentInvestments}
+          onView={(investment) => {
+            setSelectedInvestment(investment);
+            setSelectedInvestmentId(investment._id ?? null)
+          }}
           onEdit={handleEdit}
           onDelete={handleDelete}
           onDuplicate={handleDuplicate}
+          onDeactivate={(investment) => {
+            if (investment?.category) {
+              deactivateCategoryMutation.mutate(investment.category)
+            }
+          }}
+          onActivate={(investment) => {
+            if (investment?.category) {
+              activateCategoryMutation.mutate(investment.category)
+            }
+          }}
         />
       </section>
 
@@ -622,6 +713,9 @@ export default function InvestmentsDashboardPage() {
         }}
         onSubmit={handleSubmitInvestment}
         initialValues={editInvestment ?? undefined}
+        existingInvestments={Array.isArray(allInvestmentsQuery.data)
+          ? allInvestmentsQuery.data
+          : allInvestmentsQuery.data?.investments ?? []}
       />
 
       {confirmDeleteOpen && (
@@ -634,9 +728,11 @@ export default function InvestmentsDashboardPage() {
       )}
 
       <InvestmentDetailsDrawer
-        open={Boolean(selectedInvestment)}
-        onClose={() => setSelectedInvestment(null)}
+        open={Boolean(selectedInvestmentId)}
+        loading={selectedInvestmentQuery.isLoading}
+        onClose={() => setSelectedInvestmentId(null)}
         investment={selectedInvestment}
+        history={selectedInvestmentHistory}
       />
     </div>
   );

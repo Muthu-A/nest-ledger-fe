@@ -19,19 +19,21 @@ import {
   CalendarDays,
 } from "lucide-react";
 import "./budget.css";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import CreateBudgetModal from "./CreateBudgetModal";
 import Button from "../../components/common/Button";
-import SmartFinancialPlanner from "../SmartPlanner/SmartFinancialPlanner";
+// import SmartFinancialPlanner from "../SmartPlanner/SmartFinancialPlanner";
 import BudgetPlanningSkeleton from "./BudgetPlanningSkeleton";
 import { budgetService } from "../../services/budgetService";
+import { useIncome } from "../../hooks/useIncome";
 import { useMonth } from "../../context/MonthContext";
 import Modal from "../../components/common/Modal";
 import SummaryCardsGrid from "../../components/common/SummaryCardsGrid";
 import BudgetOverview from "./BudgetOverview";
 import DonutChart from "../../components/common/DonutChart";
 import DatePicker from "react-datepicker";
+import EmptyStateCard from "../../components/common/EmptyStateCard";
 
 interface Budget {
   budgetId: string;
@@ -127,6 +129,8 @@ export default function BudgetPlanningPage() {
   const [showBudgetModal, setShowBudgetModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [loading, setLoading] = useState(false);
+  const { backendIncome, loading: incomeLoading }: any = useIncome();
+  const [actionError, setActionError] = useState<string | null>(null);
   // derive budgets and summary from queries
 
   const [editingBudget, setEditingBudget] = useState<Budget | null>(null);
@@ -135,6 +139,26 @@ export default function BudgetPlanningPage() {
   const { month: currentMonth } = useMonth();
 
   const queryClient = useQueryClient();
+
+  const handleOpenBudgetModal = () => {
+    if (incomeLoading) return;
+
+    if (backendIncome?.incomes?.length === 0) {
+      setActionError(
+        "Please add income for this month before creating a budget.",
+      );
+      return;
+    }
+
+    setActionError(null);
+    setShowBudgetModal(true);
+  };
+
+  useEffect(() => {
+    if (backendIncome?.incomes?.length > 0) {
+      setActionError(null);
+    }
+  }, [backendIncome?.incomes?.length]);
 
   const { data: budgetsResp, isLoading: budgetsLoading } = useQuery({
     queryKey: ["budgets", currentMonth],
@@ -150,7 +174,7 @@ export default function BudgetPlanningPage() {
   const summaryData =
     (summaryResp && (summaryResp.data ?? summaryResp)) || null;
 
-  const budgets = budgetsData;
+  const budgets: any = budgetsData;
   const summary: any = summaryData || {
     monthlyIncome: 0,
     totalBudget: 0,
@@ -294,32 +318,46 @@ export default function BudgetPlanningPage() {
       <div className="page-header">
         <h1 style={{ color: "var(--ink)" }}>Budget Planning</h1>
 
-<div className="page-header-actions income-header-actions">
-         <div className="month-selector">
-          <div className="month-picker-wrapper">
-            <CalendarDays className="month-picker-icon" size={18} />
-            <DatePicker
-              selected={
-                selectedMonth ? new Date(`${selectedMonth}-01`) : new Date()
-              }
-              onChange={(date) => {
-                if (!date) return;
-                const year = date.getFullYear();
-                const month = String(date.getMonth() + 1).padStart(2, "0");
-                setSelectedMonth(`${year}-${month}`);
-              }}
-              showMonthYearPicker
-              dateFormat="MMMM yyyy"
-              className="month-picker"
-            />
+        <div className="page-header-actions income-header-actions">
+          <div className="month-selector">
+            <div className="month-picker-wrapper">
+              <CalendarDays className="month-picker-icon" size={18} />
+              <DatePicker
+                selected={
+                  selectedMonth ? new Date(`${selectedMonth}-01`) : new Date()
+                }
+                onChange={(date) => {
+                  if (!date) return;
+                  const year = date.getFullYear();
+                  const month = String(date.getMonth() + 1).padStart(2, "0");
+                  setSelectedMonth(`${year}-${month}`);
+                }}
+                showMonthYearPicker
+                dateFormat="MMMM yyyy"
+                className="month-picker"
+              />
+            </div>
           </div>
-        </div>
-        <Button
-          text="+ Create Budget"
-          onClick={() => setShowBudgetModal(true)}
-        />
+          <Button
+            text="+ Create Budget"
+            onClick={handleOpenBudgetModal}
+          />
         </div>
       </div>
+
+      {actionError && (
+        <div
+          style={{
+            margin: "18px 0",
+            padding: "12px 16px",
+            borderRadius: 12,
+            background: "#fef2f2",
+            color: "#b91c1c",
+          }}
+        >
+          {actionError}
+        </div>
+      )}
 
       {/* Summary Cards */}
       <div className="summary-grid">
@@ -337,7 +375,7 @@ export default function BudgetPlanningPage() {
         />
       </div>
 
-      <SmartFinancialPlanner />
+      {/* <SmartFinancialPlanner /> */}
 
       {/* Category Budget Cards */}
       <div className="budget-section">
@@ -345,102 +383,106 @@ export default function BudgetPlanningPage() {
           <h3>Budget Categories</h3>
         </div>
 
-        <div className="budget-list">
-          <table className="goal-table">
-            <thead>
-              <tr>
-                <th>Category</th>
-                <th>Budget</th>
-                <th>Spent</th>
-                <th>Remaining</th>
-                <th>Progress</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {budgets &&
-                budgets?.length > 0 &&
-                budgets?.map((item) => {
-                  const status = getBudgetStatus(item.progress);
-                  return (
-                    <tr key={item.id}>
-                      <td>
-                        <div className="category">
-                          <div className="category-icon">
-                            {getCategoryIcon(item.category)}
+        {budgets?.length === 0 ? (
+          <EmptyStateCard variant="budget" showButton={false} />
+        ) : (
+          <div className="budget-list">
+            <table className="goal-table">
+              <thead>
+                <tr>
+                  <th>Category</th>
+                  <th>Budget</th>
+                  <th>Spent</th>
+                  <th>Remaining</th>
+                  <th>Progress</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {budgets &&
+                  budgets?.length > 0 &&
+                  budgets?.map((item) => {
+                    const status = getBudgetStatus(item.progress);
+                    return (
+                      <tr key={item.id}>
+                        <td>
+                          <div className="category">
+                            <div className="category-icon">
+                              {getCategoryIcon(item.category)}
+                            </div>
+                            <span>{item.category}</span>
                           </div>
-                          <span>{item.category}</span>
-                        </div>
-                      </td>
-                      <td>{item.budget.toLocaleString("en-IN")}</td>
-                      <td>₹{item.spent.toLocaleString("en-IN")}</td>
-                      <td>₹{item.remaining.toLocaleString("en-IN")}</td>
-                      <td>
-                        <div className="budget-progress">
-                          <div
-                            className={`budget-progress-fill ${
-                              item.progress > 100
-                                ? "danger"
-                                : item.progress > 80
-                                  ? "warning"
-                                  : "success"
-                            }`}
+                        </td>
+                        <td>{item.budget.toLocaleString("en-IN")}</td>
+                        <td>₹{item.spent.toLocaleString("en-IN")}</td>
+                        <td>₹{item.remaining.toLocaleString("en-IN")}</td>
+                        <td>
+                          <div className="budget-progress">
+                            <div
+                              className={`budget-progress-fill ${
+                                item.progress > 100
+                                  ? "danger"
+                                  : item.progress > 80
+                                    ? "warning"
+                                    : "success"
+                              }`}
+                              style={{
+                                width: `${Math.min(item.progress, 100)}%`,
+                              }}
+                            />
+                          </div>
+                          <span>{item.progress.toFixed(0)}%</span>
+                        </td>
+                        <td>
+                          <span
+                            className="budget-status"
                             style={{
-                              width: `${Math.min(item.progress, 100)}%`,
+                              background: status.bg,
+                              color: status.color,
                             }}
-                          />
-                        </div>
-                        <span>{item.progress.toFixed(0)}%</span>
-                      </td>
-                      <td>
-                        <span
-                          className="budget-status"
-                          style={{
-                            background: status.bg,
-                            color: status.color,
-                          }}
-                        >
-                          {status.text}
-                        </span>
-                      </td>
-                      <td className="goal-actions-cell">
-                        <button
-                          style={{
-                            color: "grey",
-                            background: "none",
-                            border: "none",
-                            cursor: "pointer",
-                            padding: 4,
-                          }}
-                          title="Edit"
-                          onClick={() => handleEditBudget(item)}
-                        >
-                          <Pencil size={18} />
-                        </button>
-                        <button
-                          style={{
-                            color: "red",
-                            background: "none",
-                            border: "none",
-                            cursor: "pointer",
-                            padding: 4,
-                          }}
-                          title="Delete"
-                          onClick={() => {
-                            setShowDeleteModal(true);
-                            setDeleteId(item.budgetId || "");
-                          }}
-                        >
-                          <Trash2 size={18} />
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-            </tbody>
-          </table>
-        </div>
+                          >
+                            {status.text}
+                          </span>
+                        </td>
+                        <td className="goal-actions-cell">
+                          <button
+                            style={{
+                              color: "grey",
+                              background: "none",
+                              border: "none",
+                              cursor: "pointer",
+                              padding: 4,
+                            }}
+                            title="Edit"
+                            onClick={() => handleEditBudget(item)}
+                          >
+                            <Pencil size={18} />
+                          </button>
+                          <button
+                            style={{
+                              color: "red",
+                              background: "none",
+                              border: "none",
+                              cursor: "pointer",
+                              padding: 4,
+                            }}
+                            title="Delete"
+                            onClick={() => {
+                              setShowDeleteModal(true);
+                              setDeleteId(item.budgetId || "");
+                            }}
+                          >
+                            <Trash2 size={18} />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       {/* Delete Confirmation Modal */}

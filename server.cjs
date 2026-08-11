@@ -1,5 +1,7 @@
 const express = require('express')
 const mongoose = require('mongoose')
+const http = require('http')
+const { Server } = require('socket.io')
 
 const app = express()
 app.use(express.json())
@@ -113,9 +115,43 @@ if (process.env.MONGO_URI) {
 module.exports = app
 
 if (require.main === module) {
-  const port = process.env.PORT || 4000
+  const port = process.env.PORT || process.env.API_PORT || 5001
   const uri = process.env.MONGO_URI || 'mongodb://localhost:27017/nestledger'
-    mongoose.connect(uri).then(() => {
-    app.listen(port, () => {})
+
+  const server = http.createServer(app)
+
+  // Attach socket.io to the same server so FE can connect to ws://localhost:PORT
+  const io = new Server(server, {
+    cors: {
+      origin: true,
+      methods: ['GET', 'POST'],
+      credentials: true,
+    },
+    transports: ['websocket', 'polling'],
   })
-}
+
+  io.on('connection', (socket) => {
+    try {
+      const token = socket.handshake.auth && socket.handshake.auth.token
+      console.log('[socket] client connected', socket.id, 'token:', !!token)
+    } catch (e) {
+      console.log('[socket] client connected', socket.id)
+    }
+
+    socket.on('join-family', (familyId) => {
+      if (!familyId) return
+      socket.join(`family:${familyId}`)
+      console.log(`[socket] ${socket.id} joined family:${familyId}`)
+    })
+
+    socket.on('disconnect', (reason) => {
+      console.log('[socket] disconnected', socket.id, reason)
+    })
+  })
+
+  // Start server immediately so Socket.IO is available even if Mongo is down
+  server.listen(port, () => {
+    console.log(`API + Socket server listening on http://localhost:${port}`)
+  })
+
+  }

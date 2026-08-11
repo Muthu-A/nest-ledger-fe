@@ -43,8 +43,8 @@ export default function FinancialInsights({
             </div>
 
             <div className="insight-content">
-              <h4>Average Monthly Income</h4>
-              <p className="insight-value">{formatCurrency(averageIncome)}</p>
+              <h4 style={{ color: "var(--ink)" }}>Average Monthly Income</h4>
+              <p className="insight-value" style={{ color: "var(--ink)" }}>{formatCurrency(averageIncome)}</p>
               <span>Income earned per month</span>
             </div>
           </div>
@@ -55,8 +55,8 @@ export default function FinancialInsights({
             </div>
 
             <div className="insight-content">
-              <h4>Average Monthly Expense</h4>
-              <p className="insight-value">{formatCurrency(averageExpense)}</p>
+              <h4 style={{ color: "var(--ink)" }}>Average Monthly Expense</h4>
+              <p className="insight-value" style={{ color: "var(--ink)" }}>{formatCurrency(averageExpense)}</p>
               <span>Average spending every month</span>
             </div>
           </div>
@@ -67,9 +67,9 @@ export default function FinancialInsights({
             </div>
 
             <div className="insight-content">
-              <h4>Highest Expense Month</h4>
+              <h4 style={{ color: "var(--ink)" }}>Highest Expense Month</h4>
 
-              <p className="insight-value">
+              <p className="insight-value" style={{ color: "var(--ink)" }}>
                 {highestExpenseMonth.month || "-"}
               </p>
 
@@ -87,9 +87,9 @@ export default function FinancialInsights({
             </div>
 
             <div className="insight-content">
-              <h4>Best Savings Month</h4>
+              <h4 style={{ color: "var(--ink)" }}>Best Savings Month</h4>
 
-              <p className="insight-value">
+              <p className="insight-value" style={{ color: "var(--ink)" }}>
                 {highestSavingsMonth.month || "-"}
               </p>
 
@@ -107,9 +107,9 @@ export default function FinancialInsights({
             </div>
 
             <div className="insight-content">
-              <h4>Analysis Period</h4>
+              <h4 style={{ color: "var(--ink)" }}>Analysis Period</h4>
 
-              <p className="insight-value">{monthsCount} Months</p>
+              <p className="insight-value" style={{ color: "var(--ink)" }}>{monthsCount} Months</p>
 
               <span>Financial data analyzed</span>
             </div>

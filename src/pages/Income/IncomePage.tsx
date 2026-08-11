@@ -36,6 +36,7 @@ import SummaryCardsGrid from "../../components/common/SummaryCardsGrid";
 import useMonthlyExpenses from "../../hooks/useMonthlyExpenses";
 import DashboardSkeleton from "../Dashboard/DashboardSkeleton";
 import useAuth from "../../hooks/useAuth";
+import EmptyStateCard from "../../components/common/EmptyStateCard";
 
 const getIncomeSourceIcon = (source: string) => {
   const value = source.toLowerCase();
@@ -239,7 +240,7 @@ export default function IncomePage() {
     {
       icon: <PiggyBank size={22} />,
       label: "Income Sources",
-      value: formatCurrency(stats.incomeSourcesCount),
+      value: stats.incomeSourcesCount,
       badge: "Monthly",
       variant: "expense",
       description: "Active Sources",
@@ -289,7 +290,7 @@ export default function IncomePage() {
       </div>
 
       <SummaryCardsGrid summaryData={summaryData} />
-      <div className="dashboard-panels">
+      <div className="dashboard-panels" style={{ marginTop:'-25px'}}>
         <IncomeVsExpensesChart
           title="Income Breakdown"
           variant="income-transaction"
@@ -309,28 +310,25 @@ export default function IncomePage() {
 
       <section className="income-table-panel">
         <div className="section-header">
-          <h3 style={{ color: "var(--ink)" }}>Income entries</h3>
-          <span className="section-subtitle">
+          <h3 style={{ color: "var(--ink)" }}>Income Entries</h3>
+          {/* <span className="section-subtitle" style={{ color: "var(--ink)" }}>
             Showing latest {incomes.length} record(s)
-          </span>
+          </span> */}
         </div>
 
         {incomes.length === 0 ? (
-          <div className="ledger-empty">
-            <span>💼</span>
-            <p>No income records for this month.</p>
-          </div>
+          <EmptyStateCard variant='income' showButton={false} desMarginTop={10}/>
         ) : (
           <div className="income-table-wrapper">
             <table className="income-table">
               <thead>
                 <tr>
-                  <th>Date</th>
-                  <th>Source</th>
-                  <th>Amount</th>
-                  <th>Member</th>
-                  <th>Notes</th>
-                  <th>Actions</th>
+                  <th style={{ color: "var(--ink)" }}>Date</th>
+                  <th style={{ color: "var(--ink)" }}>Source</th>
+                  <th style={{ color: "var(--ink)" }}>Amount</th>
+                  <th style={{ color: "var(--ink)" }}>Member</th>
+                  <th style={{ color: "var(--ink)" }}>Notes</th>
+                  <th style={{ color: "var(--ink)" }}>Actions</th>
                 </tr>
               </thead>
               <tbody>

@@ -34,15 +34,15 @@ export default function JoinFamilyModal({ open, onClose }: Props) {
   }
 
   return (
-    <Modal title="Join a Family" onClose={onClose}>
+    <Modal title="Join a Family" onClose={onClose} modalStyle={{ width: "550px" }}>
       {error && <p className="text-sm text-muted">{error}</p>}
 
       <form
         onSubmit={handleSubmit}
         className="page-form"
-        style={{ marginTop: "-20px" }}
+        style={{ marginTop: "-40px" }}
       >
-        <div className="form-grid">
+        <div className="form-grid" style={{marginLeft:'-25px'}}>
           <label style={{ color: "var(--ink)" }}>Invitation code</label>
           <input
             style={{ color: "var(--ink)" }}

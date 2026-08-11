@@ -4,6 +4,8 @@ import { EVENTS } from './socketEvents'
 let socket: Socket | null = null
 
 export function createSocket(url: string, token?: string) {
+  console.log('[Socket] createSocket', { url, hasToken: !!token })
+  
   if (socket && socket.connected) return socket
 
   const opts: any = {
@@ -11,7 +13,11 @@ export function createSocket(url: string, token?: string) {
     reconnection: true,
     reconnectionAttempts: Infinity,
     reconnectionDelay: 1000,
+    forceNew: true,
     auth: {
+      token,
+    },
+    query: {
       token,
     },
   }
@@ -19,11 +25,21 @@ export function createSocket(url: string, token?: string) {
   socket = io(url, opts)
 
   socket.on('connect', () => {
-    // connection established
+    console.debug('[Socket] connected', socket.id)
+  })
+
+  socket.on('disconnect', (reason) => {
+    console.log('[Socket] disconnected', reason)
   })
 
   socket.on('connect_error', (err: any) => {
-    console.warn('[Socket] connect_error', err?.message || err)
+    try {
+      console.error('[Socket] connect_error full:', err)
+      console.error('[Socket] connect_error message:', err && err.message)
+      if (err && err.data) console.error('[Socket] connect_error data:', err.data)
+    } catch (e) {
+      console.warn('[Socket] connect_error', err?.message || err)
+    }
   })
 
   return socket
@@ -45,8 +61,8 @@ export function disconnectSocket() {
 }
 
 export function joinFamilyRoom(familyId: string) {
-  if (!socket) return
-  socket.emit(EVENTS.JOIN_FAMILY, familyId)
+  if (!socket || !familyId) return
+  socket.emit(EVENTS.JOIN_FAMILY, { familyId })
 }
 
 export function on(event: string, handler: (...args: any[]) => void) {

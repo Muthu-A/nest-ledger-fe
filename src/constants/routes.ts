@@ -4,4 +4,5 @@ export const routes = {
   income: '/income',
   expenses: '/expenses',
   reports: '/reports',
+  aiInsights: '/ai-insights',
 }

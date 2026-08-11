@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Target,
@@ -24,6 +24,7 @@ import "../Dashboard/dashboard.css";
 import Button from "../../components/common/Button";
 import Modal from "../../components/common/Modal";
 import CreateGoalModal from "./CreateGoalModal";
+import { useIncome } from "../../hooks/useIncome";
 import { goalService } from "../../services/goalService";
 import GoalsSkeleton from "./GoalsSkeleton";
 import SummaryCardsGrid from "../../components/common/SummaryCardsGrid";
@@ -149,6 +150,8 @@ export default function GoalsPage() {
   const [loading, setLoading] = useState(false);
 
   const queryClient = useQueryClient();
+  const { backendIncome, loading: incomeLoading }: any = useIncome();
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const {
     data: goalsResp,
@@ -177,6 +180,12 @@ export default function GoalsPage() {
   })) as Goal[];
 
   const goals = mappedGoals;
+
+  useEffect(() => {
+    if (backendIncome?.incomes?.length > 0) {
+      setActionError(null);
+    }
+  }, [backendIncome?.incomes?.length]);
 
   const totalTarget = goals.reduce((sum, goal) => sum + goal.targetAmount, 0);
   const totalSaved = goals.reduce((sum, goal) => sum + goal.currentAmount, 0);
@@ -257,8 +266,35 @@ export default function GoalsPage() {
   ];
 
   const handleAddContribution = (goal: Goal) => {
+    if (incomeLoading) {
+      setActionError(
+        "Please add income for this month before adding goal contributions.",
+      );
+      return;
+    }
+
+    if (backendIncome?.incomes?.length === 0) {
+      setActionError(
+        "Please add income for this month before adding goal contributions.",
+      );
+      return;
+    }
+
+    setActionError(null);
     setSelectedGoal(goal);
     setIsContributionOpen(true);
+  };
+
+  const handleOpenGoalModal = () => {
+    if (incomeLoading) return;
+
+    if (backendIncome?.incomes?.length === 0) {
+      setActionError("Please add income for this month before creating goals.");
+      return;
+    }
+
+    setActionError(null);
+    setShowGoalModal(true);
   };
 
   const handleSaveContribution = async () => {
@@ -387,10 +423,25 @@ export default function GoalsPage() {
         <h1 style={{ color: "var(--ink)" }}>Goals</h1>
         <Button
           text="+ Create Goal"
-          onClick={() => setShowGoalModal(true)}
+          onClick={handleOpenGoalModal}
           loading={false}
         />
       </div>
+
+      {actionError && (
+        <div
+          style={{
+            margin: "18px 0",
+            padding: "12px 16px",
+            borderRadius: 12,
+            background: "#fef2f2",
+            color: "#b91c1c",
+          }}
+        >
+          {actionError}
+        </div>
+      )}
+
       {/* Summary Cards */}
       <div className="summary-grid">
         <SummaryCardsGrid summaryData={summaryData} isLoading={isLoading} />

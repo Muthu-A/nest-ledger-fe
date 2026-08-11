@@ -78,7 +78,8 @@ export default function CreateGoalModal({ open, onClose, onSubmit, initialGoal }
   const modalTitle = initialGoal ? "Edit Your Goal" : "Add Your Goal";
 
   return (
-    <Modal title={modalTitle} onClose={() => onClose()}>
+    <Modal title={modalTitle} onClose={() => onClose()} modalStyle={{ width: "500px", maxHeight: "85vh" }}
+      contentStyle={{ maxHeight: "calc(85vh - 110px)", overflowY: "auto" }}>
       <form onSubmit={handleSubmit(submitHandler)} className="form-grid">
         <div className="form-group">
           <label style={{ color: "var(--ink)" }}>Goal Name *</label>

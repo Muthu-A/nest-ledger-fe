@@ -1,9 +1,10 @@
 import { type Investment } from "../../types/investment";
 import { formatCurrency } from "../../utils/currency";
 import { formatDate } from "../../utils/helpers";
-import { Eye, Edit3, Copy, Trash2 } from "lucide-react";
+import { Eye, Edit3, Trash2 } from "lucide-react";
 import "../../pages/Investments/investments.css";
 import EmptyStateCard from "../common/EmptyStateCard";
+import { useMemo, useState } from "react";
 
 interface InvestmentTableProps {
   investments: any[];
@@ -11,25 +12,53 @@ interface InvestmentTableProps {
   onEdit: (investment: Investment) => void;
   onDelete: (investment: Investment) => void;
   onDuplicate: (investment: Investment) => void;
+  onDeactivate: (investment: Investment) => void;
+  onActivate: (investment: Investment) => void;
 }
 
-const getCategoryClass = (category: string) => {
-  switch (category.toLowerCase()) {
+const getCategoryClass = (category: string = "") => {
+  const normalized = category.trim().toLowerCase();
+
+  switch (normalized) {
+    case "gold":
+      return "badge-yellow";
+
+    case "mutual fund":
     case "mutual funds":
       return "badge-green";
 
-    case "gold":
-      return "badge-yellow";
+    case "sip":
+      return "badge-blue";
 
     case "stocks":
       return "badge-blue";
 
+    case "fd":
+    case "fixed deposit":
     case "fixed deposits":
       return "badge-purple";
+
+    case "rd":
+    case "recurring deposit":
+    case "recurring deposits":
+      return "badge-cyan";
 
     case "ppf":
       return "badge-pink";
 
+    case "epf":
+      return "badge-purple";
+
+    case "crypto":
+      return "badge-orange";
+
+    case "real estate":
+      return "badge-purple-light";
+
+    case "emergency fund":
+      return "badge-blue";
+
+    case "others":
     default:
       return "badge-gray";
   }
@@ -62,16 +91,57 @@ export default function InvestmentTable({
   onView,
   onEdit,
   onDelete,
-  onDuplicate,
+  onDuplicate: _onDuplicate,
+  onDeactivate,
+  onActivate,
 }: InvestmentTableProps) {
+  const [activityFilter, setActivityFilter] = useState<
+    "all" | "active" | "inactive"
+  >("all");
   if (!investments || investments.length === 0) {
     return (
-         <EmptyStateCard showButton={false} variant="transactions"  title="No Investments Found" description="You haven't made any investments yet." />
+      <EmptyStateCard
+        showButton={false}
+        variant="transactions"
+        title="No Investments Found"
+        description="You haven't made any investments yet."
+      />
     );
   }
 
+  const filteredActivity = useMemo(() => {
+    if (activityFilter === "all") return investments;
+    return investments.filter(
+      (investment: any) =>
+        investment.status?.toLowerCase() === activityFilter.toLowerCase(),
+    );
+  }, [investments, activityFilter]);
+
   return (
-    <div className="table-scroll">
+    <div className="table-scroll investment-table-wrapper">
+      <div className="activity-filters">
+        <button
+          type="button"
+          className={`filter-btn ${activityFilter === "all" ? "active" : ""}`}
+          onClick={() => setActivityFilter("all")}
+        >
+          All
+        </button>
+        <button
+          type="button"
+          className={`filter-btn ${activityFilter === "active" ? "active" : ""}`}
+          onClick={() => setActivityFilter("active")}
+        >
+          Active
+        </button>
+        <button
+          type="button"
+          className={`filter-btn ${activityFilter === "inactive" ? "active" : ""}`}
+          onClick={() => setActivityFilter("inactive")}
+        >
+          In Active
+        </button>
+      </div>
       <table className="investment-table">
         <thead>
           <tr>
@@ -86,7 +156,7 @@ export default function InvestmentTable({
           </tr>
         </thead>
         <tbody>
-          {investments?.map((item) => (
+          {filteredActivity?.map((item) => (
             <tr key={item.id}>
               <td>{formatDate(item?.purchaseDate)}</td>
 
@@ -115,21 +185,35 @@ export default function InvestmentTable({
               </td>
 
               <td>
-                <span className="table-badge badge-success">
+                <span className={`table-badge ${item?.status === "ACTIVE" ? "badge-success" : "red"}`}>
                   {item?.status}
                 </span>
               </td>
 
               <td>
                 <div className="table-row-actions">
-                  <button onClick={() => onView(item)}>
+                  <button
+                    type="button"
+                    className="status-action-btn"
+                    onClick={() => {
+                      if (item?.status === "ACTIVE") onDeactivate(item);
+                      else onActivate(item);
+                    }}
+                    style={{
+                      color: item?.status === "ACTIVE" ? "#ef4444" : "#10b981",
+                    }}
+                  >
+                    {item?.status === "ACTIVE" ? "Deactivate" : "Activate"}
+                  </button>
+
+                  <button type="button" onClick={() => onView(item)}>
                     <Eye size={16} style={{ color: "blue" }} />
                   </button>
 
-                  <button onClick={() => onEdit(item)}>
+                  <button type="button" onClick={() => onEdit(item)}>
                     <Edit3 size={16} style={{ color: "blue" }} />
                   </button>
-                  <button className="danger" onClick={() => onDelete(item)}>
+                  <button type="button" className="danger" onClick={() => onDelete(item)}>
                     <Trash2 size={16} />
                   </button>
                 </div>

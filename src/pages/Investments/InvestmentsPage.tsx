@@ -2,13 +2,14 @@ import { useMemo, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { useIncome } from '../../hooks/useIncome'
 import InvestmentFilters from '../../components/investments/InvestmentFilters'
 import InvestmentTable from '../../components/investments/InvestmentTable'
-import InvestmentForm from '../../components/investments/InvestmentForm'
+import InvestmentForm, { normalizeInvestmentCategory } from '../../components/investments/InvestmentForm'
 import InvestmentDetailsDrawer from '../../components/investments/InvestmentDetailsDrawer'
 import ConfirmModal from '../../components/common/ConfirmModal'
 import { investmentService } from '../../services/investmentService'
-import { useInvestments } from '../../hooks/useInvestments'
+import { useInvestmentHistory, useInvestments } from '../../hooks/useInvestments'
 import type { Investment } from '../../types/investment'
 import './investments.css'
 
@@ -22,17 +23,38 @@ export default function InvestmentsPage() {
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc')
   const [formOpen, setFormOpen] = useState(false)
   const [editInvestment, setEditInvestment] = useState<Investment | null>(null)
-  const [selectedInvestment, setSelectedInvestment] = useState<Investment | null>(null)
+  const [selectedInvestmentId, setSelectedInvestmentId] = useState<string | null>(null)
   const [deleteInvestment, setDeleteInvestment] = useState<Investment | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
 
   const queryClient = useQueryClient()
+  const { backendIncome, loading: incomeLoading } = useIncome()
+
+  const handleOpenInvestmentForm = () => {
+    if (incomeLoading) return
+
+    if (backendIncome.length === 0) {
+      setActionError(
+        'Please add income for this month before creating an investment.',
+      )
+      return
+    }
+
+    setActionError(null)
+    setFormOpen(true)
+  }
+
   const investmentsQuery = useInvestments()
-  const investmentList = investmentsQuery.data ?? []
+  const investmentList = Array.isArray(investmentsQuery.data)
+    ? investmentsQuery.data
+    : ((investmentsQuery.data as any)?.investments ?? [])
+  const selectedInvestmentQuery = useInvestmentHistory(selectedInvestmentId ?? undefined)
+  const selectedInvestment = selectedInvestmentQuery.data ?? null
 
   const filteredInvestments = useMemo(() => {
     return investmentList
       .filter((item) =>
-        item.name.toLowerCase().includes(search.toLowerCase()) ||
+        item.investmentName.toLowerCase().includes(search.toLowerCase()) ||
         item.category.toLowerCase().includes(search.toLowerCase()) ||
         item.platform?.toLowerCase().includes(search.toLowerCase()) ||
         item.status.toLowerCase().includes(search.toLowerCase()),
@@ -43,7 +65,7 @@ export default function InvestmentsPage() {
       .sort((a, b) => {
         const modifier = sortDirection === 'asc' ? 1 : -1
         if (sortKey === 'name') {
-          return a.name.localeCompare(b.name) * modifier
+          return a.investmentName.localeCompare(b.investmentName) * modifier
         }
         if (sortKey === 'amountInvested') {
           return (a.amountInvested - b.amountInvested) * modifier
@@ -90,12 +112,39 @@ export default function InvestmentsPage() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['investments'] }),
   })
 
-  const handleSubmitInvestment = (formData: Partial<Investment>) => {
+  const handleSubmitInvestment = (formData: any) => {
+    const payload: Partial<Investment> = {
+      investmentName: formData.investmentName,
+      category: formData.category,
+      amountInvested: Number(formData.amountInvested),
+      currentValue: Number(formData.currentValue),
+      platform: formData.platform,
+      purchaseDate: formData.purchaseDate,
+      frequency: formData.frequency,
+      reminderEnabled: formData.reminderEnabled,
+      reminderDate: formData.reminderDate,
+      notes: formData.notes,
+    }
+
     if (editInvestment) {
-      updateInvestmentMutation.mutate({ id: editInvestment.id, data: formData })
+      updateInvestmentMutation.mutate({ id: editInvestment._id, data: payload })
       return
     }
-    createInvestmentMutation.mutate(formData)
+
+    if (formData.actionMode === 'existing') {
+      const matchingInvestment = investmentList.find(
+        (investment: Investment) =>
+          normalizeInvestmentCategory(investment.category) ===
+          normalizeInvestmentCategory(formData.category),
+      )
+
+      if (matchingInvestment?._id) {
+        updateInvestmentMutation.mutate({ id: matchingInvestment._id, data: payload })
+        return
+      }
+    }
+
+    createInvestmentMutation.mutate(payload)
   }
 
   return (
@@ -109,11 +158,25 @@ export default function InvestmentsPage() {
           <Link to="/investments/dashboard" className="button outline">
             Dashboard
           </Link>
-          <button type="button" className="button primary" onClick={() => setFormOpen(true)}>
+          <button type="button" className="button primary" onClick={handleOpenInvestmentForm}>
             <Plus size={16} /> Add Investment
           </button>
         </div>
       </div>
+
+      {actionError && (
+        <div
+          style={{
+            margin: "18px 0",
+            padding: "12px 16px",
+            borderRadius: 12,
+            background: "#fef2f2",
+            color: "#b91c1c",
+          }}
+        >
+          {actionError}
+        </div>
+      )}
 
       <div className="investments-list-card panel investments-list-card">
         <InvestmentFilters
@@ -166,13 +229,15 @@ export default function InvestmentsPage() {
 
       <InvestmentTable
         investments={pagedInvestments}
-        onView={(investment) => setSelectedInvestment(investment)}
+        onView={(investment) => setSelectedInvestmentId(investment._id ?? null)}
         onEdit={(investment) => {
           setEditInvestment(investment)
           setFormOpen(true)
         }}
         onDelete={(investment) => setDeleteInvestment(investment)}
-        onDuplicate={(investment) => duplicateInvestmentMutation.mutate(investment.id)}
+        onDuplicate={(investment) => duplicateInvestmentMutation.mutate(investment._id)}
+        onDeactivate={() => {}}
+        onActivate={() => {}}
       />
 
       <div className="pagination-bar">
@@ -196,19 +261,21 @@ export default function InvestmentsPage() {
         }}
         onSubmit={handleSubmitInvestment}
         initialValues={editInvestment ?? undefined}
+        existingInvestments={investmentList}
       />
 
       <ConfirmModal
         open={Boolean(deleteInvestment)}
         title="Delete investment"
-        message={`Are you sure you want to delete ${deleteInvestment?.name}?`}
+        message={`Are you sure you want to delete ${deleteInvestment?.investmentName}?`}
         onCancel={() => setDeleteInvestment(null)}
-        onConfirm={() => deleteInvestment && deleteInvestmentMutation.mutate(deleteInvestment.id)}
+        onConfirm={() => deleteInvestment && deleteInvestmentMutation.mutate(deleteInvestment._id)}
       />
 
       <InvestmentDetailsDrawer
-        open={Boolean(selectedInvestment)}
-        onClose={() => setSelectedInvestment(null)}
+        open={Boolean(selectedInvestmentId)}
+        loading={selectedInvestmentQuery.isLoading}
+        onClose={() => setSelectedInvestmentId(null)}
         investment={selectedInvestment}
       />
     </div>

@@ -36,6 +36,7 @@ export default function UpcomingBillsComponent({
   showStatusBadge = true,
   showButton = true,
 }: UpcomingBillsComponentProps) {
+  
   const navigate = useNavigate();
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -65,7 +66,7 @@ export default function UpcomingBillsComponent({
     return (
       <section className="panel upcoming-bills-panel">
         <div className="section-header">
-          <h3 style={{ color: "var(--ink)" }}>Upcoming Bills</h3>
+          <h3 style={{ color: "var(--ink)" }}>{title}</h3>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
           {Array.from({ length: 3 }).map((_, idx) => (
@@ -80,9 +81,9 @@ export default function UpcomingBillsComponent({
     return (
       <section className="panel upcoming-bills-panel">
         <div className="section-header">
-          <h3 style={{ color: "var(--ink)" }}>Upcoming Bills</h3>
+          <h3 style={{ color: "var(--ink)" }}>{title}</h3>
         </div>
-        <EmptyStateCard variant="bills" showButton={false} />
+        <EmptyStateCard variant="bills" showButton={false} title={'No bills found'} description={'You have no paid bills at the moment.'} />
       </section>
     );
   }

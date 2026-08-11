@@ -7,13 +7,14 @@ interface SummaryData {
   value: string | number;
   badge: string;
   comparison?: string;
-  variant: "income" | "expense" | "savings" | "balance" | "rate";
+  variant: "income" | "expense" | "savings" | "balance" | "rate" | "investment";
   percentage?: number;
   description?: string;
   hideArrow?: boolean;
   compareText?: string;
   color?: string;
   showProgressBar?: boolean;
+  type?: "income" | "expense" | "savings" | "balance" | "rate" | "investment";
 }
 
 interface SummaryCardsGridProps {
@@ -45,6 +46,8 @@ export default function SummaryCardsGrid({
       {summaryData.map((item) => {
         const isPositiveChange = item.percentage >= 0;
 
+        const type = item.type ?? item.variant;
+
         return (
           <article
             key={item.label}
@@ -60,17 +63,23 @@ export default function SummaryCardsGrid({
 
                 <h2>{item.value}</h2>
                 {item.percentage || item.percentage === 0 ? (
-                  <div style={{ marginTop: "8px" }}>
+                  <div
+                    style={{
+                      marginTop: "8px",
+                      display: "flex",
+                      alignItems: "center",
+                    }}
+                  >
                     {!item.hideArrow && (
                       <>
-                        {item.variant === "expense" && !isPositiveChange ? (
+                        {type === "expense" && !isPositiveChange ? (
                           <ArrowDown
                             size={16}
                             strokeWidth={2.5}
                             className="-mt-[1px]"
                             style={{ color: "#22c55e" }}
                           />
-                        ) : item.variant === "expense" && isPositiveChange ? (
+                        ) : type === "expense" && isPositiveChange ? (
                           <ArrowUp
                             size={16}
                             strokeWidth={2.5}
@@ -95,7 +104,7 @@ export default function SummaryCardsGrid({
                       </>
                     )}
                     <span style={{ color: item.color ?? "" }}>
-                      {item.percentage}%{" "}
+                      {Math.abs(item.percentage)}%{" "}
                     </span>
 
                     <span
@@ -106,7 +115,13 @@ export default function SummaryCardsGrid({
                     </span>
                   </div>
                 ) : (
-                  <div style={{ marginTop: "8px" }}>
+                  <div
+                    style={{
+                      marginTop: "8px",
+                      display: "flex",
+                      alignItems: "center",
+                    }}
+                  >
                     <span className="text-gray-500 font-medium">
                       {item.description}
                     </span>

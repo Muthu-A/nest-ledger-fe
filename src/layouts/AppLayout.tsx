@@ -1,5 +1,5 @@
 import { Outlet } from "react-router-dom";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import Header from "../components/common/Header";
 import Sidebar from "../components/common/Sidebar";
@@ -16,6 +16,7 @@ import ActivityToast from '../components/common/ActivityToast'
 
 export default function AppLayout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [isMobileView, setIsMobileView] = useState(false);
   // const [voiceOpen, setVoiceOpen] = useLocalState(false)
   const [soundEnabled, setSoundEnabled] = useState(() => {
     try {
@@ -27,6 +28,21 @@ export default function AppLayout() {
   const audioContextRef = useRef<any>(null)
   const auth = useAuth()
   // const realtime = useRealtime()
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(max-width: 980px)');
+    const updateView = () => setIsMobileView(mediaQuery.matches);
+
+    updateView();
+
+    if (typeof mediaQuery.addEventListener === 'function') {
+      mediaQuery.addEventListener('change', updateView);
+      return () => mediaQuery.removeEventListener('change', updateView);
+    }
+
+    mediaQuery.addListener(updateView);
+    return () => mediaQuery.removeListener(updateView);
+  }, []);
 
   const enableSound = async () => {
     try {
@@ -55,7 +71,7 @@ export default function AppLayout() {
 
   return (
     <div className="app-shell">
-      <Sidebar />
+      {!isMobileView && <Sidebar />}
 
       <div className="app-main">
         <ActivityToast soundEnabled={soundEnabled} />

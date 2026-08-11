@@ -7,7 +7,6 @@ import {
   Search,
   Mail,
   User,
-  Clock4,
   HeartHandshake,
   Crown,
   Eye,
@@ -20,6 +19,7 @@ import { formatDate } from "../../utils/helpers";
 import { useNavigate } from "react-router-dom";
 import DeleteConfirmModal from "../../components/common/DeleteConfirmModal";
 import Button from "../../components/common/Button";
+import DashboardSkeleton from "../Dashboard/DashboardSkeleton";
 
 type FamilyMember = Member & { status?: string; joined?: string };
 
@@ -75,10 +75,11 @@ export default function FamilyPage() {
   } | null>(null);
   const [isShowingInviteSuccess, setIsShowingInviteSuccess] = useState(false);
   const [recentActivity, setRecentActivity] = useState<string[]>([]);
-  const [activityFilter, setActivityFilter] = useState<"all" | "pending" | "joined" | "expired">("all");
+  const [activityFilter, setActivityFilter] = useState<
+    "all" | "pending" | "joined" | "expired"
+  >("all");
 
   const isOwner = auth.user?.id === auth.family?.ownerId;
-  console.log("isOwner", isOwner, loading);
 
   useEffect(() => {
     async function loadFamily() {
@@ -166,20 +167,15 @@ export default function FamilyPage() {
   const familyName = auth.family?.name || "Muthu Family";
   const totalMembers = members.length;
 
-  console.log("inviteResultinviteResult", inviteResult);
+  if (loading) {
+    return <DashboardSkeleton />;
+  }
 
   return (
     <section className="page family-page">
-      <div className="family-top" style={{ marginTop: "20px" }}>
+      <div className="family-top">
         <div className="family-hero">
-          <div
-            className="family-hero-left"
-            style={{
-              display: "flex",
-              flexDirection: "row",
-              marginTop: "-40px",
-            }}
-          >
+          <div className="family-hero-left">
             <div className="family-icon-wrapper">
               <img
                 src={FamilyIcon}
@@ -247,7 +243,7 @@ export default function FamilyPage() {
         </div> */}
       </div>
 
-      <div className="family-grid" style={{ marginTop: "-20px" }}>
+      <div className="family-grid">
         <div className="members-panel">
           <div className="members-header">
             <h3>Members ({totalMembers})</h3>
@@ -266,7 +262,7 @@ export default function FamilyPage() {
 
           <div className="members-table">
             <div className="table-scroll">
-              <table className="bills-table">
+              <table className="">
                 <thead>
                   <tr>
                     <th>Member</th>
@@ -313,7 +309,12 @@ export default function FamilyPage() {
                                   />
                                 ) : null}
                               </div>
-                              <div className="member-email">{displayEmail}</div>
+                              <div
+                                className="member-email"
+                                style={{ color: "var(--text)" }}
+                              >
+                                {displayEmail}
+                              </div>
                             </div>
                           </div>
                         </td>
@@ -324,13 +325,11 @@ export default function FamilyPage() {
                           </span>
                         </td>
                         <td>
-                          <div className={`status ${'online'}`}>
-                            {status}
-                          </div>
+                          <div className={`status ${"online"}`}>{status}</div>
                         </td>
                         <td>{joined}</td>
                         <td>
-                          {isOwner && auth?.user?.id !== member.id ? (
+                          {isOwner && auth?.user?.id !== member.userId._id ? (
                             <button
                               style={{
                                 background: "transparent",
@@ -338,7 +337,9 @@ export default function FamilyPage() {
                               }}
                               className="button small ghost"
                               onClick={() => {
-                                setDeleteId(member.id);
+                                console.log("------>",member);
+                                
+                                setDeleteId(member.userId._id);
                                 setShowDeleteModal(true);
                               }}
                             >
@@ -404,10 +405,16 @@ export default function FamilyPage() {
             {inviteMessage && <p className="invite-message">{inviteMessage}</p>}
             <div style={{ marginTop: "20px" }}>
               <Button
+                style={{
+                  cursor:
+                    !inviteEmail || !isOwner || loading
+                      ? "not-allowed"
+                      : "pointer",
+                }}
+                disabled={!inviteEmail || !isOwner || loading}
                 loading={loading}
                 text="Invite Member"
                 onClick={handleProceed}
-                disabled={!inviteEmail || !isOwner || loading}
               />
             </div>
           </div>
@@ -422,36 +429,34 @@ export default function FamilyPage() {
             </div> */}
             <div>
               <h4>Recent Activity</h4>
-              <div className="activity-filters" style={{marginTop:'-15px'}}>
-            <button
-              className={`filter-btn ${activityFilter === "all" ? "active" : ""}`}
-              onClick={() => setActivityFilter("all")}
-            >
-              All
-            </button>
-            <button
-              className={`filter-btn ${activityFilter === "pending" ? "active" : ""}`}
-              onClick={() => setActivityFilter("pending")}
-            >
-              Pending
-            </button>
-            <button
-              className={`filter-btn ${activityFilter === "joined" ? "active" : ""}`}
-              onClick={() => setActivityFilter("joined")}
-            >
-              Joined
-            </button>
-            <button
-              className={`filter-btn ${activityFilter === "expired" ? "active" : ""}`}
-              onClick={() => setActivityFilter("expired")}
-            >
-              Expired
-            </button>
-          </div>
+              <div className="activity-filters" style={{ marginTop: "10px" }}>
+                <button
+                  className={`filter-btn ${activityFilter === "all" ? "active" : ""}`}
+                  onClick={() => setActivityFilter("all")}
+                >
+                  All
+                </button>
+                <button
+                  className={`filter-btn ${activityFilter === "pending" ? "active" : ""}`}
+                  onClick={() => setActivityFilter("pending")}
+                >
+                  Pending
+                </button>
+                <button
+                  className={`filter-btn ${activityFilter === "joined" ? "active" : ""}`}
+                  onClick={() => setActivityFilter("joined")}
+                >
+                  Joined
+                </button>
+                <button
+                  className={`filter-btn ${activityFilter === "expired" ? "active" : ""}`}
+                  onClick={() => setActivityFilter("expired")}
+                >
+                  Expired
+                </button>
+              </div>
             </div>
           </div>
-
-          
 
           {filteredActivity.length > 0 ? (
             <ul className="activity-list">
@@ -482,6 +487,21 @@ export default function FamilyPage() {
                                 activity.expiredAt || activity.sendTime,
                               ).toLocaleDateString()}`}
                       </p>
+                      {activity.status === "pending" &&
+                        activity.invitationCode && (
+                          <p>
+                            Invitation Code:{" "}
+                            <span
+                              className="invitation-code"
+                              style={{
+                                color: "var(--ink)",
+                                fontWeight: "bold",
+                              }}
+                            >
+                              {activity.invitationCode}
+                            </span>
+                          </p>
+                        )}
                     </div>
                   </div>
 

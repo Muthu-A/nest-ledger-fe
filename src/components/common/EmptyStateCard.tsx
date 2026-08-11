@@ -5,7 +5,8 @@ export default function EmptyStateCard({
   onAction,
   showButton = true,
   title,
-  description
+  description,
+  desMarginTop,
 }: any) {
   const config = EMPTY_STATE[variant];
 
@@ -45,14 +46,14 @@ export default function EmptyStateCard({
 
       <p
         style={{
-          marginTop: -22,
+          marginTop: desMarginTop,
           maxWidth: 250,
           color: "#6b7280",
           lineHeight: 1.6,
           fontSize: 16,
         }}
       >
-        { description || config.description}
+        {description || config.description}
       </p>
 
       {showButton && (

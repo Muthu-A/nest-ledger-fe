@@ -1,9 +1,21 @@
 import { useState, type FormEvent, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import useAuth from "../../hooks/useAuth";
-import { Mail, Lock, Eye, EyeOff } from "lucide-react";
+import {
+  Mail,
+  Lock,
+  Eye,
+  EyeOff,
+  Sparkles,
+  PiggyBank,
+  Target,
+  Wallet,
+  BellRing,
+  Users,
+  TrendingUp,
+} from "lucide-react";
 import axios from "axios";
-import logo from "../../assets/nestledger_logo.svg";
+import logo from "../../assets/nestledger_logo.png";
 import "./login.css";
 import NotificationModal from "./NotificationModal";
 import { requestNotificationPermission } from "../../firebase/notificationService";
@@ -210,65 +222,176 @@ export default function LoginPage() {
         )}
         {/* Left Section - Branding */}
         <div className="login-left">
-          <div style={{ display: "flex", flexDirection: "column", gap: "1px" }}>
+          {/* Logo */}
+
+          {/* <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: "6px",
+            }}
+          >
             <span
               style={{
-                fontSize: "1.2rem",
+                fontSize: "2.1rem",
                 fontWeight: 800,
-                color: "#1c3829",
-                letterSpacing: "-0.5px",
-                lineHeight: 1.1,
+                color: "#173322",
+                letterSpacing: "-1px",
+                lineHeight: 1,
               }}
             >
-              Nest<span style={{ color: "#16a34a" }}>Ledger</span>
+              Nest<span style={{ color: "#16A34A" }}>Ledger</span>
             </span>
 
             <span
-              className="header-subtitle"
               style={{
-                fontSize: "0.62rem",
-                fontWeight: 600,
-                color: "#16a34a",
-                letterSpacing: "2.8px",
+                color: "#16A34A",
+                fontWeight: 700,
+                fontSize: ".72rem",
+                letterSpacing: "3px",
                 textTransform: "uppercase",
               }}
             >
-              Family Budget Tracker
+              AI Powered Family Finance
             </span>
+          </div> */}
+
+          {/* Heading */}
+
+          <div
+            style={{
+              marginTop: "34px",
+            }}
+          >
+            <h1
+              style={{
+                fontSize: "2.7rem",
+                lineHeight: 1.15,
+                marginBottom: "18px",
+                color: "#173322",
+                fontWeight: 800,
+              }}
+            >
+              Manage Your Family's
+              <br />
+              Wealth Smarter.
+            </h1>
+
+            <p
+              style={{
+                color: "#5E6E65",
+                fontSize: "1.05rem",
+                lineHeight: 1.8,
+                maxWidth: 520,
+              }}
+            >
+              Track income, expenses, investments, goals and receive AI-powered
+              financial recommendations — all in one place.
+            </p>
           </div>
+
+          {/* Features */}
 
           <div className="login-features">
             <div className="feature-item">
-              <div className="feature-icon">💰</div>
+              <div className="feature-icon">
+                <Users size={22} color="#16a34a" />
+              </div>
+
               <div>
-                <h3>Track Expenses</h3>
-                <p>Monitor every rupee you spend</p>
+                <h3>Family Finance</h3>
+                <p>Manage every family member's finances together.</p>
               </div>
             </div>
 
             <div className="feature-item">
-              <div className="feature-icon">🎯</div>
+              <div className="feature-icon">
+                <PiggyBank size={22} color="#16a34a" />
+              </div>
+
               <div>
-                <h3>Set Goals</h3>
-                <p>Plan for your family's future</p>
+                <h3>Investment Tracker</h3>
+                <p>SIP • Stocks • Gold • Mutual Funds • FD</p>
               </div>
             </div>
 
             <div className="feature-item">
-              <div className="feature-icon">📊</div>
+              <div className="feature-icon">
+                <Sparkles size={22} color="#16a34a" />
+              </div>
+
               <div>
-                <h3>Smart Insights</h3>
-                <p>Get financial recommendations</p>
+                <h3>AI Financial Advisor</h3>
+                <p>Personalised insights based on your finances.</p>
+              </div>
+            </div>
+
+            <div className="feature-item">
+              <div className="feature-icon">
+                <Target size={22} color="#16a34a" />
+              </div>
+
+              <div>
+                <h3>Smart Goals</h3>
+                <p>Home • Car • Vacation • Emergency Fund</p>
+              </div>
+            </div>
+
+            <div className="feature-item">
+              <div className="feature-icon">
+                <BellRing size={22} color="#16a34a" />
+              </div>
+
+              <div>
+                <h3>Bills & Reminders</h3>
+                <p>Never miss an important payment.</p>
+              </div>
+            </div>
+
+            <div className="feature-item">
+              <div className="feature-icon">
+                <TrendingUp size={22} color="#16a34a" />
+              </div>
+
+              <div>
+                <h3>Financial Health Score</h3>
+                <p>Know your family's financial wellness instantly.</p>
               </div>
             </div>
           </div>
-        </div>
 
+          {/* Bottom Premium Card */}
+
+          {/* <div className="login-ai-card">
+            <div className="login-ai-badge">✨ AI Insights</div>
+
+            <h3>Your Personal Financial Advisor</h3>
+
+            <p>
+              Get intelligent budgeting tips, investment suggestions, emergency
+              fund analysis and goal planning powered by AI.
+            </p>
+
+            <div className="login-ai-score">
+              <div>
+                <small>Health Score</small>
+
+                <strong>94 / 100</strong>
+              </div>
+
+              <div>
+                <small>Status</small>
+
+                <strong style={{ color: "#16A34A" }}>Excellent</strong>
+              </div>
+            </div>
+          </div> */}
+        </div>
         {/* Right Section - Login Form */}
         <div className="login-right">
           <div className="login-card">
             <div className="login-card-header">
-              <div className="login-branding">
+              <div className="login-branding" style={{ marginLeft: "-50px" }}>
                 <img src={logo} alt="NestLedger" className="login-logo" />
               </div>
               <h2>
@@ -280,7 +403,7 @@ export default function LoginPage() {
                     ? "Create account"
                     : "Welcome Back"}
               </h2>
-              <p className="login-description">
+              <p className="login-description" style={{ color: "var(--text)" }}>
                 {showJoinCode
                   ? invitationDetails
                     ? `Sign in or create account to join ${invitationDetails.familyName}`

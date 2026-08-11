@@ -9,7 +9,6 @@ function App() {
     <AuthProvider>
       <OfflinePage />
       <PWAInstallPrompt />
-
       <AppRoutes />
     </AuthProvider>
   )

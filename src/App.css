@@ -330,7 +330,6 @@ body {
   display: flex;
   flex-direction: column;
   gap: 24px;
-  background: var(--cream);
   min-height: 100%;
   padding: 20px 16px 100px;
 }
@@ -930,6 +929,17 @@ body {
   border-radius: 14px;
   padding: 13px 24px;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.button svg {
+  display: block;
+  flex-shrink: 0;
 }
 
 .button:hover {
@@ -1555,6 +1565,9 @@ body {
 .modern-card-balance::before {
   background: #3b82f6;
 }
+.modern-card-investment::before {
+  background: #3b82f6;
+}
 
 .modern-card-total-income::before {
   background: #22c55e;
@@ -1607,6 +1620,11 @@ body {
 }
 
 .modern-card-balance .modern-card-icon {
+  background: rgba(59, 130, 246, 0.12);
+  color: #3b82f6;
+}
+
+.modern-card-investment .modern-card-icon {
   background: rgba(59, 130, 246, 0.12);
   color: #3b82f6;
 }
@@ -1751,6 +1769,10 @@ body {
   .modern-card-badge {
     font-size: 10px;
     padding: 4px 8px;
+  }
+
+  .header-user-meta {
+    display: none !important;
   }
 }
 
@@ -2086,9 +2108,9 @@ body {
 .ledger-row:last-child {
   border-bottom: none;
 }
-.ledger-row:hover {
+/* .ledger-row:hover {
   background: var(--cream);
-}
+} */
 
 .row-icon {
   width: 44px;
@@ -2575,4 +2597,148 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 
 .logout-btn:hover{
     background:#FEF2F2;
+}
+
+.ai-sidebar-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+
+  margin: 14px 10px;
+  padding: 14px;
+
+  border-radius: 18px;
+
+  background: linear-gradient(
+    135deg,
+    #16a34a,
+    #3df17f  50%,
+    #70eb9d  20%
+  );
+
+  color: white;
+
+  text-decoration: none;
+
+  position: relative;
+
+  overflow: hidden;
+
+  transition: .35s;
+}
+
+.ai-sidebar-card::before{
+  content:"";
+  position:absolute;
+  inset:-40%;
+
+  background:linear-gradient(
+      120deg,
+      transparent,
+      rgba(255,255,255,.25),
+      transparent
+  );
+
+  transform:translateX(-100%) rotate(15deg);
+
+  animation:shine 3.5s infinite;
+}
+
+@keyframes shine{
+
+0%{
+transform:translateX(-120%) rotate(15deg);
+}
+
+100%{
+transform:translateX(180%) rotate(15deg);
+}
+
+}
+
+.ai-sidebar-card:hover{
+
+transform:translateY(-2px) scale(1.02);
+
+box-shadow:
+0 18px 35px rgba(99,102,241,.35);
+
+}
+
+.ai-icon-wrapper{
+
+width:42px;
+height:42px;
+
+border-radius:12px;
+
+display:flex;
+align-items:center;
+justify-content:center;
+
+background:rgba(255,255,255,.18);
+
+backdrop-filter:blur(10px);
+
+animation:pulseAI 2s infinite;
+
+}
+
+@keyframes pulseAI{
+
+0%,100%{
+transform:scale(1);
+}
+
+50%{
+transform:scale(1.12);
+}
+
+}
+
+.ai-text{
+
+display:flex;
+flex-direction:column;
+
+}
+
+.ai-text strong{
+
+font-size:14px;
+
+}
+
+.ai-text small{
+
+opacity:.85;
+
+font-size:11px;
+
+}
+
+.ai-badge{
+
+margin-left:auto;
+
+padding:4px 8px;
+
+font-size:10px;
+
+font-weight:700;
+
+border-radius:999px;
+
+background:#fff;
+
+color:#46e57e;
+
+}
+
+.ai-sidebar-card.active{
+
+box-shadow:
+0 0 0 2px rgba(255,255,255,.35),
+0 18px 40px rgba(99, 241, 142, 0.45);
+
 }

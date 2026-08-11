@@ -55,6 +55,7 @@ export interface InvestmentDashboardSummary {
   totalGain: number;
   gainPercentage: number;
   thisMonthInvestment: number;
+  monthlyComparisonPercentage: number;
 }
 
 export interface InvestmentAllocationPoint {

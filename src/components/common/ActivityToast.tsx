@@ -71,8 +71,9 @@ const activityStyles = {
 };
 
 export default function ActivityToast({ soundEnabled }: { soundEnabled: boolean }) {
+  const auth = useAuth();
   const { activities } = useRealtime();
-  const { user } = useAuth();
+  const { user } = auth;
 
   const seenRef = useRef(new Set<string>());
   const queueRef = useRef<any[]>([]);
@@ -97,14 +98,41 @@ export default function ActivityToast({ soundEnabled }: { soundEnabled: boolean 
     }
   }, [soundEnabled]);
 
+  function isPersistentActivity(activity: any) {
+    const type =
+      activity?.meta?.type?.toLowerCase() ||
+      activity?.type?.toLowerCase() ||
+      "";
+    return (
+      type === "member-removed" ||
+      String(activity?.message ?? "").toLowerCase().includes("removed")
+    );
+  }
+
+  function handlePersistentActivity(activity: any) {
+    // Keep the notification visible until the user closes it.
+    // Do not redirect to login or log the user out here.
+    console.log('[ActivityToast] persistent activity shown', activity);
+  }
+
   useEffect(() => {
     if (!activities || activities.length === 0) return;
     const currentUserId = user?.id;
     // enqueue new activities in order; handle items without `id` by using a fingerprint
     for (const a of activities) {
-      // skip activities created by current user (if event includes actor/user info)
-      const actorId = a?.actor?.id ?? a?.actorId ?? a?.userId ?? null
-      if (actorId && currentUserId && String(actorId) === String(currentUserId)) continue
+      const type =
+        a?.meta?.type?.toLowerCase() ||
+        a?.type?.toLowerCase() ||
+        "";
+      // skip activities created by the current user, except join-family events
+      const actorId = a?.actor?.id ?? a?.actorId ?? a?.userId ?? null;
+      if (
+        actorId &&
+        currentUserId &&
+        String(actorId) === String(currentUserId) &&
+        type !== "user-joined-family"
+      )
+        continue;
       try {
         const fingerprint = JSON.stringify(a);
         if (!seenRef.current.has(fingerprint)) {
@@ -140,9 +168,18 @@ export default function ActivityToast({ soundEnabled }: { soundEnabled: boolean 
       return;
     }
     setCurrent(next);
+    const persistent = isPersistentActivity(next);
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
     // play notification sound
     playBeep(audioRef.current);
-    // auto-hide after 5500ms
+    if (persistent) {
+      handlePersistentActivity(next);
+      return;
+    }
+    // auto-hide after 8500ms (3 seconds longer than before)
     timerRef.current = window.setTimeout(() => {
       setCurrent(null);
       timerRef.current = null;
@@ -150,7 +187,7 @@ export default function ActivityToast({ soundEnabled }: { soundEnabled: boolean 
       setTimeout(() => {
         if (queueRef.current.length > 0) showNext();
       }, 150);
-    }, 5500);
+    }, 8500);
   }
 
   useEffect(() => {

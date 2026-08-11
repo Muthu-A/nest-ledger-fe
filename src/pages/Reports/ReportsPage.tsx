@@ -102,7 +102,8 @@ export default function ReportsPage() {
       label: "Total Expense",
       value: formatCurrency(dashboardSummary?.monthlySummary?.[0]?.expense),
       badge: "Monthly",
-      variant: "income",
+      variant: "expense",
+      type: "expense",
       percentage:
         dashboardSummary?.monthlySummary?.[0].changes?.["expense"] || 0,
       compareText: "Vs Last Month",
@@ -113,7 +114,8 @@ export default function ReportsPage() {
       value: formatCurrency(dashboardSummary?.monthlySummary?.[0]?.savings),
       badge: "Monthly",
       comparison: "Vs Last Month",
-      variant: "expense",
+      variant: "income",
+      type: "savings",
       percentage:
         dashboardSummary?.monthlySummary?.[0].changes?.["savings"] || 0,
       compareText: "Vs Last Month",
@@ -224,7 +226,7 @@ export default function ReportsPage() {
         />
 
         <RecentTransactionsComponent
-          height="410px"
+          height="480px"
           transactions={recentTransactions.map((t: any) => ({
             id: t.id,
             description: t.description,

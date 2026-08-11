@@ -4,6 +4,7 @@ import { createSocket, disconnectSocket, on, off, joinFamilyRoom } from '../sock
 import { executeRefetchActions } from '../utils/socketRefetchConfig'
 import { EVENTS } from '../socket/socketEvents'
 import { getCurrentRoute } from '../utils/routeTracker'
+import { useAuth } from '../hooks/useAuth'
 
 type AnyObj = Record<string, any>
 
@@ -50,36 +51,49 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
   const [budgets, setBudgets] = useState<AnyObj[]>([])
   const [goals, setGoals] = useState<AnyObj[]>([])
   const [goalContributions, setGoalContributions] = useState<AnyObj[]>([])
-  
+
   const queryClient = useQueryClient()
+  const { isAuthenticated, familyId, refreshFamily } = useAuth()
+  const storedFamilyId = useMemo(() => {
+    try {
+      const raw = localStorage.getItem('nl_family')
+      if (!raw) return null
+      return JSON.parse(raw)?.id ?? raw
+    } catch (e) {
+      return null
+    }
+  }, [])
+  const effectiveFamilyId = familyId || storedFamilyId
 
   useEffect(() => {
     const token = localStorage.getItem('nl_token')
-    const familyId = (() => {
-      try {
-        const raw = localStorage.getItem('nl_family')
-        if (!raw) return null
-        return JSON.parse(raw)?.id ?? raw
-      } catch (e) {
-        return null
-      }
-    })()
-
-    if (!token) return undefined
+    console.log('[Realtime] effect', { isAuthenticated, familyId, hasToken: !!token })
+    if (!token) {
+      console.log('[Realtime] skipping socket creation because nl_token is missing')
+      return undefined
+    }
 
     const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001'
-    const socket = createSocket(API_URL, token)
+    console.log('[Realtime] creating socket', { API_URL, familyId, isAuthenticated })
+    createSocket(API_URL, token)
 
     // join family room if available
-    if (familyId) joinFamilyRoom(familyId)
+    if (effectiveFamilyId) joinFamilyRoom(effectiveFamilyId)
 
     const normalize = (payload: any) => {
       if (!payload) return payload
       if (typeof payload !== 'object') return payload
+
+      console.log("payloadpayload",payload);
+      
+
+      const inner = payload.data && typeof payload.data === 'object' ? payload.data : payload
+      if (inner !== payload) return normalize(inner)
+
       // prefer `id`, fallback to Mongo `_id`
-      const id = payload.id ?? payload._id ?? payload._id?.toString()
-      if (id && payload.id !== id) return { ...payload, id }
-      return payload
+      const id = inner.id ?? inner._id ?? inner._id?.toString()
+      if (id && inner.id !== id) return { ...inner, id }
+      return inner
     }
 
     // Helper function to invalidate React Query caches based on event
@@ -228,6 +242,26 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
         const item = normalize(payload)
         setActivities((s) => [item, ...s])
       }],
+      [EVENTS.USER_JOINED_FAMILY, async (payload: any) => {
+        const item = normalize(payload)
+        setActivities((s) => [item, ...s])
+console.log('payload====',payload);
+
+        const familyIdFromEvent = payload?.familyId || effectiveFamilyId
+        console.log("familyIdFromEvent",familyIdFromEvent);
+        const token = localStorage.getItem('nl_token')
+        if (payload?.familyId) {
+          try {
+            await refreshFamily(token, familyIdFromEvent)
+          } catch (err) {
+            console.error('[Realtime] refreshFamily failed on user-joined-family', err)
+          }
+        }
+      }],
+      [EVENTS.MEMBER_REMOVED, (payload: any) => {
+        const item = normalize(payload)
+        setActivities((s) => [item, ...s])
+      }],
 
       // Online users
       [EVENTS.USER_ONLINE, (payload: any) => {
@@ -253,7 +287,7 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
         disconnectSocket()
       } catch (e) {}
     }
-  }, [])
+  }, [isAuthenticated, familyId])
 
   const value = useMemo(() => ({
     incomes,

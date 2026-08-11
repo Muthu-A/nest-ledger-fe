@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import Modal from "../../components/common/Modal";
 import type {
@@ -18,6 +18,7 @@ interface InvestmentFormValues {
   reminderEnabled: boolean;
   reminderDate?: string;
   notes?: string;
+  actionMode?: "existing" | "new";
 }
 
 interface InvestmentFormProps {
@@ -25,6 +26,7 @@ interface InvestmentFormProps {
   onClose: () => void;
   onSubmit: (data: InvestmentFormValues) => Promise<unknown> | void;
   initialValues?: Partial<Investment>;
+  existingInvestments?: Investment[];
 }
 
 const categories: InvestmentCategory[] = [
@@ -49,11 +51,67 @@ const frequencies: InvestmentFrequency[] = [
   "Yearly",
 ];
 
+export const normalizeInvestmentCategory = (category?: string) => {
+  if (!category) return "";
+
+  const normalized = category.toLowerCase().trim();
+
+  if (normalized.includes("mutual")) return "mutual fund";
+  if (normalized.includes("gold")) return "gold";
+  if (normalized.includes("stock")) return "stocks";
+  if (normalized === "fd" || normalized.includes("fixed")) return "fd";
+  if (normalized === "ppf") return "ppf";
+  if (normalized === "rd") return "rd";
+  if (normalized === "epf") return "epf";
+  if (normalized.includes("crypto")) return "crypto";
+  if (normalized.includes("real estate")) return "real estate";
+  if (normalized.includes("emergency")) return "emergency fund";
+  if (normalized.includes("other")) return "others";
+
+  return normalized;
+};
+
+const getDefaultFormValues = (category: InvestmentCategory = "Gold"): InvestmentFormValues => ({
+  investmentName: "",
+  category,
+  amountInvested: "",
+  currentValue: "",
+  platform: "",
+  purchaseDate: new Date().toISOString().slice(0, 10),
+  frequency: "One Time",
+  reminderEnabled: true,
+  reminderDate: "",
+  notes: "",
+  actionMode: "new",
+});
+
+const buildFormValuesFromInvestment = (
+  investment: Partial<Investment>,
+  category: InvestmentCategory,
+): InvestmentFormValues => ({
+  investmentName: investment.investmentName || "",
+  category: (investment.category as InvestmentCategory) || category,
+  amountInvested: investment.amountInvested ? String(investment.amountInvested) : "",
+  currentValue: investment.currentValue ? String(investment.currentValue) : "",
+  platform: investment.platform || "",
+  purchaseDate: investment.purchaseDate
+    ? investment.purchaseDate.slice(0, 10)
+    : new Date().toISOString().slice(0, 10),
+  frequency: investment.frequency || "One Time",
+  reminderEnabled: investment.reminderEnabled ?? true,
+  reminderDate: investment.reminderDate
+    ? new Date(investment.reminderDate).toISOString().split("T")[0]
+    : "",
+  notes: investment.notes || "",
+  actionMode: "existing",
+});
+
 export default function InvestmentForm({
   open,
   onClose,
   onSubmit,
   initialValues,
+  existingInvestments,
 }: InvestmentFormProps) {
   const {
     register,
@@ -62,64 +120,78 @@ export default function InvestmentForm({
     watch,
     formState: { errors },
   } = useForm<InvestmentFormValues>({
-    defaultValues: {
-      investmentName: "",
-      category: "Gold",
-      amountInvested: "",
-      currentValue: "",
-      platform: "",
-      purchaseDate: new Date().toISOString().slice(0, 10),
-      frequency: "One Time",
-      reminderEnabled: true,
-      reminderDate: "",
-      notes: "",
-    },
+    defaultValues: getDefaultFormValues(),
   });
 
+  const [actionMode, setActionMode] = useState<"existing" | "new">("existing");
   const reminderEnabled = watch("reminderEnabled");
+  const selectedCategory = watch("category");
 
   const resetForm = () => {
-    reset({
-      investmentName: "",
-      category: "Gold",
-      amountInvested: "",
-      currentValue: "",
-      platform: "",
-      purchaseDate: new Date().toISOString().slice(0, 10),
-      frequency: "One Time",
-      reminderEnabled: true,
-      reminderDate: "",
-      notes: "",
-    });
+    setActionMode("new");
+    reset(getDefaultFormValues());
+  };
+
+  const getMatchingInvestment = (categoryValue?: string) => {
+    if (!categoryValue || !existingInvestments?.length) {
+      return null;
+    }
+
+    return existingInvestments.find(
+      (investment) =>
+        normalizeInvestmentCategory(investment.category) ===
+        normalizeInvestmentCategory(categoryValue),
+    );
+  };
+
+  const applyExistingInvestment = (categoryValue?: string) => {
+    const matchingInvestment = getMatchingInvestment(categoryValue);
+
+    if (!matchingInvestment) {
+      reset(getDefaultFormValues((categoryValue as InvestmentCategory) || "Gold"));
+      setActionMode("new");
+      return;
+    }
+
+    reset(buildFormValuesFromInvestment(matchingInvestment, (categoryValue as InvestmentCategory) || "Gold"));
+    setActionMode("existing");
   };
 
   useEffect(() => {
     if (initialValues) {
-      reset({
-        investmentName: initialValues.investmentName || "",
-        category: initialValues.category || "Gold",
-        amountInvested: initialValues.amountInvested ? String(initialValues.amountInvested) : "",
-        currentValue: initialValues.currentValue ? String(initialValues.currentValue) : "",
-        platform: initialValues.platform || "",
-        purchaseDate: initialValues.purchaseDate
-          ? initialValues.purchaseDate.slice(0, 10)
-          : new Date().toISOString().slice(0, 10),
-        frequency: initialValues.frequency || "One Time",
-        reminderEnabled: initialValues.reminderEnabled ?? true,
-        reminderDate: initialValues.reminderDate ? new Date(initialValues.reminderDate).toISOString().split("T")[0] : "",
-        notes: initialValues.notes || "",
-      });
-    } else {
-      resetForm();
+      reset(buildFormValuesFromInvestment(initialValues, initialValues.category as InvestmentCategory || "Gold"));
+      setActionMode("existing");
+      return;
     }
-  }, [initialValues, reset]);
+
+    if (!selectedCategory) {
+      reset(getDefaultFormValues("Gold"));
+      setActionMode("new");
+      return;
+    }
+
+    const matchingInvestment = getMatchingInvestment(String(selectedCategory));
+
+    if (matchingInvestment) {
+      reset(buildFormValuesFromInvestment(matchingInvestment, selectedCategory as InvestmentCategory));
+      setActionMode("existing");
+      return;
+    }
+
+    reset(getDefaultFormValues(selectedCategory as InvestmentCategory));
+    setActionMode("new");
+  }, [initialValues, selectedCategory, existingInvestments, reset]);
 
   const handleFormSubmit = async (data: InvestmentFormValues) => {
-    await onSubmit(data);
+    await onSubmit({ ...data, actionMode });
     resetForm();
   };
 
   if (!open) return null;
+
+  const hasExistingCategoryMatch = Boolean(
+    !initialValues && selectedCategory && getMatchingInvestment(String(selectedCategory)),
+  );
 
   return (
     <Modal
@@ -129,6 +201,33 @@ export default function InvestmentForm({
       contentStyle={{ maxHeight: "calc(85vh - 110px)", overflowY: "auto" }}
     >
       <form className="form-grid" onSubmit={handleSubmit(handleFormSubmit)}>
+        {hasExistingCategoryMatch && (
+          <div className="form-group form-group-full" style={{marginTop:'-30px'}}>
+            <label style={{ color: "var(--ink)" }}>Investment option</label>
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 8 }}>
+              <label style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--ink)" }}>
+                <input
+                  type="radio"
+                  checked={actionMode === "existing"}
+                  onChange={() => applyExistingInvestment(String(selectedCategory))}
+                />
+                <span>Add with existing</span>
+              </label>
+              <label style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--ink)" }}>
+                <input
+                  type="radio"
+                  checked={actionMode === "new"}
+                  onChange={() => {
+                    reset(getDefaultFormValues(selectedCategory as InvestmentCategory));
+                    setActionMode("new");
+                  }}
+                />
+                <span>Make it as new investment</span>
+              </label>
+            </div>
+          </div>
+        )}
+
         <div className="form-group">
           <label style={{ color: "var(--ink)" }}>Investment Name *</label>
           <input

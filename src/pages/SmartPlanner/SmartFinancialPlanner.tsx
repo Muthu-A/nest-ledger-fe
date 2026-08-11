@@ -75,13 +75,11 @@ export default function SmartFinancialPlanner() {
 
   const loadPlannerData = async () => {
     try {
-      const response:any = await financialPlannerService.getPlannerData(month);
-      console.log("responseresponseresponse",response);
-      
-      if (response) {
-        setHealthScore(response.healthScore);
-        setAllocations(response.salaryAllocation);
-        setRecommendations(response.recommendations);
+      const response = await financialPlannerService.getPlannerData(month);
+      if (response.success) {
+        setHealthScore(response.data.healthScore);
+        setAllocations(response.data.salaryAllocation);
+        setRecommendations(response.data.recommendations);
       }
     } catch (error) {
       console.error('Failed to load planner data:', error);

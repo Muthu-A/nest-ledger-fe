@@ -38,7 +38,7 @@ export default function ExpenseForm({ onCreate, onClose ,loading}: ExpenseFormPr
   }
 
   return (
-    <form className="page-form" onSubmit={handleSubmit}>
+    <form className="page-form" onSubmit={handleSubmit} style={{marginTop:'-50px'}}>
       <div className="form-grid">
         {/* <label style={{ color: "var(--ink)" }}>
           Subcategory

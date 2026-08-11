@@ -6,18 +6,23 @@ import {
   GoalIcon,
   X,
   FileText,
+  Sparkles,
+  PiggyBank,
 } from "lucide-react";
 import { NavLink } from "react-router-dom";
-import logo from "../../assets/nestledger_logo.svg";
+import logo from "../../assets/nestledger_logo.png";
 
 const navItems = [
-   { label: 'Dashboard', to: '/dashboard', icon: LayoutDashboard },
+  { label: 'Dashboard', to: '/dashboard', icon: LayoutDashboard },
   { label: 'Income', to: '/income', icon: HandCoins },
+  { label: 'Investments', to: '/investments', icon: PiggyBank },
   { label: 'Expenses', to: '/expenses', icon: Receipt },
   { label: 'Goals', to: '/goals', icon: GoalIcon },
   { label: 'Bills & Reminders', to: '/bills', icon: FileText },
-  { label: 'Budget & Insights', to: '/budget', icon: PieChart },
+  { label: 'Budget', to: '/budget', icon: PieChart },
+  { label: 'AI Insights', to: '/ai-insights', icon: Sparkles },
   { label: 'Reports', to: '/reports', icon: PieChart },
+  { label: 'Family', to: '/family', icon: Receipt },
 ];
 
 export default function MobileSidebar({ open, onClose }: any) {

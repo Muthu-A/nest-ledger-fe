@@ -3,7 +3,7 @@ import { useState } from 'react'
 import CreateFamilyModal from '../../components/family/CreateFamilyModal'
 import JoinFamilyModal from '../../components/family/JoinFamilyModal'
 import FamilyManagementModal from '../../components/family/FamilyManagementModal'
-import logo from "../../assets/nestledger_logo.svg";
+import logo from "../../assets/nestledger_logo.png";
 
 export default function FamilySetupPage() {
   const [openCreate, setOpenCreate] = useState(false)
@@ -38,7 +38,7 @@ export default function FamilySetupPage() {
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    margin: "0 auto 24px",
+    margin: "0 auto",
   };
 
   const titleStyle: React.CSSProperties = {
@@ -162,7 +162,7 @@ export default function FamilySetupPage() {
             <img
               src={logo}
               alt="NestLedger Logo"
-              width="772px"
+              width="272px"
               height="72"
               className="brand-logo"
             />

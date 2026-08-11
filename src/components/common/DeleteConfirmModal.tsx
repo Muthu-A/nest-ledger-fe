@@ -12,7 +12,7 @@ const DeleteConfirmModal = ({
   handleSubmit: () => void;
 }) => {
   return (
-    <Modal title={title} onClose={onClose}>
+    <Modal title={title} onClose={onClose} modalStyle={{ width: "550px" }}>
       <div style={{ color: "var(--ink)", marginBottom: "20px" }}>
         <p>{`Are you sure you want to delete this ${description}?`}</p>
         <p

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import ExpenseForm from "./ExpenseForm";
 import Modal from "../../components/common/Modal";
 import { useExpenses } from "../../hooks/useExpenses";
+import { useIncome } from "../../hooks/useIncome";
 import { formatCurrency } from "../../utils/currency";
 import { categories } from "../../constants/categories";
 import { Mic, Plus, CalendarDays } from "lucide-react";
@@ -69,13 +70,21 @@ function dayLabel(d: string | Date) {
 export default function ExpensePage() {
   const { backendExpenses, expenseDashboardData, reloadExpenses, loading } =
     useExpenses();
+  const { backendIncome, loading: incomeLoading }: any = useIncome();
   const { month, setMonth } = useMonth();
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
     setExpenses(backendExpenses);
   }, [backendExpenses]);
+
+  useEffect(() => {
+    if (backendIncome?.incomes?.length > 0) {
+      setActionError(null);
+    }
+  }, [backendIncome?.incomes?.length]);
 
   const totalExpenses = useMemo(
     () => expenses.reduce((sum, item) => sum + item.amount, 0),
@@ -111,6 +120,34 @@ export default function ExpensePage() {
   const shouldContinueListeningRef = useRef(false);
   const recognitionRef = useRef<any>(null);
   const [isSubmitLoading, setIsSubmitLoading] = useState(false);
+
+  function handleOpenExpenseModal() {
+    if (incomeLoading) return;
+
+    if (backendIncome?.incomes?.length === 0) {
+      setActionError(
+        "Please add income for this month before adding expenses.",
+      );
+      return;
+    }
+
+    setActionError(null);
+    setIsModalOpen(true);
+  }
+
+  function handleStartVoiceExpense() {
+    if (incomeLoading) return;
+
+    if (backendIncome?.incomes?.length === 0) {
+      setActionError(
+        "Please add income for this month before using voice expense entry.",
+      );
+      return;
+    }
+
+    setActionError(null);
+    handleVoiceStart();
+  }
 
   async function handleCreate(expense: ExpenseCreatePayload) {
     setIsSubmitLoading(true);
@@ -290,6 +327,7 @@ export default function ExpensePage() {
       badge: "Monthly",
       description: "This Month",
       variant: "income",
+      type: "expense",
       percentage: expenseDashboardData?.summary?.expenseChangePercentage,
       compareText: "vs last month",
     },
@@ -358,7 +396,7 @@ export default function ExpensePage() {
   }
 
   return (
-    <section className="page expense-page" style={{marginTop:'10px'}}>
+    <section className="page expense-page" style={{ marginTop: "10px" }}>
       <div className="page-header">
         <div>
           <h1 style={{ color: "var(--ink)" }}>Expenses</h1>
@@ -388,14 +426,14 @@ export default function ExpensePage() {
             <button
               type="button"
               className="button primary"
-              onClick={() => setIsModalOpen(true)}
+              onClick={handleOpenExpenseModal}
             >
               <Plus size={16} /> Add
             </button>
             <button
               type="button"
               className="button primary"
-              onClick={handleVoiceStart}
+              onClick={handleStartVoiceExpense}
             >
               <Mic size={16} /> Voice
             </button>
@@ -403,12 +441,26 @@ export default function ExpensePage() {
         </div>
       </div>
 
+      {actionError && (
+        <div
+          style={{
+            margin: "18px 0",
+            padding: "12px 16px",
+            borderRadius: 12,
+            background: "#fef2f2",
+            color: "#b91c1c",
+          }}
+        >
+          {actionError}
+        </div>
+      )}
+
       {/* Summary Cards */}
       <div className="summary-grid">
         <SummaryCardsGrid summaryData={summaryDataList} />
       </div>
 
-      <div className="dashboard-panels" style={{marginTop:'-40px'}}>
+      <div className="dashboard-panels" style={{ marginTop: "-40px" }}>
         <IncomeVsExpensesChart
           title="Expenses Overview"
           variant="expense"
@@ -425,7 +477,9 @@ export default function ExpensePage() {
 
       {/* ---------- Date-grouped ledger ---------- */}
       <div className="ledger">
-        <h3 style={{ color: "var(--ink)" ,marginTop:'-20px'}}>Expense Entries</h3>
+        <h3 style={{ color: "var(--ink)", marginTop: "-20px" }}>
+          Expense Entries
+        </h3>
 
         {grouped.length === 0 && (
           <div className="ledger-empty">
@@ -476,7 +530,12 @@ export default function ExpensePage() {
       </div>
 
       {isModalOpen && (
-        <Modal title="Add expense" onClose={() => setIsModalOpen(false)}>
+        <Modal
+          title="Add expense"
+          onClose={() => setIsModalOpen(false)}
+          modalStyle={{ width: "500px", maxHeight: "85vh" }}
+          contentStyle={{ maxHeight: "calc(85vh - 110px)", overflowY: "auto" }}
+        >
           <ExpenseForm
             onCreate={(e) => {
               handleCreate(e);

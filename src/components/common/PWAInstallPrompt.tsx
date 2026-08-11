@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Download, RefreshCcw, Smartphone, X } from "lucide-react";
-import { updateSW } from "../../main";
+import { updateSW } from "../../lib/pwa";
 
 interface BeforeInstallPromptEvent extends Event {
   readonly platforms: string[];

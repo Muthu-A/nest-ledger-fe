@@ -26,6 +26,8 @@ export const EVENTS = {
   USER_ONLINE: 'user-online',
   USER_OFFLINE: 'user-offline',
   FAMILY_ONLINE_MEMBERS: 'family-online-members',
+  MEMBER_REMOVED: 'member-removed',
+  USER_JOINED_FAMILY: 'user-joined-family',
 
   JOIN_FAMILY: 'join-family',
 } as const

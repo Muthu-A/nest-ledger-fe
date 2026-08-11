@@ -25,6 +25,15 @@ export function useInvestmentById(id?: string) {
   })
 }
 
+export function useInvestmentHistory(id?: string) {
+  return useQuery<Investment>({
+    enabled: Boolean(id),
+    queryKey: ['investment-history', id],
+    queryFn: () => investmentService.getInvestmentHistory(id ?? ''),
+    staleTime: 1000 * 60 * 2,
+  })
+}
+
 export function useInvestmentDashboard() {
   return useQuery<InvestmentDashboardSummary>({
     queryKey: ['investments-dashboard'],

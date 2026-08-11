@@ -293,11 +293,11 @@ export default function DashboardPage() {
       </div>
 
       {/* Insights & Actions Section */}
-      <div className="dashboard-panels">
-        <SpendingInsightsComponent
+      <div>
+        {/* <SpendingInsightsComponent
           isLoading={isLoading}
           selectedMonth={selectedMonth}
-        />
+        /> */}
 
         <RecentTransactionsComponent
           transactions={recentTransactions.map((t: any) => ({

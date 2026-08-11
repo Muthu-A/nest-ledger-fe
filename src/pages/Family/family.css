@@ -1,26 +1,48 @@
+.family-page {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  overflow-x: hidden;
+}
+
 .family-top {
   gap: 18px;
-  margin-bottom: 20px;
+  margin-bottom: 0;
 }
 
 .family-hero {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  /* background-image:url('../../assets/family-header.svg');
-  background-repeat: no-repeat;
-  background-size: 100%; */
   background-color: #fff;
   color: #fff;
-  padding: 24px 24px 20px;
-  min-height: 220px;
-  border-radius: 12px;
+  padding: clamp(18px, 3vw, 28px);
+  min-height: auto;
+  border-radius: 16px;
   width: 100%;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.04);
 }
+
 .family-hero-left {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  flex-wrap: wrap;
+}
+
+.family-icon-wrapper {
+  flex-shrink: 0;
+}
+
+.family-icon-wrapper img {
+  width: min(100px, 24vw);
+  height: min(100px, 24vw);
+  max-width: 100px;
+  max-height: 100px;
+  border-radius: 50%;
+  object-fit: cover;
 }
 
 .family-hero-actions {
@@ -112,42 +134,59 @@
 
 .family-badge {
   font-weight: 700;
-  font-size: 20px;
+  font-size: clamp(1.05rem, 2.2vw, 1.35rem);
+  line-height: 1.3;
 }
+
 .family-tagline {
   margin: 6px 0 0;
   opacity: 0.95;
+  font-size: clamp(0.9rem, 1.8vw, 1rem);
 }
+
 .family-meta {
   margin-top: 8px;
   color: rgba(255, 255, 255, 0.9);
-  font-size: 13px;
+  font-size: clamp(0.8rem, 1.7vw, 0.95rem);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
 }
+
 .family-grid {
   display: grid;
-  grid-template-columns: 1fr 320px;
+  grid-template-columns: minmax(0, 1.5fr) minmax(280px, 0.7fr);
   gap: 18px;
+  width: 100%;
 }
+
 .members-panel {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 16px;
   padding: 16px;
-  height: 410px;
-  min-height: 410px;
-  max-height: 410px;
+  min-height: auto;
+  height: auto;
+  overflow: hidden;
 }
+
 .members-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 12px;
+  gap: 12px;
+  flex-wrap: wrap;
 }
+
 .table-controls {
   display: flex;
   align-items: center;
   gap: 12px;
+  flex-wrap: wrap;
 }
+
 .search-box {
   display: flex;
   align-items: center;
@@ -157,26 +196,42 @@
   padding: 10px 12px;
   background: #f8fafc;
 }
+
 .search-box input {
   border: none;
   outline: none;
   background: transparent;
-  width: 190px;
+  width: min(190px, 100%);
 }
+
 .members-actions {
   display: flex;
   gap: 8px;
   align-items: center;
 }
+
 .member-search {
   padding: 8px 10px;
   border-radius: 8px;
   border: 1px solid #e5e7eb;
 }
+
 .members-table {
   border-top: 1px solid #eef2f6;
   margin-top: 8px;
 }
+
+.members-table .table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.members-table table {
+  width: 100%;
+  min-width: 620px;
+  border-collapse: collapse;
+}
+
 .members-row {
   display: grid;
   grid-template-columns: 1fr 120px 120px 120px 80px;
@@ -185,16 +240,20 @@
   align-items: center;
   border-bottom: 1px solid #f3f4f6;
 }
+
 .members-row-head {
   font-weight: 600;
   color: var(--muted);
   background: transparent;
 }
+
 .member-cell {
   display: flex;
   gap: 12px;
   align-items: center;
+  min-width: 0;
 }
+
 .avatar {
   width: 42px;
   height: 42px;
@@ -205,26 +264,36 @@
   align-items: center;
   justify-content: center;
   font-weight: 700;
+  flex-shrink: 0;
 }
+
 .member-info {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
+
 .member-name-row {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
 }
+
 .member-role-icon {
   color: #f59e0b;
 }
+
 .member-name {
   font-weight: 600;
 }
+
 .member-email {
   font-size: 13px;
   color: var(--muted);
+  word-break: break-word;
 }
+
 .role-badge {
   display: inline-flex;
   align-items: center;
@@ -233,58 +302,69 @@
   border-radius: 999px;
   font-size: 0.95rem;
   font-weight: 600;
+  white-space: nowrap;
 }
+
 .role-badge.owner {
   background: rgba(250, 204, 21, 0.18);
   color: #b45309;
 }
+
 .role-badge.editor {
   background: rgba(16, 185, 129, 0.12);
   color: #166534;
 }
+
 .role-badge.viewer {
   background: rgba(59, 130, 246, 0.12);
   color: #1d4ed8;
 }
+
 .role-badge-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
+
 .status.online {
   color: #16a34a;
 }
+
 .status.offline {
   color: #6b7280;
 }
+
 .status.pending {
   color: #f59e0b;
 }
+
 .action-btn {
   background: transparent;
   border: none;
   cursor: pointer;
 }
+
 .invite-panel {
   position: relative;
 }
+
 .invite-card {
   background: #fff;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 16px;
   padding: 16px;
-  height: 100%;
-  position: absolute;
-  top: 0;
-  right: 0;
   width: 100%;
-  max-width: 320px;
-  z-index: 10;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  min-height: 510px;
+  position: static;
+  max-width: none;
+  z-index: 1;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.04);
 }
+
 .invite-card h4 {
   margin-top: 0;
 }
+
 .invite-card input,
 .invite-card select {
   width: 100%;
@@ -293,10 +373,12 @@
   border-radius: 8px;
   border: 1px solid #e5e7eb;
 }
+
 .invite-card .button {
   width: 100%;
   margin-top: 8px;
 }
+
 .recent-activity {
   margin-top: 16px;
   padding: 12px;
@@ -306,9 +388,9 @@
 
 .family-bottom {
   display: grid;
-  grid-template-columns: 1.8fr 1fr;
+  grid-template-columns: minmax(0, 1.8fr) minmax(280px, 1fr);
   gap: 18px;
-  margin-top: 24px;
+  margin-top: 0;
 }
 
 .recent-activity-card,
@@ -318,9 +400,9 @@
   border-radius: 18px;
   padding: 24px;
   box-shadow: 0 18px 40px rgba(15, 23, 42, 0.04);
-  height: 410px;
-  max-height: 410px;
-  min-height: 410px;
+  min-height: auto;
+  height: auto;
+  max-height: none;
 }
 
 .recent-activity-card {
@@ -372,6 +454,7 @@
   overflow-y: auto;
   padding-right: 8px;
   margin-right: -8px;
+  max-height: 320px;
 }
 
 .recent-activity-card .activity-list::-webkit-scrollbar {
@@ -396,6 +479,7 @@
   gap: 16px;
   align-items: center;
   margin-bottom: 18px;
+  flex-wrap: wrap;
 }
 
 .card-icon {
@@ -433,7 +517,8 @@
 }
 
 .activity-list li {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   justify-content: space-between;
   gap: 16px;
   align-items: flex-start;
@@ -455,6 +540,7 @@
   margin: 0;
   font-size: 0.95rem;
   color: #64748b;
+  word-break: break-word;
 }
 
 .status-badge {
@@ -480,7 +566,7 @@
   padding: 32px;
   background-image: url("../../assets/family-card.svg");
   background-repeat: no-repeat;
-  background-size: contain;
+  background-size: cover;
   background-position: right center;
   background-color: #ecfdf5;
 }
@@ -490,11 +576,12 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 12px;
+  max-width: 100%;
 }
 
 .family-promo-card h3 {
   margin: 0;
-  font-size: 1.4rem;
+  font-size: clamp(1.15rem, 2.2vw, 1.4rem);
 }
 
 .family-promo-card p {
@@ -503,12 +590,85 @@
   line-height: 1.6;
 }
 
-@media (max-width: 980px) {
-  .family-grid {
-    grid-template-columns: 1fr;
-  }
+@media (max-width: 1100px) {
+  .family-grid,
   .family-bottom {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .family-hero {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 20px;
+  }
+
+  .family-hero-left {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .family-badge {
+    font-size: 1.1rem;
+  }
+
+  .family-meta {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .members-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .table-controls {
+    width: 100%;
+  }
+
+  .search-box {
+    width: 100%;
+  }
+
+  .search-box input {
+    width: 100%;
+  }
+
+  .members-table table {
+    min-width: 620px;
+  }
+
+  .activity-list li {
+    grid-template-columns: 1fr;
+  }
+
+  .status-badge {
+    align-self: flex-start;
+  }
+
+  .family-promo-card {
+    padding: 20px;
+    background-size: cover;
+    background-position: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .family-hero {
+    padding: 16px;
+    border-radius: 12px;
+  }
+
+  .members-panel,
+  .recent-activity-card,
+  .family-promo-card {
+    padding: 14px;
+  }
+
+  .filter-btn {
+    flex: 1 1 calc(50% - 8px);
+    justify-content: center;
   }
 }
 
@@ -649,14 +809,6 @@
   display: block;
   margin-top: 12px;
   color: #64748b;
-}
-
-.activity-list li {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 14px 0;
-  border-bottom: 1px solid #eef2f7;
 }
 
 .activity-icon {

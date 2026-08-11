@@ -7,11 +7,11 @@ import {
   GoalIcon,
   FileText,
   PiggyBank,
-  ArrowRight,
-  TrendingUp,
   LogOut,
+  Sparkles,
+  Users,
 } from "lucide-react";
-import logo from "../../assets/nestledger_logo.svg";
+import logo from "../../assets/nestledger_logo.png";
 import useAuth from "../../hooks/useAuth";
 
 const navItems = [
@@ -19,15 +19,31 @@ const navItems = [
   { label: "Income", to: "/income", icon: HandCoins },
   { label: "Investments", to: "/investments", icon: PiggyBank },
   { label: "Expenses", to: "/expenses", icon: Receipt },
-  { label: "Family", to: "/family", icon: Receipt },
   { label: "Goals", to: "/goals", icon: GoalIcon },
   { label: "Bills & Reminders", to: "/bills", icon: FileText },
-  { label: "Budget & Insights", to: "/budget", icon: PieChart },
+  { label: "Budget", to: "/budget", icon: PieChart },
+  { label: "AI Insights", to: "/ai-insights", icon: Sparkles },
   { label: "Reports", to: "/reports", icon: PieChart },
+  { label: "Family", to: "/family", icon: Receipt },
 ];
 
-export default function Sidebar() {
+const adminNavItems = [
+  { label: "Dashboard", to: "/admin", icon: LayoutDashboard },
+  { label: "Users Management", to: "/admin/users", icon: Users },
+];
+
+interface SidebarProps {
+  isMobile?: boolean;
+}
+
+export default function Sidebar({ isMobile = false }: SidebarProps) {
   const auth = useAuth();
+
+  if (isMobile) {
+    return null;
+  }
+
+  const itemsToRender = auth.isAdmin ? adminNavItems : navItems;
   return (
     <aside className="sidebar">
       <div
@@ -36,28 +52,53 @@ export default function Sidebar() {
           display: "flex",
           alignItems: "center",
           gap: "10px",
+          marginTop:'-40px',
+          marginLeft:'-25px'
         }}
       >
         <img
           src={logo}
           alt="NestLedger Logo"
-          width="772px"
-          height="72"
+          width="272px"
+          height="162px"
           className="brand-logo"
         />
       </div>
 
-      <nav>
-        {navItems.map((item) => {
+      <nav style={{marginTop:'-50px'}}>
+        {itemsToRender.map((item) => {
           const Icon = item.icon;
+
+          if (item.to === "/ai-insights") {
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                className={({ isActive }) =>
+                  isActive ? "ai-sidebar-card active" : "ai-sidebar-card"
+                }
+              >
+                <div className="ai-icon-wrapper">
+                  <Sparkles size={22} />
+                </div>
+
+                <div className="ai-text">
+                  <strong>AI Insights</strong>
+                  <small>Your Personal Advisor</small>
+                </div>
+
+                <span className="ai-badge">NEW</span>
+              </NavLink>
+            );
+          }
 
           return (
             <NavLink
               key={item.to}
-              to={item.to}
               className={({ isActive }) =>
                 isActive ? "nav-link active" : "nav-link"
               }
+              to={item.to}
             >
               <Icon className="nav-icon" />
               <span>{item.label}</span>
