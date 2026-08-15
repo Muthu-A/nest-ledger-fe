@@ -1,17 +1,20 @@
+import { Loader2 } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
 
 interface IncomeFormProps {
-  onCreate: (income: any) => void;
+  onCreate: (income: any) => Promise<void> | void;
   onClose?: () => void;
   initialValues?: Partial<any>;
+  loading?: boolean;
 }
 
 export default function IncomeForm({
   onCreate,
   onClose,
   initialValues,
+  loading = false,
 }: IncomeFormProps) {
-  const dateInputRef = useRef(null);
+  const dateInputRef = useRef<any>(null);
   const [source, setSource] = useState(initialValues?.source || "Salary");
   const [amount, setAmount] = useState(
     initialValues?.amount ? String(initialValues.amount) : "",
@@ -23,14 +26,14 @@ export default function IncomeForm({
   );
   const [notes, setNotes] = useState(initialValues?.notes || "");
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (!amount || !date) {
       return;
     }
 
-    onCreate({
+    await onCreate({
       source,
       amount: Number(amount),
       date,
@@ -40,7 +43,6 @@ export default function IncomeForm({
     setAmount("");
     setDate("");
     setNotes("");
-    onClose?.();
   }
 
   return (
@@ -55,6 +57,7 @@ export default function IncomeForm({
             onChange={(event) => setAmount(event.target.value)}
             min="0"
             required
+            disabled={loading}
           />
         </label>
         <label style={{ color: "var(--ink)" }}>
@@ -65,6 +68,7 @@ export default function IncomeForm({
             value={source}
             onChange={(event) => setSource(event.target.value)}
             required
+            disabled={loading}
           />
         </label>
         <label style={{ color: "var(--ink)" }}>
@@ -77,6 +81,7 @@ export default function IncomeForm({
             onClick={() => dateInputRef.current?.showPicker()}
             onChange={(event) => setDate(event.target.value)}
             required
+            disabled={loading}
           />
         </label>
         <label style={{ color: "var(--ink)" }}>
@@ -86,6 +91,7 @@ export default function IncomeForm({
             type="text"
             value={notes}
             onChange={(event) => setNotes(event.target.value)}
+            disabled={loading}
           />
         </label>
       </div>
@@ -94,12 +100,20 @@ export default function IncomeForm({
           style={{ color: "var(--ink)" }}
           type="button"
           className="button secondary"
-          onClick={onClose}
+          onClick={() => !loading && onClose?.()}
+          disabled={loading}
         >
           Cancel
         </button>
-        <button type="submit" className="button primary">
-          Save income
+        <button type="submit" className="button primary" disabled={loading} aria-busy={loading}>
+          {loading ? (
+            <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
+              <Loader2 size={16} className="animate-spin" />
+              <span>Saving...</span>
+            </span>
+          ) : (
+            "Save income"
+          )}
         </button>
       </div>
     </form>

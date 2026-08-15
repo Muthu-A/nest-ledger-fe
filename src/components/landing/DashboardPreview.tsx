@@ -18,7 +18,7 @@ export function DashboardPreview() {
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">
               Dashboard preview
             </p>
-            <h2 className="mt-3 text-3xl font-extrabold sm:text-4xl" style={{ color: "var(--text)" }}>
+            <h2 style={{ color: "var(--text)" }} className="mt-3 text-3xl font-extrabold sm:text-4xl">
               Your whole household, on one screen
             </h2>
             <p className="mt-4 text-base leading-relaxed text-muted-foreground">

@@ -1,3 +1,4 @@
+import { Loader2 } from "lucide-react";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import Modal from "../../components/common/Modal";
@@ -12,7 +13,7 @@ interface BudgetFormData {
 interface CreateBudgetModalProps {
   open: boolean;
   onClose: () => void;
-  onSubmit: (data: BudgetFormData) => void;
+  onSubmit: (data: BudgetFormData) => Promise<void> | void;
   initialData?: BudgetFormData | null;
 }
 
@@ -40,7 +41,7 @@ export default function CreateBudgetModal({
     register,
     handleSubmit,
     reset,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<BudgetFormData>();
 
   useEffect(() => {
@@ -58,25 +59,23 @@ export default function CreateBudgetModal({
 
   if (!open) return null;
 
-  const submitHandler = (data: BudgetFormData) => {
-    onSubmit(data);
-    reset();
+  const submitHandler = async (data: BudgetFormData) => {
+    await onSubmit(data);
   };
 
   return (
-    <Modal title={"Create Budget"} onClose={() => onClose()}>
+    <Modal title={initialData ? "Edit Budget" : "Create Budget"} onClose={onClose} modalStyle={{ width: "500px" }}>
       <form onSubmit={handleSubmit(submitHandler)} className="form-grid">
         <div className="form-group">
           <label style={{ color: "var(--ink)" }}>Month *</label>
-
           <input
-          style={{ color: "var(--ink)" }}
+            style={{ color: "var(--ink)" }}
             type="month"
             {...register("month", {
               required: "Month is required",
             })}
+            disabled={isSubmitting}
           />
-
           {errors.month && (
             <span className="error">{errors.month.message}</span>
           )}
@@ -84,22 +83,20 @@ export default function CreateBudgetModal({
 
         <div className="form-group">
           <label style={{ color: "var(--ink)" }}>Category *</label>
-
           <select
-          style={{ color: "var(--ink)" }}
+            style={{ color: "var(--ink)" }}
             {...register("category", {
               required: "Category is required",
             })}
+            disabled={isSubmitting}
           >
             <option style={{ color: "var(--ink)" }} value="">Select Category</option>
-
             {categories.map((category) => (
               <option key={category} value={category}>
                 {category}
               </option>
             ))}
           </select>
-
           {errors.category && (
             <span className="error">{errors.category.message}</span>
           )}
@@ -107,9 +104,8 @@ export default function CreateBudgetModal({
 
         <div className="form-group">
           <label style={{ color: "var(--ink)" }}>Budget Amount *</label>
-
           <input
-          style={{ color: "var(--ink)" }}
+            style={{ color: "var(--ink)" }}
             type="number"
             placeholder="Enter amount"
             {...register("budgetAmount", {
@@ -120,8 +116,8 @@ export default function CreateBudgetModal({
                 message: "Amount must be greater than 0",
               },
             })}
+            disabled={isSubmitting}
           />
-
           {errors.budgetAmount && (
             <span className="error">{errors.budgetAmount.message}</span>
           )}
@@ -132,16 +128,32 @@ export default function CreateBudgetModal({
             style={{ color: "var(--ink)" }}
             type="button"
             className="button secondary"
-            onClick={() => onClose()}
+            onClick={() => !isSubmitting && onClose()}
+            disabled={isSubmitting}
           >
             Cancel
           </button>
           <button
             type="submit"
             className="button primary"
-            onClick={() => {}}
+            disabled={isSubmitting}
+            aria-busy={isSubmitting}
           >
-            {initialData ? "Update Budget" : "Create Budget"}
+            {isSubmitting ? (
+              <span
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 8,
+                }}
+              >
+                <Loader2 size={16} className="animate-spin" />
+                <span>{initialData ? "Updating..." : "Saving..."}</span>
+              </span>
+            ) : (
+              initialData ? "Update Budget" : "Create Budget"
+            )}
           </button>
         </div>
       </form>

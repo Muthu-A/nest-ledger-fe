@@ -1,9 +1,9 @@
-import { Smartphone, WifiOff, Download, Zap } from "lucide-react";
+import { WifiOff, Download, RefreshCw, Bell } from "lucide-react";
 import { Reveal } from "./Reveal";
 
 export function PwaSupport() {
   return (
-    <section className="border-y border-border bg-sidebar py-24 text-sidebar-foreground">
+    <section id="pwa" className="scroll-mt-24 border-y border-border bg-sidebar py-24 text-sidebar-foreground">
       <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 lg:grid-cols-2">
         <div className="min-w-0">
           <Reveal>
@@ -14,17 +14,17 @@ export function PwaSupport() {
               Install it like an app. Use it like a habit.
             </h2>
             <p className="mt-4 max-w-md text-base leading-relaxed text-sidebar-foreground/70">
-              Nest Ledger installs straight from the browser on phone, tablet and desktop. Log an
-              expense at the counter, even with no signal — it syncs the moment you&apos;re back.
+              Add Nest Ledger to your Android, iPhone, Windows or Mac home screen in one tap — no
+              app store needed. Check budgets, goals and categories even with no internet.
             </p>
           </Reveal>
 
           <div className="mt-8 grid gap-4 sm:grid-cols-2">
             {[
-              { icon: Download, t: "One-tap install", d: "No app store, no waiting." },
-              { icon: WifiOff, t: "Offline first", d: "Entries queue and sync later." },
-              { icon: Zap, t: "Instant launch", d: "Cached shell opens in under a second." },
-              { icon: Smartphone, t: "Home screen", d: "Full-screen, native-feeling UI." },
+              { icon: Download, t: "Install on any device", d: "One tap, no app store downloads." },
+              { icon: WifiOff, t: "Offline ready", d: "Budgets and goals while travelling." },
+              { icon: RefreshCw, t: "Silent auto-updates", d: "Latest features, zero manual work." },
+              { icon: Bell, t: "Smart push notifications", d: "Bill alerts & family activity." },
             ].map(({ icon: Icon, t, d }, i) => (
               <Reveal key={t} delay={i * 70}>
                 <div className="rounded-2xl border border-sidebar-border bg-sidebar-accent p-4">
@@ -36,6 +36,7 @@ export function PwaSupport() {
             ))}
           </div>
         </div>
+
 
         <Reveal delay={140} className="min-w-0">
           <div className="mx-auto w-full max-w-[260px] float-soft">

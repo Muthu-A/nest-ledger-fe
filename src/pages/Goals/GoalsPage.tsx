@@ -147,7 +147,10 @@ export default function GoalsPage() {
   const [editingContribution, setEditingContribution] = useState<any>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [isSavingGoal, setIsSavingGoal] = useState(false);
+  const [isSavingContribution, setIsSavingContribution] = useState(false);
+  const [isDeletingGoal, setIsDeletingGoal] = useState(false);
+  const [isDeletingContribution, setIsDeletingContribution] = useState(false);
 
   const queryClient = useQueryClient();
   const { backendIncome, loading: incomeLoading }: any = useIncome();
@@ -299,7 +302,7 @@ export default function GoalsPage() {
 
   const handleSaveContribution = async () => {
     if (!selectedGoal || !selectedGoal.goalId || !amount) return;
-    setLoading(true);
+    setIsSavingContribution(true);
     try {
       await goalService.addContribution(selectedGoal.goalId, {
         amount: Number(amount),
@@ -314,19 +317,17 @@ export default function GoalsPage() {
       console.error("Failed to add contribution:", error);
     } finally {
       setIsContributionOpen(false);
-      setLoading(false);
+      setIsSavingContribution(false);
     }
   };
 
   const handleCreateGoal = async (data: any) => {
+    setIsSavingGoal(true);
     try {
-      setLoading(true);
       let response;
       if (editingGoal && editingGoal.goalId) {
-        // Update existing goal
         response = await goalService.updateGoal(editingGoal.goalId, data);
       } else {
-        // Create new goal
         response = await goalService.createGoal(data);
       }
       if (response.success) {
@@ -337,13 +338,13 @@ export default function GoalsPage() {
     } catch (error) {
       console.error("Failed to save goal:", error);
     } finally {
-      setLoading(false);
+      setIsSavingGoal(false);
     }
   };
 
   const handleDeleteGoal = async (goalId: string) => {
+    setIsDeletingGoal(true);
     try {
-      setLoading(true);
       await goalService.deleteGoal(goalId);
       await queryClient.invalidateQueries(["goals"]);
     } catch (error) {
@@ -351,7 +352,7 @@ export default function GoalsPage() {
     } finally {
       setShowDeleteModal(false);
       setDeleteId(null);
-      setLoading(false);
+      setIsDeletingGoal(false);
     }
   };
 
@@ -373,8 +374,8 @@ export default function GoalsPage() {
   };
 
   const handleDeleteContribution = async (contributionId: string) => {
+    setIsDeletingContribution(true);
     try {
-      setLoading(true);
       const response = await goalService.deleteContribution(contributionId);
       if (response.success) {
         if (selectedGoal && selectedGoal.goalId) {
@@ -385,7 +386,7 @@ export default function GoalsPage() {
     } catch (error) {
       console.error("Failed to delete contribution:", error);
     } finally {
-      setLoading(false);
+      setIsDeletingContribution(false);
     }
   };
 
@@ -394,25 +395,25 @@ export default function GoalsPage() {
     updatedAmount: number,
     updatedNotes: string,
   ) => {
-    setLoading(true);
+    setIsSavingContribution(true);
     try {
-       await goalService.updateContribution(contributionId, {
+      await goalService.updateContribution(contributionId, {
         amount: updatedAmount,
         notes: updatedNotes,
       });
-        setEditingContribution(null);
-        if (selectedGoal && selectedGoal.goalId) {
-          handleViewContributions(selectedGoal);
-        }
-        await queryClient.invalidateQueries(["goals"]);
+      setEditingContribution(null);
+      if (selectedGoal && selectedGoal.goalId) {
+        handleViewContributions(selectedGoal);
+      }
+      await queryClient.invalidateQueries(["goals"]);
     } catch (error) {
       console.error("Failed to update contribution:", error);
     } finally {
-      setLoading(false);
+      setIsSavingContribution(false);
     }
   };
 
-  if (isLoading || loading) {
+  if (isLoading) {
     return <GoalsSkeleton />;
   }
 
@@ -578,18 +579,21 @@ export default function GoalsPage() {
                               : "Paused"}
                         </span>
                       </td>
-                      {goal.status !== "COMPLETED" && (
-                        <td className="goal-actions-cell">
+                      <td className="goal-actions-cell">
+                        {goal.status !== "COMPLETED" && (
                           <Button
                             text={"Add Contribution"}
-                            loading={loading}
+                            loading={isSavingContribution}
                             onClick={() => handleAddContribution(goal)}
                           />
-                          <Button
-                            text={"History"}
-                            loading={loading}
-                            onClick={() => handleViewContributions(goal)}
-                          />
+                        )}
+
+                        <Button
+                          text={"History"}
+                          loading={false}
+                          onClick={() => handleViewContributions(goal)}
+                        />
+                        {goal.status !== "COMPLETED" && (
                           <button
                             style={{
                               color: "grey",
@@ -603,6 +607,8 @@ export default function GoalsPage() {
                           >
                             <Pencil size={18} />
                           </button>
+                        )}
+                        {goal.status !== "COMPLETED" && (
                           <button
                             style={{
                               color: "red",
@@ -619,8 +625,8 @@ export default function GoalsPage() {
                           >
                             <Trash2 size={18} />
                           </button>
-                        </td>
-                      )}
+                        )}
+                      </td>
                     </tr>
                   );
                 })}
@@ -654,9 +660,11 @@ export default function GoalsPage() {
             <button
               className="button secondary"
               onClick={() => {
+                if (isDeletingGoal) return;
                 setShowDeleteModal(false);
                 setDeleteId(null);
               }}
+              disabled={isDeletingGoal}
             >
               Cancel
             </button>
@@ -664,8 +672,9 @@ export default function GoalsPage() {
               className="button primary"
               style={{ backgroundColor: "#ef4444" }}
               onClick={() => handleDeleteGoal(deleteId)}
+              disabled={isDeletingGoal}
             >
-              Delete
+              {isDeletingGoal ? "Deleting..." : "Delete"}
             </button>
           </div>
         </Modal>
@@ -707,14 +716,16 @@ export default function GoalsPage() {
                 style={{ color: "var(--ink)" }}
                 type="button"
                 className="button secondary"
-                onClick={() => setIsContributionOpen(false)}
+                onClick={() => !isSavingContribution && setIsContributionOpen(false)}
+                disabled={isSavingContribution}
               >
                 Cancel
               </button>
               <Button
                 text="Submit Contribution"
                 onClick={() => handleSaveContribution()}
-                loading={loading}
+                loading={isSavingContribution}
+                loadingText="Submitting..."
               />
             </div>
           </div>
@@ -724,8 +735,10 @@ export default function GoalsPage() {
         <Modal
           title={`Contribution History - ${selectedGoal.goalName}`}
           onClose={() => setShowContributionHistory(false)}
+          modalStyle={{ width: "500px", maxHeight: "85vh" }}
+          contentStyle={{ maxHeight: "calc(85vh - 110px)", overflowY: "auto" }}
         >
-          <div style={{ maxHeight: 400, overflowY: "auto" }}>
+          <div style={{ maxHeight: 400, overflowY: "auto", marginTop: -12 }}>
             {contributionHistory && contributionHistory.length > 0 ? (
               <div>
                 {contributionHistory.map((contribution) => (
@@ -768,34 +781,41 @@ export default function GoalsPage() {
                         </p>
                       )}
                     </div>
-                    <div style={{ display: "flex", gap: 8 }}>
-                      <button
-                        style={{
-                          color: "grey",
-                          background: "none",
-                          border: "none",
-                          cursor: "pointer",
-                          padding: 4,
-                        }}
-                        onClick={() => setEditingContribution(contribution)}
-                      >
-                        <Pencil size={16} />
-                      </button>
-                      <button
-                        style={{
-                          color: "red",
-                          background: "none",
-                          border: "none",
-                          cursor: "pointer",
-                          padding: 4,
-                        }}
-                        onClick={() =>
-                          handleDeleteContribution(contribution.contributionId)
-                        }
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
+                    {selectedGoal.status !== "COMPLETED" && (
+                      <div style={{ display: "flex", gap: 8 }}>
+                        <button
+                          style={{
+                            color: "grey",
+                            background: "none",
+                            border: "none",
+                            cursor: "pointer",
+                            padding: 4,
+                          }}
+                          onClick={() => setEditingContribution(contribution)}
+                        >
+                          <Pencil size={16} />
+                        </button>
+                        <button
+                          style={{
+                            color: "red",
+                            background: "none",
+                            border: "none",
+                            cursor: isDeletingContribution ? "not-allowed" : "pointer",
+                            padding: 4,
+                            opacity: isDeletingContribution ? 0.6 : 1,
+                          }}
+                          onClick={() =>
+                            !isDeletingContribution &&
+                            handleDeleteContribution(
+                              contribution.contributionId,
+                            )
+                          }
+                          disabled={isDeletingContribution}
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
@@ -821,7 +841,8 @@ export default function GoalsPage() {
                 notes,
               );
             }}
-            onCancel={() => setEditingContribution(null)}
+            onCancel={() => !isSavingContribution && setEditingContribution(null)}
+            loading={isSavingContribution}
           />
         </Modal>
       )}

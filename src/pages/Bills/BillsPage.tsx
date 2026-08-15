@@ -300,7 +300,7 @@ export default function BillsPage() {
     <section className="bills-page">
       <div className="page-header">
         <div>
-          <p className="eyebrow">Bills & Reminders</p>
+          <p style={{ color: "var(--text)" }} className="eyebrow">Bills & Reminders</p>
           <h1 style={{ color: "var(--ink)" }}>
             Track recurring bills and never miss a payment.
           </h1>

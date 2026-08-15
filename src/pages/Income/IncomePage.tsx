@@ -75,6 +75,8 @@ export default function IncomePage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editIncome, setEditIncome] = useState<Income | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [isSavingIncome, setIsSavingIncome] = useState(false);
+  const [isDeletingIncome, setIsDeletingIncome] = useState(false);
   const [selectedYear, setSelectedYear] = useState<string>(
     String(new Date().getFullYear()),
   );
@@ -164,9 +166,11 @@ export default function IncomePage() {
   }, [incomes, stats.totalIncome]);
 
   async function handleCreate(income: any) {
+    setIsSavingIncome(true);
     try {
       const createdIncome = await incomeService.create(income);
       setIncomes((current) => [createdIncome, ...current]);
+      setIsModalOpen(false);
     } catch {
       setIncomes((current) => [
         {
@@ -179,21 +183,26 @@ export default function IncomePage() {
         },
         ...current,
       ]);
+    } finally {
+      setIsSavingIncome(false);
     }
   }
 
   async function handleDelete(id: string) {
+    setIsDeletingIncome(true);
     try {
       await incomeService.delete(id);
       await reloadIncome();
-      // setIncomes((current) => current.filter((i) => i.id !== id));
+      setDeleteId(null);
     } catch {
       // ignore
+    } finally {
+      setIsDeletingIncome(false);
     }
-    setDeleteId(null);
   }
 
   async function handleEdit(id: string, updated: Partial<Income>) {
+    setIsSavingIncome(true);
     try {
       const updatedIncome = await incomeService.update(id, updated);
       setIncomes((current) =>
@@ -202,6 +211,8 @@ export default function IncomePage() {
       setEditIncome(null);
     } catch {
       // ignore
+    } finally {
+      setIsSavingIncome(false);
     }
   }
 
@@ -255,7 +266,7 @@ export default function IncomePage() {
     <section className="page income-page">
       <div className="page-header">
         <div>
-          <p className="eyebrow">Income</p>
+          <p style={{ color: "var(--text)" }} className="eyebrow">Income</p>
           <h1 style={{ color: "var(--ink)" }}>Salary and sources</h1>
         </div>
         <div className="page-header-actions income-header-actions">
@@ -396,30 +407,26 @@ export default function IncomePage() {
       </section>
 
       {isModalOpen && (
-        <Modal title="Add income" onClose={() => setIsModalOpen(false)}>
+        <Modal title="Add income" onClose={() => !isSavingIncome && setIsModalOpen(false)}>
           <IncomeForm
-            onCreate={(income) => {
-              handleCreate(income);
-              setIsModalOpen(false);
-            }}
-            onClose={() => setIsModalOpen(false)}
+            onCreate={(income) => handleCreate(income)}
+            onClose={() => !isSavingIncome && setIsModalOpen(false)}
+            loading={isSavingIncome}
           />
         </Modal>
       )}
       {editIncome && (
-        <Modal title="Edit income" onClose={() => setEditIncome(null)}>
+        <Modal title="Edit income" onClose={() => !isSavingIncome && setEditIncome(null)}>
           <IncomeForm
-            onCreate={(income) => {
-              handleEdit(editIncome.id, income);
-              setEditIncome(null);
-            }}
-            onClose={() => setEditIncome(null)}
+            onCreate={(income) => handleEdit(editIncome.id, income)}
+            onClose={() => !isSavingIncome && setEditIncome(null)}
             initialValues={editIncome}
+            loading={isSavingIncome}
           />
         </Modal>
       )}
       {deleteId && (
-        <Modal title="Delete income?" onClose={() => setDeleteId(null)}>
+        <Modal title="Delete income?" onClose={() => !isDeletingIncome && setDeleteId(null)}>
           <div
             style={{
               color: "var(--ink)",
@@ -434,7 +441,8 @@ export default function IncomePage() {
             <button
               className="button secondary"
               style={{ color: "var(--ink)" }}
-              onClick={() => setDeleteId(null)}
+              onClick={() => !isDeletingIncome && setDeleteId(null)}
+              disabled={isDeletingIncome}
             >
               Cancel
             </button>
@@ -442,8 +450,9 @@ export default function IncomePage() {
               className="button danger"
               style={{ backgroundColor: "red" }}
               onClick={() => handleDelete(deleteId)}
+              disabled={isDeletingIncome}
             >
-              Delete
+              {isDeletingIncome ? "Deleting..." : "Delete"}
             </button>
           </div>
         </Modal>

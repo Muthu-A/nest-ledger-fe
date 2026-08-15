@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
-import { X, CreditCard } from "lucide-react";
+import { X, CreditCard, Loader2 } from "lucide-react";
 import type { Bill } from "../../types/bill";
 import Modal from "./Modal";
 

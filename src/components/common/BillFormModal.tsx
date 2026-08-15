@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
-import { X, CalendarDays } from "lucide-react";
+import { X, CalendarDays, Loader2 } from "lucide-react";
 import type { Bill } from "../../types/bill";
 import Modal from "./Modal";
 
@@ -176,8 +176,17 @@ export default function BillFormModal({
         </div>
 
         <div className="modal-actions">
-          <button type="submit" className="primary-btn" disabled={isSubmitting}>
-            {bill ? "Save changes" : "Add bill"}
+          <button type="submit" className="primary-btn" disabled={isSubmitting} aria-busy={isSubmitting}>
+            {isSubmitting ? (
+              <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
+                <Loader2 size={16} className="animate-spin" />
+                <span>{bill ? "Saving..." : "Adding..."}</span>
+              </span>
+            ) : bill ? (
+              "Save changes"
+            ) : (
+              "Add bill"
+            )}
           </button>
         </div>
       </form>

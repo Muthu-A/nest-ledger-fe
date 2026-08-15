@@ -25,7 +25,6 @@ import GoalsProgressComponent from "../../components/common/GoalsProgressCompone
 import UpcomingBillsComponent from "../../components/common/UpcomingBillsComponent";
 import RecentTransactionsComponent from "../../components/common/RecentTransactionsComponent";
 import BudgetOverviewComponent from "../../components/common/BudgetOverviewComponent";
-import SpendingInsightsComponent from "../../components/common/SpendingInsightsComponent";
 import QuickActionsComponent from "../../components/common/QuickActionsComponent";
 import { useNavigate } from "react-router-dom";
 import { useBills } from "../../hooks/useBills";
@@ -218,7 +217,7 @@ export default function DashboardPage() {
     <section className="page dashboard-page">
       <div className="page-header">
         <div>
-          <p className="eyebrow">Dashboard</p>
+          <p style={{ color: "var(--text)" }} className="eyebrow">Dashboard</p>
           <h1 style={{ color: "var(--text)" }}>Monthly summary</h1>
         </div>
         <div className="month-selector">

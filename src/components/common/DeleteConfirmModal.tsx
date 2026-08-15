@@ -1,15 +1,20 @@
+import { Loader2 } from "lucide-react";
 import Modal from "./Modal";
 
 const DeleteConfirmModal = ({
-    title,
-    description,
+  title,
+  description,
   onClose,
   handleSubmit,
+  loading = false,
+  loadingText = "Deleting...",
 }: {
-    title: string;
-    description: string;
+  title: string;
+  description: string;
   onClose: () => void;
   handleSubmit: () => void;
+  loading?: boolean;
+  loadingText?: string;
 }) => {
   return (
     <Modal title={title} onClose={onClose} modalStyle={{ width: "550px" }}>
@@ -27,9 +32,10 @@ const DeleteConfirmModal = ({
       </div>
       <div className="form-actions">
         <button
-        style={{color: "var(--ink)"}}
+          style={{ color: "var(--ink)" }}
           className="button secondary"
           onClick={onClose}
+          disabled={loading}
         >
           Cancel
         </button>
@@ -37,8 +43,24 @@ const DeleteConfirmModal = ({
           className="button primary"
           style={{ backgroundColor: "#ef4444" }}
           onClick={handleSubmit}
+          disabled={loading}
+          aria-busy={loading}
         >
-          Delete
+          {loading ? (
+            <span
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 8,
+              }}
+            >
+              <Loader2 size={16} className="animate-spin" />
+              <span>{loadingText}</span>
+            </span>
+          ) : (
+            "Delete"
+          )}
         </button>
       </div>
     </Modal>

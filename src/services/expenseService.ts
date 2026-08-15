@@ -1,5 +1,5 @@
 import type { Expense } from '../types/expense'
-import { apiGet, apiPost } from './api'
+import { apiDelete, apiGet, apiPost } from './api'
 
 export type ExpenseCreatePayload = Omit<Expense, 'id'>
 
@@ -14,5 +14,9 @@ export const expenseService = {
 
   create(expense: ExpenseCreatePayload): Promise<Expense> {
     return apiPost<Expense>('/expenses', expense)
+  },
+
+  delete(id: string): Promise<void> {
+    return apiDelete(`/expenses/${id}`)
   },
 }

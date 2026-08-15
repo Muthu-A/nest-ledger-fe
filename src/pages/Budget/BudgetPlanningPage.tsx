@@ -128,7 +128,8 @@ export default function BudgetPlanningPage() {
   const { month: selectedMonth, setMonth: setSelectedMonth } = useMonth();
   const [showBudgetModal, setShowBudgetModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [isSavingBudget, setIsSavingBudget] = useState(false);
+  const [isDeletingBudgetId, setIsDeletingBudgetId] = useState<string | null>(null);
   const { backendIncome, loading: incomeLoading }: any = useIncome();
   const [actionError, setActionError] = useState<string | null>(null);
   // derive budgets and summary from queries
@@ -197,6 +198,7 @@ export default function BudgetPlanningPage() {
   // don't set state during render; use derived loading for initial skeleton
 
   const handleCreateBudget = async (data: any) => {
+    setIsSavingBudget(true);
     try {
       const payload = {
         month: currentMonth,
@@ -221,10 +223,13 @@ export default function BudgetPlanningPage() {
       }
     } catch (error) {
       console.error("Failed to save budget:", error);
+    } finally {
+      setIsSavingBudget(false);
     }
   };
 
   const handleDeleteBudget = async (budgetId: string) => {
+    setIsDeletingBudgetId(budgetId);
     try {
       const response = await budgetService.deleteBudget(budgetId);
       if (response.success) {
@@ -235,6 +240,8 @@ export default function BudgetPlanningPage() {
       }
     } catch (error) {
       console.error("Failed to delete budget:", error);
+    } finally {
+      setIsDeletingBudgetId(null);
     }
   };
 
@@ -510,9 +517,11 @@ export default function BudgetPlanningPage() {
             <button
               className="button secondary"
               onClick={() => {
+                if (isDeletingBudgetId) return;
                 setShowDeleteModal(false);
                 setDeleteId(null);
               }}
+              disabled={!!isDeletingBudgetId}
             >
               Cancel
             </button>
@@ -520,8 +529,9 @@ export default function BudgetPlanningPage() {
               className="button primary"
               style={{ backgroundColor: "#ef4444" }}
               onClick={() => handleDeleteBudget(deleteId)}
+              disabled={!!isDeletingBudgetId}
             >
-              Delete
+              {isDeletingBudgetId ? "Deleting..." : "Delete"}
             </button>
           </div>
         </Modal>

@@ -6,14 +6,18 @@ import logo from "../../assets/nestledger_logo.png";
 const links = [
   { href: "#features", label: "Features" },
   { href: "#dashboard", label: "Dashboard" },
-  { href: "#goals", label: "Goals" },
   { href: "#family", label: "Family" },
-  { href: "#reports", label: "Reports" },
+  { href: "#investments", label: "Investments" },
+  { href: "#advisor", label: "AI advisor" },
+  { href: "#security", label: "Security" },
   { href: "#faq", label: "FAQ" },
 ];
 
+
+
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
+
   const [activeSection, setActiveSection] = useState("features");
 
   useEffect(() => {
@@ -118,10 +122,10 @@ export function SiteHeader() {
                 href={l.href}
                 onClick={() => setOpen(false)}
                 className={`rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors ${
-                  activeSection === l.href.substring(1)
+                activeSection === l.href.substring(1)
                     ? "bg-green-50 text-green-600"
                     : "text-muted-foreground hover:bg-secondary hover:text-green-600"
-                }`}
+              }`}
               >
                 {l.label}
               </a>

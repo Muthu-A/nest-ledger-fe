@@ -1,16 +1,26 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import ExpenseForm from "./ExpenseForm";
+import LoanForm from "./LoanForm";
+import RepaymentForm from "./RepaymentForm";
 import Modal from "../../components/common/Modal";
 import { useExpenses } from "../../hooks/useExpenses";
 import { useIncome } from "../../hooks/useIncome";
 import { formatCurrency } from "../../utils/currency";
 import { categories } from "../../constants/categories";
-import { Mic, Plus, CalendarDays } from "lucide-react";
+import { Mic, Plus, CalendarDays, Eye, Trash2 } from "lucide-react";
+import RepaymentHistoryDrawer from "../../components/loans/RepaymentHistoryDrawer";
 import {
   expenseService,
   type ExpenseCreatePayload,
 } from "../../services/expenseService";
+import { useLoans } from "../../hooks/useLoans";
+import { loanService } from "../../services/loanService";
 import type { Expense } from "../../types/expense";
+import type {
+  Loan,
+  LoanCreatePayload,
+  LoanRepaymentPayload,
+} from "../../types/loan";
 import ExpensePageSkeleton from "./ExpensePageSkeleton";
 import Button from "../../components/common/Button";
 import { Wallet, Receipt, TrendingUp, ReceiptText } from "lucide-react";
@@ -75,6 +85,47 @@ export default function ExpensePage() {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+
+  const [activeTab, setActiveTab] = useState<"expense" | "loan">("expense");
+  const [loanPage, setLoanPage] = useState(1);
+  const [loanTypeFilter, setLoanTypeFilter] = useState<
+    "all" | "lent" | "borrowed"
+  >("all");
+  const [isLoanModalOpen, setIsLoanModalOpen] = useState(false);
+  const [isRepaymentModalOpen, setIsRepaymentModalOpen] = useState(false);
+  const [selectedLoanForRepayment, setSelectedLoanForRepayment] =
+    useState<Loan | null>(null);
+  const [loanActionError, setLoanActionError] = useState<string | null>(null);
+  const [isRepaymentHistoryOpen, setIsRepaymentHistoryOpen] = useState(false);
+  const [repayments, setRepayments] = useState<any[] | null>(null);
+  const [repaymentsLoading, setRepaymentsLoading] = useState(false);
+  const [loanSubmitLoading, setLoanSubmitLoading] = useState(false);
+  const [repaymentLoading, setRepaymentLoading] = useState(false);
+  const [loanForm, setLoanForm] = useState<{
+    type: "lent" | "borrowed";
+    personName: string;
+    amount: string;
+    dueDate: string;
+    notes: string;
+  }>({ type: "lent", personName: "", amount: "", dueDate: "", notes: "" });
+  const [repaymentForm, setRepaymentForm] = useState<{
+    amount: string;
+    date: string;
+    notes: string;
+  }>({ amount: "", date: "", notes: "" });
+
+  const {
+    loans,
+    summary: loanSummary,
+    pagination: loanPagination,
+    loading: loanLoading,
+    reloadLoans,
+  } = useLoans(loanPage);
+
+  const visibleLoans =
+    loanTypeFilter === "all"
+      ? loans
+      : loans.filter((loan) => loan.type === loanTypeFilter);
 
   useEffect(() => {
     setExpenses(backendExpenses);
@@ -166,6 +217,19 @@ export default function ExpensePage() {
     }
   }
 
+  async function handleDeleteExpense(expense: Expense) {
+    if (!confirm(`Delete expense "${expense.subCategory}"?`)) return;
+
+    try {
+      await expenseService.delete(expense._id);
+      setExpenses((current) => current.filter((item) => item._id !== expense._id));
+      await reloadExpenses();
+    } catch (err: any) {
+      setActionError(err?.message || "Failed to delete expense. Please try again.");
+      setTimeout(() => setActionError(null), 5000);
+    }
+  }
+
   function getMatchedCategory(phrase: string) {
     const normalized = phrase.trim().toLowerCase();
     const allItems = categories.flatMap((g) =>
@@ -214,6 +278,117 @@ export default function ExpensePage() {
     setVoiceItems((c) =>
       c.map((item) => (item.id === id ? { ...item, [field]: value } : item)),
     );
+  }
+
+  function formatLoanAmount(value: number) {
+    return `₹${value?.toLocaleString() ?? 0}`;
+  }
+
+  function getLoanStatusClass(status: string) {
+    if (status === "settled") return "bg-emerald-100 text-emerald-700";
+    if (status === "partial") return "bg-sky-100 text-sky-700";
+    return "bg-amber-100 text-amber-700";
+  }
+
+  function handleOpenLoanModal() {
+    setLoanActionError(null);
+    setIsLoanModalOpen(true);
+  }
+
+  function handleOpenRepaymentModal(loan: Loan) {
+    setSelectedLoanForRepayment(loan);
+    setRepaymentForm({
+      amount: "",
+      date: new Date().toISOString().slice(0, 10),
+      notes: "",
+    });
+    setIsRepaymentModalOpen(true);
+  }
+
+  async function handleCreateLoan(loanData?: any) {
+    setLoanSubmitLoading(true);
+    try {
+      const dataToSend = loanData || loanForm;
+      await loanService.createLoan({
+        type: dataToSend.type,
+        personName: dataToSend.personName,
+        amount: Number(dataToSend.amount),
+        dueDate: dataToSend.dueDate || null,
+        notes: dataToSend.notes || null,
+      });
+      setIsLoanModalOpen(false);
+      setLoanForm({
+        type: "lent",
+        personName: "",
+        amount: "",
+        dueDate: "",
+        notes: "",
+      });
+      await reloadLoans();
+    } catch (error) {
+      setLoanActionError("Failed to save loan. Please try again.");
+    } finally {
+      setLoanSubmitLoading(false);
+    }
+  }
+
+  async function handleCreateRepayment(repaymentData?: any) {
+    if (!selectedLoanForRepayment) return;
+    setRepaymentLoading(true);
+    try {
+      const dataToSend = repaymentData || repaymentForm;
+      await loanService.createLoanRepayment(selectedLoanForRepayment._id, {
+        amount: Number(dataToSend.amount),
+        date: dataToSend.date,
+        notes: dataToSend.notes || null,
+      });
+      setIsRepaymentModalOpen(false);
+      setSelectedLoanForRepayment(null);
+      await reloadLoans();
+    } catch (error) {
+      setLoanActionError("Failed to save repayment. Please try again.");
+      setTimeout(() => {
+        setLoanActionError("");
+      }, 6000);
+    } finally {
+      setRepaymentLoading(false);
+    }
+  }
+
+  async function handleViewRepayments(loan: Loan) {
+    setRepaymentsLoading(true);
+    setSelectedLoanForRepayment(loan);
+    try {
+      const res = await loanService.getLoanRepayments(loan._id);
+      setRepayments(Array.isArray(res) ? res : res?.repayments ?? []);
+      setIsRepaymentHistoryOpen(true);
+    } catch (err: any) {
+      setLoanActionError(err?.message || 'Failed to load repayment history.');
+    } finally {
+      setRepaymentsLoading(false);
+    }
+  }
+
+  async function handleCloseLoan(loan: Loan) {
+    if (!confirm(`Mark loan for ${loan.personName} as closed?`)) return;
+    try {
+      await loanService.closeLoan(loan._id);
+      await reloadLoans();
+    } catch (err: any) {
+      setLoanActionError(err?.message || 'Failed to close loan.');
+      setTimeout(() => setLoanActionError(null), 5000);
+    }
+  }
+
+  async function handleDeleteLoan(loan: Loan) {
+    if (!confirm(`Are you sure you want to delete the loan for ${loan.personName}? This action cannot be undone.`)) return;
+    try {
+      await loanService.deleteLoan(loan._id);
+      await reloadLoans();
+    } catch (err: any) {
+      setLoanActionError(err?.message || 'Failed to delete loan.');
+      setTimeout(() => setLoanActionError(null), 5000);
+    }
   }
 
   async function handleVoiceSubmit() {
@@ -397,51 +572,90 @@ export default function ExpensePage() {
 
   return (
     <section className="page expense-page" style={{ marginTop: "10px" }}>
-      <div className="page-header">
-        <div>
-          <h1 style={{ color: "var(--ink)" }}>Expenses</h1>
-        </div>
-        <div className="page-header-actions income-header-actions">
-          <div className="month-selector">
-            <div className="month-picker-wrapper">
-              <CalendarDays className="month-picker-icon" size={18} />
-              <DatePicker
-                selected={month ? new Date(`${month}-01`) : new Date()}
-                onChange={(date: any) => {
-                  if (!date) return;
-                  const year = date.getFullYear();
-                  const monthValue = String(date.getMonth() + 1).padStart(
-                    2,
-                    "0",
-                  );
-                  setMonth(`${year}-${monthValue}`);
-                }}
-                showMonthYearPicker
-                dateFormat="MMMM yyyy"
-                className="month-picker"
-              />
+      <div className="page-header flex flex-col gap-4">
+        <div className="flex items-center justify-between w-full">
+          <div>
+            <p style={{ color: "var(--text)" }}>
+              {activeTab === "expense" ? "Expenses" : "Loans"}
+            </p>
+            <h2 style={{ color: "var(--text)" }}>
+              {activeTab === "expense"
+                ? "Track and manage your daily expenses"
+                : "Manage your loans and track repayments"}
+            </h2>
+          </div>
+          <div className="flex items-center gap-4">
+            <div className="month-selector">
+              <div className="month-picker-wrapper">
+                <CalendarDays className="month-picker-icon" size={18} />
+                <DatePicker
+                  selected={month ? new Date(`${month}-01`) : new Date()}
+                  onChange={(date: any) => {
+                    if (!date) return;
+                    const year = date.getFullYear();
+                    const monthValue = String(date.getMonth() + 1).padStart(
+                      2,
+                      "0",
+                    );
+                    setMonth(`${year}-${monthValue}`);
+                  }}
+                  showMonthYearPicker
+                  dateFormat="MMMM yyyy"
+                  className="month-picker"
+                />
+              </div>
+            </div>
+            <div className="hero-actions">
+              {activeTab === "expense" ? (
+                <>
+                  <button
+                    type="button"
+                    className="button primary"
+                    onClick={handleOpenExpenseModal}
+                  >
+                    <Plus size={16} /> Add
+                  </button>
+                  <button
+                    type="button"
+                    className="button primary"
+                    onClick={handleStartVoiceExpense}
+                  >
+                    <Mic size={16} /> Voice
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="button primary"
+                  onClick={handleOpenLoanModal}
+                >
+                  <Plus size={16} /> Add Loan
+                </button>
+              )}
             </div>
           </div>
-          <div className="hero-actions">
+        </div>
+        <div className="w-full">
+          <div className="flex items-center gap-2 mt-3 w-full">
             <button
               type="button"
-              className="button primary"
-              onClick={handleOpenExpenseModal}
+              onClick={() => setActiveTab("expense")}
+              className={`flex-1 rounded-full border px-4 py-2 text-sm text-center ${activeTab === "expense" ? "bg-emerald-50 border-emerald-200 text-emerald-700" : "bg-white border-border text-black/70"}`}
             >
-              <Plus size={16} /> Add
+              Expense
             </button>
             <button
               type="button"
-              className="button primary"
-              onClick={handleStartVoiceExpense}
+              onClick={() => setActiveTab("loan")}
+              className={`flex-1 rounded-full border px-4 py-2 text-sm text-center ${activeTab === "loan" ? "bg-emerald-50 border-emerald-200 text-emerald-700" : "bg-white border-border text-black/70"}`}
             >
-              <Mic size={16} /> Voice
+              Loan
             </button>
           </div>
         </div>
       </div>
 
-      {actionError && (
+      {activeTab === "expense" && actionError && (
         <div
           style={{
             margin: "18px 0",
@@ -454,80 +668,636 @@ export default function ExpensePage() {
           {actionError}
         </div>
       )}
+      {activeTab === "loan" && loanActionError && (
+        <div
+          style={{
+            margin: "18px 0",
+            padding: "12px 16px",
+            borderRadius: 12,
+            background: "#fef2f2",
+            color: "#b91c1c",
+          }}
+        >
+          {loanActionError}
+        </div>
+      )}
 
-      {/* Summary Cards */}
-      <div className="summary-grid">
-        <SummaryCardsGrid summaryData={summaryDataList} />
-      </div>
-
-      <div className="dashboard-panels" style={{ marginTop: "-40px" }}>
-        <IncomeVsExpensesChart
-          title="Expenses Overview"
-          variant="expense"
-          data={chartData}
-          isLoading={loading}
-        />
-
-        <DonutChart
-          data={expenseBreakdownData}
-          totalExpenses={expenseDashboardData?.summary?.totalExpenses}
-          title="Expense Breakdown"
-        />
-      </div>
-
-      {/* ---------- Date-grouped ledger ---------- */}
-      <div className="ledger">
-        <h3 style={{ color: "var(--ink)", marginTop: "-20px" }}>
-          Expense Entries
-        </h3>
-
-        {grouped.length === 0 && (
-          <div className="ledger-empty">
-            <span>🌱</span>
-            <p>No spending yet — your jar is full.</p>
+      {activeTab === "expense" ? (
+        <>
+          {/* Summary Cards */}
+          <div className="summary-grid">
+            <SummaryCardsGrid summaryData={summaryDataList} />
           </div>
-        )}
-        {grouped.map((group) => (
-          <section key={group.key} className="ledger-group">
-            <header className="ledger-day">
-              <span className="day-label">{group.label}</span>
-              <span className="day-total">−{formatCurrency(group.total)}</span>
-            </header>
 
-            <ul className="ledger-list">
-              {group.items.map((item) => {
-                const meta = getMeta(item.subCategory);
+          <div className="dashboard-panels" style={{ marginTop: "-40px" }}>
+            <IncomeVsExpensesChart
+              title="Expenses Overview"
+              variant="expense"
+              data={chartData}
+              isLoading={loading}
+            />
 
-                return (
-                  <li key={item.id} className="ledger-row">
-                    <div className={`row-icon ${meta.tint}`}>{meta.emoji}</div>
+            <DonutChart
+              data={expenseBreakdownData}
+              totalExpenses={expenseDashboardData?.summary?.totalExpenses}
+              title="Expense Breakdown"
+            />
+          </div>
 
-                    <div className="row-main">
-                      <p className="row-title">
-                        {item.subCategory.replace(/\b\w/g, (c) =>
-                          c.toUpperCase(),
-                        )}
-                      </p>
+          {/* ---------- Date-grouped ledger ---------- */}
+          <div className="ledger">
+            <h3 style={{ color: "var(--ink)", marginTop: "-20px" }}>
+              Expense Entries
+            </h3>
 
-                      {item.notes && <p className="row-note">{item.notes}</p>}
-                    </div>
+            {grouped.length === 0 && (
+              <div className="ledger-empty">
+                <span>🌱</span>
+                <p>No spending yet — your jar is full.</p>
+              </div>
+            )}
+            {grouped.map((group) => (
+              <section key={group.key} className="ledger-group">
+                <header className="ledger-day">
+                  <span className="day-label">{group.label}</span>
+                  <span className="day-total">
+                    −{formatCurrency(group.total)}
+                  </span>
+                </header>
 
-                    <div className="row-right">
-                      <span className="row-amount expense">
-                        −{formatCurrency(item.amount)}
-                      </span>
+                <ul className="ledger-list">
+                  {group.items.map((item) => {
+                    const meta = getMeta(item.subCategory);
 
-                      <span className="row-created-by">
-                        By {item.createdByName || "You"}
-                      </span>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ))}
-      </div>
+                    return (
+                      <li key={item.id} className="ledger-row">
+                        <div className={`row-icon ${meta.tint}`}>
+                          {meta.emoji}
+                        </div>
+
+                        <div className="row-main">
+                          <p className="row-title">
+                            {item.subCategory.replace(/\b\w/g, (c) =>
+                              c.toUpperCase(),
+                            )}
+                          </p>
+
+                          {item.notes && (
+                            <p className="row-note">{item.notes}</p>
+                          )}
+                        </div>
+
+                        <div className="row-right">
+                          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                            <span className="row-amount expense">
+                              −{formatCurrency(item.amount)}
+                            </span>
+
+                            <button
+                              type="button"
+                              aria-label={`Delete expense ${item.subCategory}`}
+                              onClick={() => handleDeleteExpense(item)}
+                              style={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                width: 30,
+                                height: 30,
+                                borderRadius: 8,
+                                border: "1px solid rgba(239, 68, 68, 0.2)",
+                                background: "rgba(239, 68, 68, 0.06)",
+                                color: "#dc2626",
+                                cursor: "pointer",
+                                padding: 0,
+                              }}
+                              title="Delete expense"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+
+                          <span className="row-created-by">
+                            By {item.createdByName || "You"}
+                          </span>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ))}
+          </div>
+        </>
+      ) : (
+        <div className="loan-view">
+          {/* Loan Summary Cards */}
+          {loanSummary && (
+            <div className="summary-grid">
+              <SummaryCardsGrid
+                summaryData={[
+                  {
+                    icon: <Wallet size={22} />,
+                    label: "Total Lent",
+                    value: formatLoanAmount(loanSummary.totalLent),
+                    variant: "income",
+                    badge: "Overall",
+                  },
+                  {
+                    icon: <Receipt size={22} />,
+                    label: "Total Borrowed",
+                    value: formatLoanAmount(loanSummary.totalBorrowed),
+                    variant: "expense",
+                    badge: "Overall",
+                  },
+                  {
+                    icon: <TrendingUp size={22} />,
+                    label: "Pending to Receive",
+                    value: formatLoanAmount(loanSummary.totalPendingToReceive),
+                    variant: "savings",
+                    badge: "Pending",
+                  },
+                  {
+                    icon: <ReceiptText size={22} />,
+                    label: "Pending to Pay",
+                    value: formatLoanAmount(loanSummary.totalPendingToPay),
+                    variant: "balance",
+                    badge: "Pending",
+                  },
+                ]}
+              />
+            </div>
+          )}
+
+          {/* Loan Type Filters */}
+          <div className="flex gap-2 my-4">
+            <button
+              onClick={() => setLoanTypeFilter("all")}
+              className={`px-4 py-2 rounded-full text-sm ${loanTypeFilter === "all" ? "bg-emerald-50 border border-emerald-200 text-emerald-700" : "bg-white border border-border text-muted-foreground"}`}
+            >
+              All
+            </button>
+            <button
+              onClick={() => setLoanTypeFilter("lent")}
+              className={`px-4 py-2 rounded-full text-sm ${loanTypeFilter === "lent" ? "bg-emerald-50 border border-emerald-200 text-emerald-700" : "bg-white border border-border text-muted-foreground"}`}
+            >
+              Lent
+            </button>
+            <button
+              onClick={() => setLoanTypeFilter("borrowed")}
+              className={`px-4 py-2 rounded-full text-sm ${loanTypeFilter === "borrowed" ? "bg-emerald-50 border border-emerald-200 text-emerald-700" : "bg-white border border-border text-muted-foreground"}`}
+            >
+              Borrowed
+            </button>
+          </div>
+
+          {/* Loan Table */}
+          {loanLoading ? (
+            <div style={{ textAlign: "center", padding: "40px" }}>
+              <p style={{ color: "var(--ink)" }}>Loading loans...</p>
+            </div>
+          ) : visibleLoans.length === 0 ? (
+            <div className="ledger-empty">
+              <span>💰</span>
+              <p>No loans yet. Click "Add Loan" to get started.</p>
+            </div>
+          ) : (
+            <div
+              style={{
+                overflowX: "auto",
+                backgroundColor: "white",
+                borderRadius: "12px",
+                border: "1px solid var(--border)",
+                boxShadow: "0 1px 3px rgba(0, 0, 0, 0.08)",
+              }}
+            >
+              <table
+                style={{
+                  width: "100%",
+                  borderCollapse: "collapse",
+                  marginTop: "0",
+                }}
+              >
+                <thead>
+                  <tr
+                    style={{
+                      borderBottom: "2px solid var(--border)",
+                      backgroundColor: "var(--secondary-50)",
+                    }}
+                  >
+                    <th
+                      style={{
+                        textAlign: "left",
+                        padding: "16px",
+                        color: "var(--ink)",
+                        fontWeight: "600",
+                        fontSize: "14px",
+                      }}
+                    >
+                      Person
+                    </th>
+                    <th
+                      style={{
+                        textAlign: "left",
+                        padding: "16px",
+                        color: "var(--ink)",
+                        fontWeight: "600",
+                        fontSize: "14px",
+                      }}
+                    >
+                      Type
+                    </th>
+                    <th
+                      style={{
+                        textAlign: "right",
+                        padding: "16px",
+                        color: "var(--ink)",
+                        fontWeight: "600",
+                        fontSize: "14px",
+                      }}
+                    >
+                      Amount
+                    </th>
+                    <th
+                      style={{
+                        textAlign: "right",
+                        padding: "16px",
+                        color: "var(--ink)",
+                        fontWeight: "600",
+                        fontSize: "14px",
+                      }}
+                    >
+                      Settled
+                    </th>
+                    <th
+                      style={{
+                        textAlign: "right",
+                        padding: "16px",
+                        color: "var(--ink)",
+                        fontWeight: "600",
+                        fontSize: "14px",
+                      }}
+                    >
+                      Remaining
+                    </th>
+                    <th
+                      style={{
+                        textAlign: "center",
+                        padding: "16px",
+                        color: "var(--ink)",
+                        fontWeight: "600",
+                        fontSize: "14px",
+                      }}
+                    >
+                      Payment Status
+                    </th>
+                    <th
+                      style={{
+                        textAlign: "center",
+                        padding: "16px",
+                        color: "var(--ink)",
+                        fontWeight: "600",
+                        fontSize: "14px",
+                      }}
+                    >
+                      Loan Status
+                    </th>
+                    <th
+                      style={{
+                        textAlign: "center",
+                        padding: "16px",
+                        color: "var(--ink)",
+                        fontWeight: "600",
+                        fontSize: "14px",
+                      }}
+                    >
+                      Due Date
+                    </th>
+                    <th
+                      style={{
+                        textAlign: "center",
+                        padding: "16px",
+                        color: "var(--ink)",
+                        fontWeight: "600",
+                        fontSize: "14px",
+                      }}
+                    >
+                      Actions
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visibleLoans.map((loan, index) => (
+                    <tr
+                      key={loan._id}
+                      style={{
+                        borderBottom: "1px solid var(--border)",
+                        backgroundColor:
+                          index % 2 === 0 ? "white" : "var(--secondary-50)",
+                        transition: "background-color 0.2s",
+                      }}
+                      onMouseEnter={(e) => {
+                        (
+                          e.currentTarget as HTMLTableRowElement
+                        ).style.backgroundColor = "var(--secondary-40)";
+                      }}
+                      onMouseLeave={(e) => {
+                        (
+                          e.currentTarget as HTMLTableRowElement
+                        ).style.backgroundColor =
+                          index % 2 === 0 ? "white" : "var(--secondary-50)";
+                      }}
+                    >
+                      <td style={{ padding: "16px", color: "var(--ink)" }}>
+                        {loan.personName}
+                      </td>
+                      <td style={{ padding: "16px" }}>
+                        <span
+                          style={{
+                            padding: "6px 12px",
+                            borderRadius: "6px",
+                            fontSize: "12px",
+                            fontWeight: "600",
+                            backgroundColor:
+                              loan.type === "lent" ? "#ecfdf5" : "#f0f9ff",
+                            color: loan.type === "lent" ? "#047857" : "#0369a1",
+                            display: "inline-block",
+                          }}
+                        >
+                          {loan.type.charAt(0).toUpperCase() +
+                            loan.type.slice(1)}
+                        </span>
+                      </td>
+                      <td
+                        style={{
+                          textAlign: "right",
+                          padding: "16px",
+                          color: "var(--ink)",
+                          fontWeight: "600",
+                        }}
+                      >
+                        {formatLoanAmount(loan.amount)}
+                      </td>
+                      <td
+                        style={{
+                          textAlign: "right",
+                          padding: "16px",
+                          color: "var(--ink)",
+                        }}
+                      >
+                        {formatLoanAmount(loan.amountSettled)}
+                      </td>
+                      <td
+                        style={{
+                          textAlign: "right",
+                          padding: "16px",
+                          color: "var(--ink)",
+                          fontWeight: "700",
+                          fontSize: "15px",
+                        }}
+                      >
+                        {formatLoanAmount(loan.amount - loan.amountSettled)}
+                      </td>
+                      <td style={{ textAlign: "center", padding: "16px" }}>
+                        <span
+                          className={`px-2 py-1 rounded text-xs font-medium ${getLoanStatusClass(loan.status)}`}
+                        >
+                          {loan.status.charAt(0).toUpperCase() +
+                            loan.status.slice(1)}
+                        </span>
+                      </td>
+                      <td style={{ textAlign: "center", padding: "16px" }}>
+                        <span
+                          className={`px-2 py-1 rounded text-xs font-medium ${getLoanStatusClass(loan.status)}`}
+                        >
+                          {loan.loanStatus.charAt(0).toUpperCase() +
+                            loan.loanStatus.slice(1)}
+                        </span>
+                      </td>
+                      <td
+                        style={{
+                          textAlign: "center",
+                          padding: "16px",
+                          color: "var(--ink)",
+                        }}
+                      >
+                        {loan.dueDate
+                          ? new Date(loan.dueDate).toLocaleDateString("en-IN")
+                          : "—"}
+                      </td>
+                      <td style={{ textAlign: "center", padding: "16px" }}>
+                        <div className="flex gap-2 justify-center">
+                          {loan.loanStatus === "open" && (
+                            <>
+                              <button
+                                onClick={() => handleOpenRepaymentModal(loan)}
+                                style={{
+                                  padding: "8px 12px",
+                                  fontSize: "12px",
+                                  fontWeight: "600",
+                                  backgroundColor: "#059669",
+                                  color: "white",
+                                  border: "none",
+                                  borderRadius: "20px",
+                                  cursor: "pointer",
+                                  transition: "opacity 0.2s",
+                                }}
+                                onMouseEnter={(e) => {
+                                  (
+                                    e.currentTarget as HTMLButtonElement
+                                  ).style.opacity = "0.9";
+                                }}
+                                onMouseLeave={(e) => {
+                                  (
+                                    e.currentTarget as HTMLButtonElement
+                                  ).style.opacity = "1";
+                                }}
+                              >
+                                Repay
+                              </button>
+                              <button
+                                onClick={() => handleCloseLoan(loan)}
+                                style={{
+                                  padding: "8px 12px",
+                                  fontSize: "12px",
+                                  fontWeight: "600",
+                                  backgroundColor: "#44efde",
+                                  color: "white",
+                                  border: "none",
+                                  borderRadius: "20px",
+                                  cursor: "pointer",
+                                  transition: "opacity 0.2s",
+                                }}
+                                onMouseEnter={(e) => {
+                                  (
+                                    e.currentTarget as HTMLButtonElement
+                                  ).style.opacity = "0.9";
+                                }}
+                                onMouseLeave={(e) => {
+                                  (
+                                    e.currentTarget as HTMLButtonElement
+                                  ).style.opacity = "1";
+                                }}
+                              >
+                                Close
+                              </button>
+                              <button
+                                onClick={() => alert("Edit coming soon")}
+                                style={{
+                                  padding: "8px 12px",
+                                  fontSize: "12px",
+                                  fontWeight: "600",
+                                  backgroundColor: "#f59e0b",
+                                  color: "white",
+                                  border: "none",
+                                  borderRadius: "20px",
+                                  cursor: "pointer",
+                                  transition: "opacity 0.2s",
+                                }}
+                                onMouseEnter={(e) => {
+                                  (
+                                    e.currentTarget as HTMLButtonElement
+                                  ).style.opacity = "0.9";
+                                }}
+                                onMouseLeave={(e) => {
+                                  (
+                                    e.currentTarget as HTMLButtonElement
+                                  ).style.opacity = "1";
+                                }}
+                              >
+                                Edit
+                              </button>
+                            </>
+                          )}
+                          <button
+                            onClick={() => handleViewRepayments(loan)}
+                            title="View history"
+                            style={{
+                              padding: "8px 10px",
+                              fontSize: "12px",
+                              fontWeight: "600",
+                              backgroundColor: "#64748b",
+                              color: "white",
+                              border: "none",
+                              borderRadius: "20px",
+                              cursor: "pointer",
+                              transition: "opacity 0.2s",
+                              display: "flex",
+                              alignItems: "center",
+                              gap: "6px",
+                            }}
+                          >
+                            <Eye size={14} />
+                            History
+                          </button>
+
+                          <button
+                            onClick={() => handleDeleteLoan(loan)}
+                            style={{
+                              padding: "8px 12px",
+                              fontSize: "12px",
+                              fontWeight: "600",
+                              backgroundColor: "#ef4444",
+                              color: "white",
+                              border: "none",
+                              borderRadius: "20px",
+                              cursor: "pointer",
+                              transition: "opacity 0.2s",
+                            }}
+                            onMouseEnter={(e) => {
+                              (
+                                e.currentTarget as HTMLButtonElement
+                              ).style.opacity = "0.9";
+                            }}
+                            onMouseLeave={(e) => {
+                              (
+                                e.currentTarget as HTMLButtonElement
+                              ).style.opacity = "1";
+                            }}
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {/* Loan Pagination */}
+          {loanPagination && loanPagination.totalPages > 1 && (
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "center",
+                alignItems: "center",
+                gap: "8px",
+                marginTop: "24px",
+                marginBottom: "24px",
+              }}
+            >
+              <button
+                onClick={() => setLoanPage((p) => Math.max(1, p - 1))}
+                disabled={loanPage === 1}
+                style={{
+                  padding: "8px 12px",
+                  border: "1px solid var(--border)",
+                  borderRadius: "4px",
+                  cursor: loanPage === 1 ? "not-allowed" : "pointer",
+                  opacity: loanPage === 1 ? 0.5 : 1,
+                  color: "var(--ink)",
+                }}
+              >
+                Previous
+              </button>
+              {Array.from(
+                { length: loanPagination.totalPages },
+                (_, i) => i + 1,
+              ).map((page) => (
+                <button
+                  key={page}
+                  onClick={() => setLoanPage(page)}
+                  style={{
+                    padding: "8px 12px",
+                    border:
+                      loanPage === page
+                        ? "2px solid #059669"
+                        : "1px solid var(--border)",
+                    borderRadius: "4px",
+                    backgroundColor:
+                      loanPage === page ? "#ecfdf5" : "transparent",
+                    color: loanPage === page ? "#059669" : "var(--ink)",
+                    fontWeight: loanPage === page ? "600" : "400",
+                    cursor: "pointer",
+                  }}
+                >
+                  {page}
+                </button>
+              ))}
+              <button
+                onClick={() =>
+                  setLoanPage((p) => Math.min(loanPagination.totalPages, p + 1))
+                }
+                disabled={loanPage === loanPagination.totalPages}
+                style={{
+                  padding: "8px 12px",
+                  border: "1px solid var(--border)",
+                  borderRadius: "4px",
+                  cursor:
+                    loanPage === loanPagination.totalPages
+                      ? "not-allowed"
+                      : "pointer",
+                  opacity: loanPage === loanPagination.totalPages ? 0.5 : 1,
+                  color: "var(--ink)",
+                }}
+              >
+                Next
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       {isModalOpen && (
         <Modal
@@ -638,6 +1408,54 @@ export default function ExpensePage() {
           </div>
         </Modal>
       )}
+
+      {isLoanModalOpen && (
+        <Modal
+          title="Add Loan"
+          onClose={() => setIsLoanModalOpen(false)}
+          modalStyle={{ width: "500px", maxHeight: "85vh" }}
+          contentStyle={{ maxHeight: "calc(85vh - 110px)", overflowY: "auto" }}
+        >
+          <LoanForm
+            onSubmit={(data) => {
+              handleCreateLoan(data);
+            }}
+            onClose={() => setIsLoanModalOpen(false)}
+            loading={loanSubmitLoading}
+          />
+        </Modal>
+      )}
+
+      {isRepaymentModalOpen && selectedLoanForRepayment && (
+        <Modal
+          title={`Add Repayment for ${selectedLoanForRepayment.personName}`}
+          onClose={() => setIsRepaymentModalOpen(false)}
+          modalStyle={{ width: "500px", maxHeight: "85vh" }}
+          contentStyle={{ maxHeight: "calc(85vh - 110px)", overflowY: "auto" }}
+        >
+          <RepaymentForm
+            loan={selectedLoanForRepayment}
+            onSubmit={(data) => {
+              handleCreateRepayment(data);
+            }}
+            onClose={() => setIsRepaymentModalOpen(false)}
+            loading={repaymentLoading}
+          />
+        </Modal>
+      )}
+
+      <RepaymentHistoryDrawer
+        open={isRepaymentHistoryOpen}
+        loan={selectedLoanForRepayment}
+        loading={repaymentsLoading}
+        repayments={repayments}
+        onClose={() => {
+          setIsRepaymentHistoryOpen(false)
+          setRepayments(null)
+          setSelectedLoanForRepayment(null)
+        }}
+      />
+
     </section>
   );
 }

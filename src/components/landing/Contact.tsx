@@ -11,7 +11,7 @@ export function Contact() {
         <div className="min-w-0">
           <Reveal>
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Contact</p>
-            <h2 className="mt-3 text-3xl font-extrabold sm:text-4xl" style={{ color: "var(--text)" }}>
+            <h2 style={{ color: "var(--text)" }} className="mt-3 text-3xl font-extrabold sm:text-4xl">
               Start your family&apos;s nest today
             </h2>
             <p className="mt-4 max-w-md text-base leading-relaxed text-muted-foreground">
@@ -55,7 +55,7 @@ export function Contact() {
                 <input
                   required
                   className="mt-1.5 w-full rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm outline-none transition-shadow focus:ring-2 focus:ring-ring"
-                  placeholder="Muthu A"
+                  placeholder="Swathi M"
                 />
               </label>
               <label className="block min-w-0">

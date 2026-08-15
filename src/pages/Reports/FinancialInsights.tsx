@@ -45,7 +45,7 @@ export default function FinancialInsights({
             <div className="insight-content">
               <h4 style={{ color: "var(--ink)" }}>Average Monthly Income</h4>
               <p className="insight-value" style={{ color: "var(--ink)" }}>{formatCurrency(averageIncome)}</p>
-              <span>Income earned per month</span>
+              <span style={{ color: "var(--ink)" }}>Income earned per month</span>
             </div>
           </div>
 
@@ -57,7 +57,7 @@ export default function FinancialInsights({
             <div className="insight-content">
               <h4 style={{ color: "var(--ink)" }}>Average Monthly Expense</h4>
               <p className="insight-value" style={{ color: "var(--ink)" }}>{formatCurrency(averageExpense)}</p>
-              <span>Average spending every month</span>
+              <span style={{ color: "var(--ink)" }}>Average spending every month</span>
             </div>
           </div>
 
@@ -73,7 +73,7 @@ export default function FinancialInsights({
                 {highestExpenseMonth.month || "-"}
               </p>
 
-              <span>
+              <span style={{ color: "var(--ink)" }}>
                 {highestExpenseMonth.month
                   ? formatCurrency(highestExpenseMonth.expense)
                   : "No expense data"}
@@ -93,7 +93,7 @@ export default function FinancialInsights({
                 {highestSavingsMonth.month || "-"}
               </p>
 
-              <span>
+              <span style={{ color: "var(--ink)" }}>
                 {highestSavingsMonth.month
                   ? formatCurrency(highestSavingsMonth.savings)
                   : "No savings data"}
@@ -111,7 +111,7 @@ export default function FinancialInsights({
 
               <p className="insight-value" style={{ color: "var(--ink)" }}>{monthsCount} Months</p>
 
-              <span>Financial data analyzed</span>
+              <span style={{ color: "var(--ink)" }}>Financial data analyzed</span>
             </div>
           </div>
         </div>

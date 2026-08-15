@@ -1,12 +1,17 @@
-import { UserPlus, ShieldCheck, Activity, Sprout } from "lucide-react";
+import { UserPlus, ShieldCheck, Activity, RefreshCw } from "lucide-react";
 import { Reveal } from "./Reveal";
 
 const members = [
-  { initial: "M", name: "Muthu A", email: "muthu@nestledger.app", role: "Owner", joined: "17 Jun" },
-  { initial: "S", name: "Swathi", email: "swathi@nestledger.app", role: "Member", joined: "30 Jun" },
-  // { initial: "S", name: "Shanthi", email: "shanthi@nestledger.app", role: "Member", joined: "12 Jul" },
-  // { initial: "A", name: "Anuradha", email: "anuradha@nestledger.app", role: "Member", joined: "12 Jul" },
+  { initial: "S", name: "Swathi", email: "swathi@nestledger.app", role: "Family admin", joined: "30 Jun" },
+  { initial: "M", name: "Muthu A", email: "muthu@nestledger.app", role: "Member", joined: "17 Jun" },
 ];
+
+const activity = [
+  ["Swathi logged Groceries ₹1,240", "2 min ago"],
+  ["Electricity bill marked paid", "1 hr ago"],
+  ["Ravi viewed the September report", "Today"],
+];
+
 
 export function FamilyCollaboration() {
   return (
@@ -51,19 +56,32 @@ export function FamilyCollaboration() {
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">
               Family collaboration
             </p>
-            <h2 className="mt-3 text-3xl font-extrabold sm:text-4xl" style={{ color: "var(--text)" }}>Stronger together</h2>
+            <h2 style={{ color: "var(--text)" }} className="mt-3 text-3xl font-extrabold sm:text-4xl">Stronger together</h2>
             <p className="mt-4 text-base leading-relaxed text-muted-foreground">
-              Invite your family with a code, assign roles, and build better money habits as one
-              team. Everyone sees the shared picture — nobody sees more than they should.
+              Create a private space for your household and invite your spouse, parents or teenage
+              children with a secure code. Everyone sees the shared picture — nobody sees more than
+              their role allows.
             </p>
           </Reveal>
 
           <div className="mt-8 grid gap-4 sm:grid-cols-2">
             {[
-              { icon: UserPlus, t: "Invite by code", d: "Join a nest in seconds, no setup calls." },
-              { icon: ShieldCheck, t: "Role controls", d: "Owner and member permissions built in." },
-              { icon: Activity, t: "Recent activity", d: "See who added what, and when." },
-              { icon: Sprout, t: "Shared habits", d: "Goals that the whole family pushes on." },
+              { icon: UserPlus, t: "Secure invite codes", d: "Join a nest in seconds, no setup calls." },
+              {
+                icon: ShieldCheck,
+                t: "Admin, member, viewer",
+                d: "Full control, everyday logging, or read-only access.",
+              },
+              {
+                icon: RefreshCw,
+                t: "Instant real-time sync",
+                d: "A grocery run logged here appears everywhere at once.",
+              },
+              {
+                icon: Activity,
+                t: "Transparent activity feed",
+                d: "A live timeline of who added what, and when.",
+              },
             ].map(({ icon: Icon, t, d }, i) => (
               <Reveal key={t} delay={i * 70}>
                 <div className="rounded-2xl border border-border bg-card p-4">
@@ -74,6 +92,26 @@ export function FamilyCollaboration() {
               </Reveal>
             ))}
           </div>
+
+          <Reveal delay={200}>
+            <div className="mt-6 rounded-2xl border border-border bg-card p-5">
+              <p className="text-xs font-bold uppercase tracking-wide text-primary">
+                Recent activity
+              </p>
+              <ul className="mt-3 space-y-2.5">
+                {activity.map(([text, when]) => (
+                  <li
+                    key={text}
+                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 text-xs"
+                  >
+                    <span className="truncate text-secondary-foreground">{text}</span>
+                    <span className="shrink-0 text-muted-foreground">{when}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </Reveal>
+
         </div>
       </div>
     </section>

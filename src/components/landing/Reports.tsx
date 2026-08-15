@@ -21,11 +21,18 @@ export function Reports() {
   return (
     <section id="reports" className="mx-auto max-w-6xl scroll-mt-24 px-5 py-24">
       <Reveal>
-        <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Reports</p>
-        <h2 className="mt-3 max-w-lg text-3xl font-extrabold sm:text-4xl" style={{ color: "var(--text)" }}>
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">
+          Deep reports & trends
+        </p>
+        <h2 style={{ color: "var(--text)" }} className="mt-3 max-w-lg text-3xl font-extrabold sm:text-4xl">
           Spending insights, written in plain numbers
         </h2>
+        <p className="mt-4 max-w-xl text-base leading-relaxed text-muted-foreground">
+          Historical cash flow across 6-month and annual windows, your highest expense and best
+          savings months, plus pivot tables to filter by month, category and payment channel.
+        </p>
       </Reveal>
+
 
       <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map(({ icon: Icon, label, value, delta }, i) => (

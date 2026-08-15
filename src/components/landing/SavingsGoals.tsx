@@ -13,10 +13,15 @@ export function SavingsGoals() {
     <section id="goals" className="mx-auto max-w-6xl scroll-mt-24 px-5 py-24">
       <Reveal>
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Savings goals</p>
-        <h2 className="mt-3 max-w-lg text-3xl font-extrabold sm:text-4xl" style={{ color: "var(--text)" }}>
+        <h2 style={{ color: "var(--text)" }} className="mt-3 max-w-lg text-3xl font-extrabold sm:text-4xl">
           Give every rupee somewhere to go
         </h2>
+        <p className="mt-4 max-w-xl text-base leading-relaxed text-muted-foreground">
+          Set a target amount and date — Nest Ledger calculates the exact monthly contribution to
+          get there, logs every top-up, and keeps goals sorted as active, paused or completed.
+        </p>
       </Reveal>
+
 
       <div className="mt-12 grid gap-4 sm:grid-cols-2">
         {goals.map(({ icon: Icon, name, saved, target, pct }, i) => (
@@ -41,7 +46,7 @@ export function SavingsGoals() {
                 />
               </div>
 
-              <p className="mt-3 text-sm text-muted-foreground" style={{marginTop:'10px'}}>
+              <p className="mt-3 text-sm text-muted-foreground">
                 <span className="font-semibold text-secondary-foreground">{saved}</span> saved of{" "}
                 {target}
               </p>

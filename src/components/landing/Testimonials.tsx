@@ -5,13 +5,13 @@ const testimonials = [
   {
     quote:
       "We used to argue about money once a month. Now we just open Nest Ledger together on Sunday and the numbers do the talking.",
-    name: "Muthu A.",
+    name: "Swathi M.",
     role: "Family owner, Chennai",
   },
   {
     quote:
       "The investment tracker pulled my SIPs, gold and FDs into one view. First time I actually knew our net worth.",
-    name: "Swathi R.",
+    name: "Muthu A",
     role: "Product designer",
   },
   {
@@ -27,7 +27,7 @@ export function Testimonials() {
     <section className="mx-auto max-w-6xl px-5 py-24">
       <Reveal>
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Testimonials</p>
-        <h2 className="mt-3 max-w-lg text-3xl font-extrabold sm:text-4xl" style={{ color: "var(--text)" }}>
+        <h2 style={{ color: "var(--text)" }} className="mt-3 max-w-lg text-3xl font-extrabold sm:text-4xl">
           Families who stopped guessing
         </h2>
       </Reveal>

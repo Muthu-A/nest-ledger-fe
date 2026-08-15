@@ -16,7 +16,7 @@ export function Hero() {
             </Reveal>
 
             <Reveal delay={80}>
-              <h1 className="mt-6 text-[2.6rem] font-extrabold leading-[1.05] sm:text-6xl" style={{ color: "var(--text)" }}>
+              <h1 style={{ color: "var(--text)" }} className="mt-6 text-[2.6rem] font-extrabold leading-[1.05] sm:text-6xl">
                 Manage your family&apos;s{" "}
                 <span className="text-gradient-leaf">wealth smarter.</span>
               </h1>
@@ -62,12 +62,12 @@ export function Hero() {
               </dl>
             </Reveal>
 
-            {/* <Reveal delay={400}>
+            <Reveal delay={400}>
               <p className="mt-6 inline-flex items-center gap-2 text-xs text-muted-foreground">
                 <ShieldCheck className="h-4 w-4 text-primary" />
                 Bank-grade encryption. Your data never leaves your nest.
               </p>
-            </Reveal> */}
+            </Reveal>
           </div>
 
           <Reveal delay={200} className="min-w-0">

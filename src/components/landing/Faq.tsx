@@ -37,7 +37,7 @@ export function Faq() {
       <div className="mx-auto max-w-3xl px-5">
         <Reveal>
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">FAQ</p>
-          <h2 className="mt-3 text-3xl font-extrabold sm:text-4xl" style={{ color: "var(--text)" }}>Questions families ask</h2>
+          <h2 style={{ color: "var(--text)" }} className="mt-3 text-3xl font-extrabold sm:text-4xl">Questions families ask</h2>
         </Reveal>
 
         <div className="mt-10 space-y-3">

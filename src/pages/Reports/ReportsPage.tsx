@@ -33,7 +33,7 @@ export default function ReportsPage() {
     String(new Date().getFullYear()),
   );
 
-  const { data: goalsResp }:any = useQuery({
+  const { data: goalsResp }: any = useQuery({
     queryKey: ["goals"],
     queryFn: () => goalService.getAllGoals(),
   });
@@ -174,8 +174,13 @@ export default function ReportsPage() {
     <section className="page reports-page">
       <div className="page-header">
         <div>
-          <p className="eyebrow">Reports</p>
-          <h1 style={{ color: "var(--ink)" }}>Spending insights</h1>
+          <p className="eyebrow" style={{ color: "var(--ink)" }}>
+            Financial Reports
+          </p>
+          <h1 className="page-description" style={{ color: "var(--ink)" }}>
+            Understand your family's financial trends, spending patterns,
+            savings, and investments.
+          </h1>
         </div>
         <div className="month-selector">
           <div className="month-picker-wrapper">
@@ -221,9 +226,7 @@ export default function ReportsPage() {
       </div>
 
       <div className="dashboard-panels">
-        <BudgetOverviewComponent
-          selectedMonth={selectedMonth}
-        />
+        <BudgetOverviewComponent selectedMonth={selectedMonth} />
 
         <RecentTransactionsComponent
           height="480px"
@@ -266,9 +269,15 @@ export default function ReportsPage() {
                 {reports.map((report: Report) => (
                   <tr key={report.month}>
                     <td>{report.month}</td>
-                    <td style={{color:'#16a34a'}}>{formatCurrency(report.income)}</td>
-                    <td style={{color:'#dc2626'}}>{formatCurrency(report.expense)}</td>
-                    <td style={{color:'#28e3e7'}}>{formatCurrency(report.savings)}</td>
+                    <td style={{ color: "#16a34a" }}>
+                      {formatCurrency(report.income)}
+                    </td>
+                    <td style={{ color: "#dc2626" }}>
+                      {formatCurrency(report.expense)}
+                    </td>
+                    <td style={{ color: "#28e3e7" }}>
+                      {formatCurrency(report.savings)}
+                    </td>
                   </tr>
                 ))}
               </tbody>

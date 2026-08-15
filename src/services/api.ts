@@ -1,3 +1,5 @@
+import { toast } from '../lib/toast'
+
 const API_BASE = 'http://localhost:5001/api'
 
 type QueryParams = Record<string, string | number | boolean | undefined>
@@ -46,11 +48,28 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
 
   if (!response.ok) {
     const message = payload?.message || text || response.statusText
+    toast.error('Request failed', message)
     throw new Error(message)
   }
 
+  const methodLabel = (options.method || 'GET').toUpperCase()
+  const methodMessage: Record<string, string> = {
+    POST: 'Added successfully',
+    PUT: 'Updated successfully',
+    PATCH: 'Updated successfully',
+    DELETE: 'Deleted successfully',
+  }
+
   if (payload && typeof payload === 'object' && 'success' in payload && 'data' in payload) {
-    return payload.data as T
+    const data = payload.data as T
+    if (methodLabel !== 'GET' && methodMessage[methodLabel]) {
+      toast.success(methodMessage[methodLabel])
+    }
+    return data
+  }
+
+  if (methodLabel !== 'GET' && methodMessage[methodLabel]) {
+    toast.success(methodMessage[methodLabel])
   }
 
   return payload ?? ({} as T)

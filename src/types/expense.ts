@@ -1,6 +1,6 @@
 export interface Expense {
   createdByName?: string;
-  id: string
+  _id: string
   category: string
   subCategory: string
   amount: number

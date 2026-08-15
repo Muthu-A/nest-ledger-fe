@@ -32,11 +32,11 @@ export default function InviteModal({ open, onClose, onInvite }: Props) {
       <form onSubmit={submit} className="space-y-4">
         <div>
           <label className="block text-sm">Email</label>
-          <input className="input" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <input className="input" value={email} onChange={(e) => setEmail(e.target.value)} disabled={loading} />
         </div>
         <div className="flex justify-end space-x-2">
-          <button type="button" className="button secondary" onClick={onClose}>Cancel</button>
-          <Button text="Send invite" onClick={submit as any} loading={loading} />
+          <button type="button" className="button secondary" onClick={onClose} disabled={loading}>Cancel</button>
+          <Button text="Send invite" loadingText="Sending..." onClick={submit as any} loading={loading} />
         </div>
       </form>
     </Modal>

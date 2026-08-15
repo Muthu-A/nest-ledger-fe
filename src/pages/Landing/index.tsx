@@ -10,19 +10,35 @@ import { Testimonials } from "../../components/landing/Testimonials";
 import { Faq } from "../../components/landing/Faq";
 import { Contact } from "../../components/landing/Contact";
 import { SiteFooter } from "../../components/landing/SiteFooter";
+import { MoneyFlow } from "../../components/landing/MoneyFlow";
+import { Loans } from "../../components/landing/Loans";
+import { BudgetsBills } from "../../components/landing/BudgetsBills";
+import { Investments } from "../../components/landing/Investments";
+import { AiAdvisor } from "../../components/landing/AiAdvisor";
+import { VoiceAssistant } from "../../components/landing/VoiceAssistant";
+import { Security } from "../../components/landing/Security";
+import { Comparison } from "../../components/landing/Comparison";
 
 export default function LandingPage() {
   return (
     <div className="min-h-screen bg-background">
       <SiteHeader />
       <main>
-        <Hero />
+       <Hero />
         <Features />
         <DashboardPreview />
         <SavingsGoals />
         <FamilyCollaboration />
+        <MoneyFlow />
+        <Loans />
+        <BudgetsBills />
+        <Investments />
+        <AiAdvisor />
+        <VoiceAssistant />
         <Reports />
         <PwaSupport />
+        <Security />
+        <Comparison />
         <Testimonials />
         <Faq />
         <Contact />

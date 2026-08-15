@@ -18,7 +18,7 @@ const navItems = [
   { label: "Dashboard", to: "/dashboard", icon: LayoutDashboard },
   { label: "Income", to: "/income", icon: HandCoins },
   { label: "Investments", to: "/investments", icon: PiggyBank },
-  { label: "Expenses", to: "/expenses", icon: Receipt },
+  { label: "Expenses & Loans", to: "/expenses", icon: Receipt },
   { label: "Goals", to: "/goals", icon: GoalIcon },
   { label: "Bills & Reminders", to: "/bills", icon: FileText },
   { label: "Budget", to: "/budget", icon: PieChart },
