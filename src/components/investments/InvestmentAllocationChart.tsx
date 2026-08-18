@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts'
 import type { InvestmentAllocationPoint } from '../../types/investment'
 
@@ -7,11 +8,15 @@ interface InvestmentAllocationChartProps {
   data: InvestmentAllocationPoint[];
 }
 
-export default function InvestmentAllocationChart({ data }: InvestmentAllocationChartProps) {
+import { CompactErrorBoundary } from '../common/ErrorBoundary'
+
+function InnerInvestmentAllocationChart({ data }: InvestmentAllocationChartProps) {
+  const { t } = useTranslation()
+
   if (!data || data.length === 0) {
     return (
       <div className="panel empty-chart-panel">
-        <p>No allocation data available.</p>
+        <p>{t('investments.noAllocationDataAvailable')}</p>
       </div>
     )
   }
@@ -19,7 +24,7 @@ export default function InvestmentAllocationChart({ data }: InvestmentAllocation
   return (
     <div className="panel investment-allocation-chart-panel">
       <div className="panel-header">
-        <h3>Investment Allocation</h3>
+        <h3>{t('investments.investmentAllocation')}</h3>
       </div>
       <div className="investment-allocation-chart-body">
         <ResponsiveContainer width="100%" height={320}>
@@ -54,5 +59,13 @@ export default function InvestmentAllocationChart({ data }: InvestmentAllocation
         ))}
       </div>
     </div>
+  )
+}
+
+export default function InvestmentAllocationChart(props: InvestmentAllocationChartProps) {
+  return (
+    <CompactErrorBoundary pageName="Investment allocation">
+      <InnerInvestmentAllocationChart {...props} />
+    </CompactErrorBoundary>
   )
 }

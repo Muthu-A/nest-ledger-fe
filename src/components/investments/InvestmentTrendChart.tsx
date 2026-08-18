@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts'
 import type { InvestmentTrendPoint } from '../../types/investment'
 
@@ -5,11 +6,15 @@ interface PortfolioTrendChartProps {
   data: InvestmentTrendPoint[];
 }
 
-export default function InvestmentTrendChart({ data }: PortfolioTrendChartProps) {
+import { CompactErrorBoundary } from '../common/ErrorBoundary'
+
+function InnerInvestmentTrendChart({ data }: PortfolioTrendChartProps) {
+  const { t } = useTranslation()
+
   if (!data || data.length === 0) {
     return (
       <div className="panel empty-chart-panel">
-        <p>No trend data available.</p>
+        <p>{t('investments.noTrendDataAvailable')}</p>
       </div>
     )
   }
@@ -17,7 +22,7 @@ export default function InvestmentTrendChart({ data }: PortfolioTrendChartProps)
   return (
     <div className="panel investment-trend-chart-panel">
       <div className="panel-header">
-        <h3>Monthly Investment Trend</h3>
+        <h3>{t('investments.monthlyInvestmentTrend')}</h3>
       </div>
 
       <div className="investment-trend-chart-body">
@@ -34,11 +39,19 @@ export default function InvestmentTrendChart({ data }: PortfolioTrendChartProps)
             <YAxis tickLine={false} axisLine={false} formatter={(value) => `₹${value / 1000}k`} />
             <Tooltip formatter={(value: number) => `₹${value.toLocaleString()}`} />
             <Legend verticalAlign="top" height={36} />
-            <Area type="monotone" dataKey="invested" stroke="#16A34A" fillOpacity={1} fill="url(#investmentTrendGradient)" name="Invested" />
-            <Area type="monotone" dataKey="currentValue" stroke="#22C55E" fillOpacity={0.2} fill="#22C55E" name="Current Value" />
+            <Area type="monotone" dataKey="invested" stroke="#16A34A" fillOpacity={1} fill="url(#investmentTrendGradient)" name={t('investments.invested')} />
+            <Area type="monotone" dataKey="currentValue" stroke="#22C55E" fillOpacity={0.2} fill="#22C55E" name={t('investments.currentValue')} />
           </AreaChart>
         </ResponsiveContainer>
       </div>
     </div>
+  )
+}
+
+export default function InvestmentTrendChart(props: PortfolioTrendChartProps) {
+  return (
+    <CompactErrorBoundary pageName="Investment trend">
+      <InnerInvestmentTrendChart {...props} />
+    </CompactErrorBoundary>
   )
 }

@@ -1,10 +1,43 @@
-import { Menu } from "lucide-react";
+import { Menu, Globe } from "lucide-react";
+import { useEffect, useState } from 'react';
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import useAuth from "../../hooks/useAuth";
 import ReportBugBanner from "./Reportbugbanner";
 
 export default function Header({ onMenuClick }: any) {
   const auth = useAuth();
+  const { t, i18n } = useTranslation();
+
+  const [language, setLanguage] = useState<string>(() => {
+    try {
+      if (typeof window === 'undefined') return 'en'
+      return localStorage.getItem('i18nextLng') || (i18n && i18n.language) || 'en'
+    } catch {
+      return (i18n && i18n.language) || 'en'
+    }
+  })
+
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem('i18nextLng')
+      const initial = stored || (i18n && i18n.language) || 'en'
+      setLanguage(initial)
+      if (i18n && initial) i18n.changeLanguage(initial)
+    } catch (e) {
+      // ignore
+    }
+  }, [i18n])
+
+  const handleLanguageChange = (lang: string) => {
+    try {
+      setLanguage(lang)
+      localStorage.setItem('i18nextLng', lang)
+      if (i18n) i18n.changeLanguage(lang)
+    } catch (e) {
+      // ignore
+    }
+  }
 
   return (
     <>
@@ -13,7 +46,7 @@ export default function Header({ onMenuClick }: any) {
           <button
             className="menu-btn"
             onClick={onMenuClick}
-            aria-label="Open Menu"
+            aria-label={t("header.openMenu")}
           >
             <Menu size={24} />
           </button>
@@ -68,7 +101,7 @@ export default function Header({ onMenuClick }: any) {
                   textTransform: "uppercase",
                 }}
               >
-                Family Finance Management System
+                {t("header.familyFinanceSystem")}
               </span>
             </div>
           </Link>
@@ -83,6 +116,21 @@ export default function Header({ onMenuClick }: any) {
           }}
         >
           {!auth.isAdmin && <ReportBugBanner />}
+
+          {/* Language selector */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Globe size={16} />
+            <select
+              value={language}
+              onChange={(e) => handleLanguageChange(e.target.value)}
+              style={{ padding: '6px 8px', borderRadius: 6, border: '1px solid #e5e7eb' }}
+              aria-label={t('common.language') || 'Language'}
+            >
+              <option value="en">English</option>
+              <option value="ta">தமிழ்</option>
+              <option value="te">తెలుగు</option>
+            </select>
+          </div>
 
           {auth.user && (
             <button

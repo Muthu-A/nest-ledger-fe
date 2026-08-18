@@ -11,25 +11,26 @@ import {
   Sparkles,
   Users,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import logo from "../../assets/nestledger_logo.png";
 import useAuth from "../../hooks/useAuth";
 
 const navItems = [
-  { label: "Dashboard", to: "/dashboard", icon: LayoutDashboard },
-  { label: "Income", to: "/income", icon: HandCoins },
-  { label: "Investments", to: "/investments", icon: PiggyBank },
-  { label: "Expenses & Loans", to: "/expenses", icon: Receipt },
-  { label: "Goals", to: "/goals", icon: GoalIcon },
-  { label: "Bills & Reminders", to: "/bills", icon: FileText },
-  { label: "Budget", to: "/budget", icon: PieChart },
-  { label: "AI Insights", to: "/ai-insights", icon: Sparkles },
-  { label: "Reports", to: "/reports", icon: PieChart },
-  { label: "Family", to: "/family", icon: Receipt },
+  { key: "navigation.dashboard", to: "/dashboard", icon: LayoutDashboard },
+  { key: "navigation.income", to: "/income", icon: HandCoins },
+  { key: "navigation.investments", to: "/investments", icon: PiggyBank },
+  { key: "navigation.expensesLoans", to: "/expenses", icon: Receipt },
+  { key: "navigation.goals", to: "/goals", icon: GoalIcon },
+  { key: "navigation.bills", to: "/bills", icon: FileText },
+  { key: "navigation.budget", to: "/budget", icon: PieChart },
+  { key: "navigation.aiInsights", to: "/ai-insights", icon: Sparkles },
+  { key: "navigation.reports", to: "/reports", icon: PieChart },
+  { key: "navigation.family", to: "/family", icon: Receipt },
 ];
 
 const adminNavItems = [
-  { label: "Dashboard", to: "/admin", icon: LayoutDashboard },
-  { label: "Users Management", to: "/admin/users", icon: Users },
+  { key: "navigation.dashboard", to: "/admin", icon: LayoutDashboard },
+  { key: "navigation.usersManagement", to: "/admin/users", icon: Users },
 ];
 
 interface SidebarProps {
@@ -38,6 +39,7 @@ interface SidebarProps {
 
 export default function Sidebar({ isMobile = false }: SidebarProps) {
   const auth = useAuth();
+  const { t } = useTranslation();
 
   if (isMobile) {
     return null;
@@ -83,11 +85,11 @@ export default function Sidebar({ isMobile = false }: SidebarProps) {
                 </div>
 
                 <div className="ai-text">
-                  <strong>AI Insights</strong>
-                  <small>Your Personal Advisor</small>
+                  <strong>{t("navigation.aiInsights")}</strong>
+                  <small>{t("navigation.personalAdvisor")}</small>
                 </div>
 
-                <span className="ai-badge">NEW</span>
+                <span className="ai-badge">{t("navigation.newBadge")}</span>
               </NavLink>
             );
           }
@@ -101,7 +103,7 @@ export default function Sidebar({ isMobile = false }: SidebarProps) {
               to={item.to}
             >
               <Icon className="nav-icon" />
-              <span>{item.label}</span>
+              <span>{t(item.key)}</span>
             </NavLink>
           );
         })}
@@ -149,7 +151,7 @@ export default function Sidebar({ isMobile = false }: SidebarProps) {
         }}
       >
         <LogOut />
-        <span>Logout</span>
+        <span>{t("navigation.logout")}</span>
       </button>
     </aside>
   );

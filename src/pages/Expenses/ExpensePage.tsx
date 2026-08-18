@@ -30,6 +30,7 @@ import DonutChart from "../../components/common/DonutChart";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import { useMonth } from "../../context/MonthContext";
+import { useTranslation } from "react-i18next";
 
 /* ---------- category meta (emoji + tint class) ---------- */
 const CATEGORY_META: Record<string, { emoji: string; tint: string }> = {
@@ -63,13 +64,13 @@ function dayKey(d: string | Date) {
   const date = new Date(d);
   return date.toISOString().slice(0, 10);
 }
-function dayLabel(d: string | Date) {
+function dayLabel(d: string | Date, t: any) {
   const date = new Date(d);
   const today = new Date();
   const yest = new Date();
   yest.setDate(today.getDate() - 1);
-  if (dayKey(date) === dayKey(today)) return "Today";
-  if (dayKey(date) === dayKey(yest)) return "Yesterday";
+  if (dayKey(date) === dayKey(today)) return t("common.today") || "Today";
+  if (dayKey(date) === dayKey(yest)) return t("common.yesterday") || "Yesterday";
   return date.toLocaleDateString(undefined, {
     weekday: "short",
     day: "numeric",
@@ -78,6 +79,7 @@ function dayLabel(d: string | Date) {
 }
 
 export default function ExpensePage() {
+  const { t } = useTranslation();
   const { backendExpenses, expenseDashboardData, reloadExpenses, loading } =
     useExpenses();
   const { backendIncome, loading: incomeLoading }: any = useIncome();
@@ -154,7 +156,7 @@ export default function ExpensePage() {
       });
     return Array.from(map.entries()).map(([k, items]) => ({
       key: k,
-      label: dayLabel(k),
+      label: dayLabel(k, t),
       items,
       total: items.reduce((s, i) => s + i.amount, 0),
     }));
@@ -176,9 +178,7 @@ export default function ExpensePage() {
     if (incomeLoading) return;
 
     if (backendIncome?.incomes?.length === 0) {
-      setActionError(
-        "Please add income for this month before adding expenses.",
-      );
+      setActionError(t("expenses.addIncomeRequired"));
       return;
     }
 
@@ -190,9 +190,7 @@ export default function ExpensePage() {
     if (incomeLoading) return;
 
     if (backendIncome?.incomes?.length === 0) {
-      setActionError(
-        "Please add income for this month before using voice expense entry.",
-      );
+      setActionError(t("expenses.addIncomeRequiredForVoice"));
       return;
     }
 
@@ -218,7 +216,7 @@ export default function ExpensePage() {
   }
 
   async function handleDeleteExpense(expense: Expense) {
-    if (!confirm(`Delete expense "${expense.subCategory}"?`)) return;
+    if (!confirm(t("expenses.confirmDeleteExpense", { name: expense.subCategory }))) return;
 
     try {
       await expenseService.delete(expense._id);
@@ -434,7 +432,7 @@ export default function ExpensePage() {
       (window as any).SpeechRecognition ||
       (window as any).webkitSpeechRecognition;
     if (!SR) {
-      setVoiceError("Speech recognition is not supported in this browser.");
+      setVoiceError(t("expenses.speechNotSupported"));
       setVoiceModalOpen(true);
       return;
     }
@@ -458,9 +456,7 @@ export default function ExpensePage() {
       const items = parseVoiceTranscript(cleaned);
       setVoiceItems(items);
       if (!items.length) {
-        setVoiceError(
-          "Could not understand any expense item. Try saying “Groceries 200, rent 50, food 300”.",
-        );
+        setVoiceError(t("expenses.couldNotUnderstandExpense"));
       }
       if (stop) {
         shouldContinueListeningRef.current = false;
@@ -468,7 +464,7 @@ export default function ExpensePage() {
       }
     };
     recognition.onerror = () => {
-      setVoiceError("Speech recognition failed. Please try again.");
+      setVoiceError(t("expenses.speechFailed"));
       setIsListening(false);
       shouldContinueListeningRef.current = false;
     };
@@ -497,34 +493,34 @@ export default function ExpensePage() {
   const summaryDataList: any[] = [
     {
       icon: <Wallet size={22} />,
-      label: "Total Expenses",
+      label: t("expenses.totalExpenses"),
       value: formatCurrency(expenseDashboardData?.summary?.totalExpenses),
-      badge: "Monthly",
-      description: "This Month",
+      badge: t("dashboard.monthly"),
+      description: t("budget.thisMonth"),
       variant: "income",
       type: "expense",
       percentage: expenseDashboardData?.summary?.expenseChangePercentage,
-      compareText: "vs last month",
+      compareText: t("reports.vsLastMonth"),
     },
     {
       icon: <Receipt size={22} />,
-      label: "Average Monthly Expense",
+      label: t("expenses.averageMonthlyExpense"),
       value: formatCurrency(
         expenseDashboardData?.summary?.averageMonthlyExpense,
       ),
-      badge: "Monthly",
-      description: "This Month",
+      badge: t("dashboard.monthly"),
+      description: t("budget.thisMonth"),
       variant: "expense",
       percentage: expenseDashboardData?.summary?.averageChangePercentage,
-      compareText: "vs last 3 months",
+      compareText: t("reports.vsLastMonth"),
     },
     {
       icon: <TrendingUp size={22} />,
-      label: "Highest Expense",
+      label: t("expenses.highestExpense"),
       value: formatCurrency(
         expenseDashboardData?.summary?.highestExpense?.amount,
       ),
-      badge: "Monthly",
+      badge: t("dashboard.monthly"),
       variant: "savings",
       hideArrow: true,
       description: `${expenseDashboardData?.summary?.highestExpense?.category.replace(/\b\w/g, (c) => c.toUpperCase())} . ${
@@ -541,10 +537,10 @@ export default function ExpensePage() {
     },
     {
       icon: <ReceiptText size={22} />,
-      label: "Total Transactions",
+      label: t("auth.total"),
       value: expenseDashboardData?.summary?.totalTransactions,
-      badge: "Overall",
-      description: "This Month",
+      badge: t("dashboard.overall"),
+      description: t("budget.thisMonth"),
       variant: "balance",
     },
   ];
@@ -576,12 +572,12 @@ export default function ExpensePage() {
         <div className="flex items-center justify-between w-full">
           <div>
             <p style={{ color: "var(--text)" }}>
-              {activeTab === "expense" ? "Expenses" : "Loans"}
+              {activeTab === "expense" ? t("expenses.title") : t("expenses.loans")}
             </p>
             <h2 style={{ color: "var(--text)" }}>
               {activeTab === "expense"
-                ? "Track and manage your daily expenses"
-                : "Manage your loans and track repayments"}
+                ? t("expenses.trackExpenses")
+                : t("expenses.manageLoans")}
             </h2>
           </div>
           <div className="flex items-center gap-4">
@@ -613,14 +609,14 @@ export default function ExpensePage() {
                     className="button primary"
                     onClick={handleOpenExpenseModal}
                   >
-                    <Plus size={16} /> Add
+                    <Plus size={16} /> {t("common.add")}
                   </button>
                   <button
                     type="button"
                     className="button primary"
                     onClick={handleStartVoiceExpense}
                   >
-                    <Mic size={16} /> Voice
+                    <Mic size={16} /> {t("expenses.voiceEntry")}
                   </button>
                 </>
               ) : (
@@ -629,7 +625,7 @@ export default function ExpensePage() {
                   className="button primary"
                   onClick={handleOpenLoanModal}
                 >
-                  <Plus size={16} /> Add Loan
+                  <Plus size={16} /> {t("expenses.loans")}
                 </button>
               )}
             </div>
@@ -642,14 +638,14 @@ export default function ExpensePage() {
               onClick={() => setActiveTab("expense")}
               className={`flex-1 rounded-full border px-4 py-2 text-sm text-center ${activeTab === "expense" ? "bg-emerald-50 border-emerald-200 text-emerald-700" : "bg-white border-border text-black/70"}`}
             >
-              Expense
+              {t("expenses.expenseTab")}
             </button>
             <button
               type="button"
               onClick={() => setActiveTab("loan")}
               className={`flex-1 rounded-full border px-4 py-2 text-sm text-center ${activeTab === "loan" ? "bg-emerald-50 border-emerald-200 text-emerald-700" : "bg-white border-border text-black/70"}`}
             >
-              Loan
+              {t("expenses.loanTab")}
             </button>
           </div>
         </div>
@@ -691,7 +687,7 @@ export default function ExpensePage() {
 
           <div className="dashboard-panels" style={{ marginTop: "-40px" }}>
             <IncomeVsExpensesChart
-              title="Expenses Overview"
+              title={t("expenses.overview")}
               variant="expense"
               data={chartData}
               isLoading={loading}
@@ -700,20 +696,20 @@ export default function ExpensePage() {
             <DonutChart
               data={expenseBreakdownData}
               totalExpenses={expenseDashboardData?.summary?.totalExpenses}
-              title="Expense Breakdown"
+              title={t("expenses.expenseBreakdown")}
             />
           </div>
 
           {/* ---------- Date-grouped ledger ---------- */}
           <div className="ledger">
             <h3 style={{ color: "var(--ink)", marginTop: "-20px" }}>
-              Expense Entries
+              {t("expenses.expenseEntries")}
             </h3>
 
             {grouped.length === 0 && (
               <div className="ledger-empty">
                 <span>🌱</span>
-                <p>No spending yet — your jar is full.</p>
+                <p>{t("expenses.noSpendingYet")}</p>
               </div>
             )}
             {grouped.map((group) => (
@@ -755,7 +751,7 @@ export default function ExpensePage() {
 
                             <button
                               type="button"
-                              aria-label={`Delete expense ${item.subCategory}`}
+                              aria-label={`${t("expenses.deleteExpense")} ${item.subCategory}`}
                               onClick={() => handleDeleteExpense(item)}
                               style={{
                                 display: "inline-flex",
@@ -770,14 +766,14 @@ export default function ExpensePage() {
                                 cursor: "pointer",
                                 padding: 0,
                               }}
-                              title="Delete expense"
+                              title={t("expenses.deleteExpense")}
                             >
                               <Trash2 size={14} />
                             </button>
                           </div>
 
                           <span className="row-created-by">
-                            By {item.createdByName || "You"}
+                            {t("expenses.by")} {item.createdByName || t("expenses.you")}
                           </span>
                         </div>
                       </li>
@@ -797,31 +793,31 @@ export default function ExpensePage() {
                 summaryData={[
                   {
                     icon: <Wallet size={22} />,
-                    label: "Total Lent",
+                    label: t("expenses.totalLent"),
                     value: formatLoanAmount(loanSummary.totalLent),
                     variant: "income",
-                    badge: "Overall",
+                    badge: t("dashboard.overall"),
                   },
                   {
                     icon: <Receipt size={22} />,
-                    label: "Total Borrowed",
+                    label: t("expenses.totalBorrowed"),
                     value: formatLoanAmount(loanSummary.totalBorrowed),
                     variant: "expense",
-                    badge: "Overall",
+                    badge: t("dashboard.overall"),
                   },
                   {
                     icon: <TrendingUp size={22} />,
-                    label: "Pending to Receive",
+                    label: t("expenses.pendingToReceive"),
                     value: formatLoanAmount(loanSummary.totalPendingToReceive),
                     variant: "savings",
-                    badge: "Pending",
+                    badge: t("expenses.pending"),
                   },
                   {
                     icon: <ReceiptText size={22} />,
-                    label: "Pending to Pay",
+                    label: t("expenses.pendingToPay"),
                     value: formatLoanAmount(loanSummary.totalPendingToPay),
                     variant: "balance",
-                    badge: "Pending",
+                    badge: t("expenses.pending"),
                   },
                 ]}
               />
@@ -834,31 +830,31 @@ export default function ExpensePage() {
               onClick={() => setLoanTypeFilter("all")}
               className={`px-4 py-2 rounded-full text-sm ${loanTypeFilter === "all" ? "bg-emerald-50 border border-emerald-200 text-emerald-700" : "bg-white border border-border text-muted-foreground"}`}
             >
-              All
+              {t("expenses.all")}
             </button>
             <button
               onClick={() => setLoanTypeFilter("lent")}
               className={`px-4 py-2 rounded-full text-sm ${loanTypeFilter === "lent" ? "bg-emerald-50 border border-emerald-200 text-emerald-700" : "bg-white border border-border text-muted-foreground"}`}
             >
-              Lent
+              {t("expenses.lent")}
             </button>
             <button
               onClick={() => setLoanTypeFilter("borrowed")}
               className={`px-4 py-2 rounded-full text-sm ${loanTypeFilter === "borrowed" ? "bg-emerald-50 border border-emerald-200 text-emerald-700" : "bg-white border border-border text-muted-foreground"}`}
             >
-              Borrowed
+              {t("expenses.borrowed")}
             </button>
           </div>
 
           {/* Loan Table */}
           {loanLoading ? (
             <div style={{ textAlign: "center", padding: "40px" }}>
-              <p style={{ color: "var(--ink)" }}>Loading loans...</p>
+              <p style={{ color: "var(--ink)" }}>{t("expenses.loadingLoans")}</p>
             </div>
           ) : visibleLoans.length === 0 ? (
             <div className="ledger-empty">
               <span>💰</span>
-              <p>No loans yet. Click "Add Loan" to get started.</p>
+              <p>{t("expenses.noLoansYet")}</p>
             </div>
           ) : (
             <div
@@ -893,7 +889,7 @@ export default function ExpensePage() {
                         fontSize: "14px",
                       }}
                     >
-                      Person
+                      {t("expenses.person")}
                     </th>
                     <th
                       style={{
@@ -904,7 +900,7 @@ export default function ExpensePage() {
                         fontSize: "14px",
                       }}
                     >
-                      Type
+                      {t("expenses.type")}
                     </th>
                     <th
                       style={{
@@ -915,7 +911,7 @@ export default function ExpensePage() {
                         fontSize: "14px",
                       }}
                     >
-                      Amount
+                      {t("expenses.amount")}
                     </th>
                     <th
                       style={{
@@ -926,7 +922,7 @@ export default function ExpensePage() {
                         fontSize: "14px",
                       }}
                     >
-                      Settled
+                      {t("expenses.settled")}
                     </th>
                     <th
                       style={{
@@ -937,7 +933,7 @@ export default function ExpensePage() {
                         fontSize: "14px",
                       }}
                     >
-                      Remaining
+                      {t("expenses.remaining")}
                     </th>
                     <th
                       style={{
@@ -948,7 +944,7 @@ export default function ExpensePage() {
                         fontSize: "14px",
                       }}
                     >
-                      Payment Status
+                      {t("expenses.paymentStatus")}
                     </th>
                     <th
                       style={{
@@ -959,7 +955,7 @@ export default function ExpensePage() {
                         fontSize: "14px",
                       }}
                     >
-                      Loan Status
+                      {t("expenses.loanStatus")}
                     </th>
                     <th
                       style={{
@@ -970,7 +966,7 @@ export default function ExpensePage() {
                         fontSize: "14px",
                       }}
                     >
-                      Due Date
+                      {t("expenses.dueDate")}
                     </th>
                     <th
                       style={{
@@ -1170,7 +1166,7 @@ export default function ExpensePage() {
                           )}
                           <button
                             onClick={() => handleViewRepayments(loan)}
-                            title="View history"
+                            title={t("expenses.viewHistory")}
                             style={{
                               padding: "8px 10px",
                               fontSize: "12px",

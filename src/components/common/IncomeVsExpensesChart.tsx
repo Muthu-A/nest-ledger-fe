@@ -32,7 +32,9 @@ interface IncomeExpenseChartProps {
   variant?: "income-expense" | "income-transaction" | "expense" | "investment";
 }
 
-export default function IncomeExpenseChart({
+import { CompactErrorBoundary } from './ErrorBoundary'
+
+function InnerIncomeExpenseChart({
   data,
   title = "Income vs Expenses",
   height = 320,
@@ -368,4 +370,12 @@ export default function IncomeExpenseChart({
       )}
     </section>
   );
+}
+
+export default function IncomeExpenseChart(props: IncomeExpenseChartProps) {
+  return (
+    <CompactErrorBoundary pageName={props.title ?? 'Chart'}>
+      <InnerIncomeExpenseChart {...props} />
+    </CompactErrorBoundary>
+  )
 }

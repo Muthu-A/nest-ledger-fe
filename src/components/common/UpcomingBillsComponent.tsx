@@ -1,4 +1,5 @@
 import { Zap, Wifi, Droplets, Calendar } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import EmptyStateCard from "./EmptyStateCard";
 import { formatDate } from "../../utils/helpers";
 import { useNavigate } from "react-router-dom";
@@ -30,23 +31,25 @@ const defaultIcons: Record<string, React.ReactNode> = {
 
 export default function UpcomingBillsComponent({
   bills,
-  title = "Upcoming Bills",
+  title,
   onViewAll,
   isLoading = false,
   showStatusBadge = true,
   showButton = true,
 }: UpcomingBillsComponentProps) {
-  
+  const { t } = useTranslation();
+  const resolvedTitle = title || t("bills.upcomingBills");
+
   const navigate = useNavigate();
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "paid":
-        return <span className="badge-paid">Paid</span>;
+        return <span className="badge-paid">{t("bills.paid")}</span>;
       case "overdue":
-        return <span className="badge-overdue">Overdue</span>;
+        return <span className="badge-overdue">{t("bills.overdue")}</span>;
       case "upcoming":
       default:
-        return <span className="badge-upcoming">Upcoming</span>;
+        return <span className="badge-upcoming">{t("bills.upcoming")}</span>;
     }
   };
 
@@ -66,7 +69,7 @@ export default function UpcomingBillsComponent({
     return (
       <section className="panel upcoming-bills-panel">
         <div className="section-header">
-          <h3 style={{ color: "var(--ink)" }}>{title}</h3>
+          <h3 style={{ color: "var(--ink)" }}>{resolvedTitle}</h3>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
           {Array.from({ length: 3 }).map((_, idx) => (
@@ -81,9 +84,14 @@ export default function UpcomingBillsComponent({
     return (
       <section className="panel upcoming-bills-panel">
         <div className="section-header">
-          <h3 style={{ color: "var(--ink)" }}>{title}</h3>
+          <h3 style={{ color: "var(--ink)" }}>{resolvedTitle}</h3>
         </div>
-        <EmptyStateCard variant="bills" showButton={false} title={'No bills found'} description={'You have no paid bills at the moment.'} />
+        <EmptyStateCard
+          variant="bills"
+          showButton={false}
+          title={t("bills.noBillsFound")}
+          description={t("bills.noPaidBillsAtTheMoment")}
+        />
       </section>
     );
   }
@@ -94,7 +102,7 @@ export default function UpcomingBillsComponent({
       style={{ display: "flex", flexDirection: "column", minHeight: 0 }}
     >
       <div className="section-header">
-        <h3 style={{ color: "var(--ink)" }}>{title}</h3>
+        <h3 style={{ color: "var(--ink)" }}>{resolvedTitle}</h3>
       </div>
 
       <div
@@ -136,8 +144,8 @@ export default function UpcomingBillsComponent({
                     }}
                   >
                     {bill?.paidDate
-                      ? `Paid on: ${formatDate(date)}`
-                      : `Due date: ${formatDate(date)}`}
+                      ? `${t("bills.paid")}: ${formatDate(date)}`
+                      : `${t("bills.dueDate")}: ${formatDate(date)}`}
                   </p>
                 </div>
               </div>
@@ -177,7 +185,7 @@ export default function UpcomingBillsComponent({
                 width: "20%",
               }}
             >
-              View Bills →
+              {t("bills.viewBills")} →
             </button>
             {/* )} */}
           </div>

@@ -31,7 +31,9 @@ const COLORS = [
   "#6B7280", // Other - Gray
 ];
 
-export default function DonutChart({
+import { CompactErrorBoundary } from './ErrorBoundary'
+
+function InnerDonutChart({
   data,
   totalExpenses,
   title = "Expense Breakdown",
@@ -126,4 +128,12 @@ export default function DonutChart({
       </div>
     </section>
   );
+}
+
+export default function DonutChart(props: DonutChartProps) {
+  return (
+    <CompactErrorBoundary pageName={props.title ?? 'Chart'}>
+      <InnerDonutChart {...props} />
+    </CompactErrorBoundary>
+  )
 }

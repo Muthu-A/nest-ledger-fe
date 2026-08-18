@@ -27,6 +27,7 @@ import RecentTransactionsComponent from "../../components/common/RecentTransacti
 import BudgetOverviewComponent from "../../components/common/BudgetOverviewComponent";
 import QuickActionsComponent from "../../components/common/QuickActionsComponent";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useBills } from "../../hooks/useBills";
 
 const defaultSummary: DashboardSummary = {
@@ -50,6 +51,7 @@ interface SummaryData {
 }
 
 export default function DashboardPage() {
+  const { t } = useTranslation();
   const [monthlySummary, setMonthlySummary] = useState<DashboardSummary[]>([]);
   const [recentTransactions, setRecentTransactions] = useState<
     RecentTransaction[]
@@ -177,39 +179,39 @@ export default function DashboardPage() {
   const summaryData: SummaryData[] = [
     {
       icon: <ShieldCheck size={22} />,
-      label: "Total Balance",
+      label: t("dashboard.totalBalance"),
       value: formatCurrency(currentMonthData.balance),
-      badge: "Overall",
-      compareText: "Vs Last Month",
+      badge: t("dashboard.overall"),
+      compareText: t("dashboard.vsLastMonth"),
       variant: "balance",
-      percentage:currentMonthData.changes?.["balance"] || 0
+      percentage: currentMonthData.changes?.["balance"] || 0,
     },
     {
       icon: <DollarSign size={22} />,
-      label: "Total Income",
+      label: t("dashboard.totalIncome"),
       value: formatCurrency(currentMonthData.income),
-      badge: "Monthly",
-      compareText: "Vs Last Month",
+      badge: t("dashboard.monthly"),
+      compareText: t("dashboard.vsLastMonth"),
       variant: "income",
-      percentage:currentMonthData.changes?.["income"] || 0
+      percentage: currentMonthData.changes?.["income"] || 0,
     },
     {
       icon: <CreditCard size={22} />,
-      label: "Total Expenses",
+      label: t("dashboard.totalExpenses"),
       value: formatCurrency(currentMonthData.expense),
-      badge: "Monthly",
-      compareText: "Vs Last Month",
+      badge: t("dashboard.monthly"),
+      compareText: t("dashboard.vsLastMonth"),
       variant: "expense",
-      percentage:currentMonthData.changes?.["expense"] || 0
+      percentage: currentMonthData.changes?.["expense"] || 0,
     },
     {
       icon: <PiggyBank size={22} />,
-      label: "Total Savings",
+      label: t("dashboard.totalSavings"),
       value: formatCurrency(currentMonthData.savings),
-      badge: "Monthly",
-      compareText: "Vs Last Month",
+      badge: t("dashboard.monthly"),
+      compareText: t("dashboard.vsLastMonth"),
       variant: "savings",
-      percentage:currentMonthData.changes?.["savings"] || 0
+      percentage: currentMonthData.changes?.["savings"] || 0,
     },
   ];
 
@@ -217,8 +219,10 @@ export default function DashboardPage() {
     <section className="page dashboard-page">
       <div className="page-header">
         <div>
-          <p style={{ color: "var(--text)" }} className="eyebrow">Dashboard</p>
-          <h1 style={{ color: "var(--text)" }}>Monthly summary</h1>
+          <p style={{ color: "var(--text)" }} className="eyebrow">
+            {t("navigation.dashboard")}
+          </p>
+          <h1 style={{ color: "var(--text)" }}>{t("dashboard.monthlySummary")}</h1>
         </div>
         <div className="month-selector">
           <div className="month-picker-wrapper">
@@ -252,7 +256,7 @@ export default function DashboardPage() {
       <div className="dashboard-panels" style={{marginTop:'-30px'}}>
         <IncomeVsExpensesChart
           data={chartData}
-          title="Income vs Expenses"
+          title={t("dashboard.incomeVsExpenses")}
           selectedYear={selectedYear}
           onYearChange={(y) => setSelectedYear(y)}
           isLoading={isLoading}
@@ -261,7 +265,7 @@ export default function DashboardPage() {
         <DonutChart
           data={expenseBreakdownData}
           totalExpenses={currentMonthData.expense}
-          title="Expense Breakdown"
+          title={t("dashboard.expenseBreakdown")}
           isLoading={isLoading}
         />
       </div>

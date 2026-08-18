@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
+import { useTranslation } from "react-i18next";
 import { X, CalendarDays, Loader2 } from "lucide-react";
 import type { Bill } from "../../types/bill";
 import Modal from "./Modal";
@@ -31,6 +32,7 @@ export default function BillFormModal({
   onSubmit,
   bill,
 }: BillFormModalProps) {
+  const { t } = useTranslation();
   const {
     register,
     handleSubmit,
@@ -100,27 +102,27 @@ export default function BillFormModal({
   if (!open) return null;
 
   return (
-    <Modal title={bill ? "Edit bill" : "Add bill"} onClose={onClose}>
+    <Modal title={bill ? t("bills.editBill") : t("bills.addBillButton")} onClose={onClose}>
       <form className="modal-form" onSubmit={submitForm}>
         <div className="modal-grid">
           <label>
-            Bill name
+            {t("bills.billName")}
             <input
               {...register("name", { required: true })}
-              placeholder="Electricity Bill"
+              placeholder={t("bills.billNamePlaceholder")}
             />
-            {errors.name && <span className="form-error">Required</span>}
+            {errors.name && <span className="form-error">{t("bills.required")}</span>}
           </label>
           <label>
-            Category
+            {t("bills.category")}
             <input
               {...register("category", { required: true })}
-              placeholder="Utilities"
+              placeholder={t("bills.categoryPlaceholder")}
             />
-            {errors.category && <span className="form-error">Required</span>}
+            {errors.category && <span className="form-error">{t("bills.required")}</span>}
           </label>
           <label>
-            Amount
+            {t("bills.amount")}
             <input
               type="number"
               step="1"
@@ -128,20 +130,20 @@ export default function BillFormModal({
               placeholder="₹1500"
             />
             {errors.amount && (
-              <span className="form-error">Enter a valid amount</span>
+              <span className="form-error">{t("bills.validAmount")}</span>
             )}
           </label>
           <label>
-            Due date
+            {t("bills.dueDate")}
             <div className="input-with-icon">
               <input type="date" {...register("dueDate", { required: true })} />
             </div>
             {errors.dueDate && (
-              <span className="form-error">Select a due date</span>
+              <span className="form-error">{t("bills.selectDueDate")}</span>
             )}
           </label>
           <label>
-            Frequency
+            {t("bills.frequency")}
             <select {...register("frequency", { required: true })}>
               {frequencies.map((frequency) => (
                 <option key={frequency} value={frequency}>
@@ -152,25 +154,21 @@ export default function BillFormModal({
           </label>
           <div className="checkbox-group">
             <label className="checkbox-row">
-              <span>Auto pay enabled</span>
+              <span>{t("bills.autoPayEnabledLabel")}</span>
               <input type="checkbox" {...register("autoPay")} />
             </label>
 
             <label className="checkbox-row">
-              <span>Recurring</span>
+              <span>{t("bills.recurring")}</span>
               <input type="checkbox" {...register("recurring")} />
             </label>
           </div>
-          {/* <label>
-            Reminder
-            <input {...register("reminder")} placeholder="2 days before" />
-          </label> */}
           <label className="full-width">
-            Notes
+            {t("bills.notes")}
             <textarea
               {...register("notes")}
               rows={3}
-              placeholder="Optional notes"
+              placeholder={t("bills.optionalNotes")}
             />
           </label>
         </div>
@@ -180,12 +178,12 @@ export default function BillFormModal({
             {isSubmitting ? (
               <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
                 <Loader2 size={16} className="animate-spin" />
-                <span>{bill ? "Saving..." : "Adding..."}</span>
+                <span>{bill ? t("bills.saving") : t("bills.adding")}</span>
               </span>
             ) : bill ? (
-              "Save changes"
+              t("bills.saveChanges")
             ) : (
-              "Add bill"
+              t("bills.addBillButton")
             )}
           </button>
         </div>

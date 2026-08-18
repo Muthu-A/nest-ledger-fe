@@ -5,6 +5,7 @@ import {
   Wallet,
   CalendarDays,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import "./reports.css";
 
 interface FinancialInsightsProps {
@@ -30,22 +31,24 @@ export default function FinancialInsights({
   highestSavingsMonth,
   formatCurrency,
 }: FinancialInsightsProps) {
+  const { t } = useTranslation();
+
   return (
     <section className="income-expense-panel">
       <div className="section-header">
-        <h3 style={{ color: "var(--ink)" }}>💡 Financial Insights</h3>
+        <h3 style={{ color: "var(--ink)" }}>{t("reports.financialInsights")}</h3>
       </div>
       <div className="insights-scroll">
-        <div className="insights-list" >
+        <div className="insights-list">
           <div className="insight-card">
             <div className="insight-icon green">
               <PiggyBank size={22} />
             </div>
 
             <div className="insight-content">
-              <h4 style={{ color: "var(--ink)" }}>Average Monthly Income</h4>
+              <h4 style={{ color: "var(--ink)" }}>{t("reports.averageMonthlyIncome")}</h4>
               <p className="insight-value" style={{ color: "var(--ink)" }}>{formatCurrency(averageIncome)}</p>
-              <span style={{ color: "var(--ink)" }}>Income earned per month</span>
+              <span style={{ color: "var(--ink)" }}>{t("reports.incomeEarnedPerMonth")}</span>
             </div>
           </div>
 
@@ -55,9 +58,9 @@ export default function FinancialInsights({
             </div>
 
             <div className="insight-content">
-              <h4 style={{ color: "var(--ink)" }}>Average Monthly Expense</h4>
+              <h4 style={{ color: "var(--ink)" }}>{t("reports.averageMonthlyExpense")}</h4>
               <p className="insight-value" style={{ color: "var(--ink)" }}>{formatCurrency(averageExpense)}</p>
-              <span style={{ color: "var(--ink)" }}>Average spending every month</span>
+              <span style={{ color: "var(--ink)" }}>{t("reports.averageSpendingEveryMonth")}</span>
             </div>
           </div>
 
@@ -67,7 +70,7 @@ export default function FinancialInsights({
             </div>
 
             <div className="insight-content">
-              <h4 style={{ color: "var(--ink)" }}>Highest Expense Month</h4>
+              <h4 style={{ color: "var(--ink)" }}>{t("reports.highestExpenseMonth")}</h4>
 
               <p className="insight-value" style={{ color: "var(--ink)" }}>
                 {highestExpenseMonth.month || "-"}
@@ -76,7 +79,7 @@ export default function FinancialInsights({
               <span style={{ color: "var(--ink)" }}>
                 {highestExpenseMonth.month
                   ? formatCurrency(highestExpenseMonth.expense)
-                  : "No expense data"}
+                  : t("reports.noExpenseData")}
               </span>
             </div>
           </div>
@@ -87,7 +90,7 @@ export default function FinancialInsights({
             </div>
 
             <div className="insight-content">
-              <h4 style={{ color: "var(--ink)" }}>Best Savings Month</h4>
+              <h4 style={{ color: "var(--ink)" }}>{t("reports.bestSavingsMonth")}</h4>
 
               <p className="insight-value" style={{ color: "var(--ink)" }}>
                 {highestSavingsMonth.month || "-"}
@@ -96,7 +99,7 @@ export default function FinancialInsights({
               <span style={{ color: "var(--ink)" }}>
                 {highestSavingsMonth.month
                   ? formatCurrency(highestSavingsMonth.savings)
-                  : "No savings data"}
+                  : t("reports.noSavingsData")}
               </span>
             </div>
           </div>
@@ -107,11 +110,13 @@ export default function FinancialInsights({
             </div>
 
             <div className="insight-content">
-              <h4 style={{ color: "var(--ink)" }}>Analysis Period</h4>
+              <h4 style={{ color: "var(--ink)" }}>{t("reports.analysisPeriod")}</h4>
 
-              <p className="insight-value" style={{ color: "var(--ink)" }}>{monthsCount} Months</p>
+              <p className="insight-value" style={{ color: "var(--ink)" }}>
+                {t("reports.monthsCount", { count: monthsCount })}
+              </p>
 
-              <span style={{ color: "var(--ink)" }}>Financial data analyzed</span>
+              <span style={{ color: "var(--ink)" }}>{t("reports.financialDataAnalyzed")}</span>
             </div>
           </div>
         </div>

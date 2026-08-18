@@ -1,4 +1,5 @@
 import { Plus, Minus, Target, FileText } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 interface QuickAction {
   id: string;
@@ -21,31 +22,33 @@ export default function QuickActionsComponent({
   onAddGoal,
   onAddBill,
 }: QuickActionsComponentProps) {
+  const { t } = useTranslation();
+
   const actions: QuickAction[] = [
     {
       id: "add-income",
-      label: "Add Income",
+      label: t("dashboard.addIncome"),
       icon: <Plus size={24} />,
       color: "#22C55E",
       onClick: onAddIncome,
     },
     {
       id: "add-expense",
-      label: "Add Expense",
+      label: t("dashboard.addExpense"),
       icon: <Minus size={24} />,
       color: "#EF4444",
       onClick: onAddExpense,
     },
     {
       id: "add-goal",
-      label: "Add Goal",
+      label: t("dashboard.addGoal"),
       icon: <Target size={24} />,
       color: "#3B82F6",
       onClick: onAddGoal,
     },
     {
       id: "add-bill",
-      label: "Add Bill",
+      label: t("dashboard.addBill"),
       icon: <FileText size={24} />,
       color: "#F59E0B",
       onClick: onAddBill,
@@ -55,7 +58,7 @@ export default function QuickActionsComponent({
   return (
     <section className="panel quick-actions-panel">
       <div className="section-header">
-        <h3 style={{ color: "var(--ink)" }}>Quick Actions</h3>
+        <h3 style={{ color: "var(--ink)" }}>{t("dashboard.quickActions")}</h3>
       </div>
 
       <div className="quick-actions-grid">

@@ -15,6 +15,14 @@ export default defineConfig({
         enabled: true, // Enables PWA support during development
         suppressWarnings: true, // Hide dev-mode Workbox glob warnings when no assets are present
       },
+      // Ensure navigation fallback so SPA routes (e.g. /login, /signup) are served
+      // with the index.html shell when running as an installed PWA or offline.
+      workbox: {
+        // fallback to index.html for navigation requests
+        navigateFallback: '/index.html',
+        // allow fallback for all navigation requests except API calls
+        navigateFallbackDenylist: [/^\/api\//],
+      },
       manifest: {
         name: "Nest Ledger",
         short_name: "NestLedger",

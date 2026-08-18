@@ -63,20 +63,48 @@ self.addEventListener('push', (event) => {
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
 
-  const clickAction = event.notification.data?.clickAction || '/dashboard';
+  // Prefer route/entityId fields sent in data. Fall back to clickAction or dashboard.
+  const route = event.notification.data?.route || event.notification.data?.clickAction || '/dashboard';
+  const entityId = event.notification.data?.entityId;
+
+  // Build a path that includes entityId as query param when opening a new window
+  const buildPath = (r, id) => {
+    try {
+      // Ensure route starts with '/'
+      const path = r && r[0] === '/' ? r : `/${r}`;
+      return id ? `${path}?id=${encodeURIComponent(id)}` : path;
+    } catch (e) {
+      return '/dashboard';
+    }
+  };
+
+  const targetPath = buildPath(route, entityId);
 
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
-      // Check if app is already open
+      // If an existing client (tab) is open for this origin, focus it and post a message
       for (let client of clientList) {
-        if (client.url === clickAction && 'focus' in client) {
-          return client.focus();
+        try {
+          const clientUrl = new URL(client.url);
+          if (clientUrl.origin === self.location.origin) {
+            // focus the first matching origin client
+            if (client.focus) client.focus();
+            // inform the client to navigate; client will validate route
+            client.postMessage({
+              type: 'FIREBASE_NOTIFICATION_CLICK',
+              route,
+              entityId,
+            });
+            return;
+          }
+        } catch (e) {
+          // ignore URL parse errors and continue
         }
       }
 
-      // App not open, open new window
+      // No existing client found; open a new window to the requested path
       if (clients.openWindow) {
-        return clients.openWindow(clickAction);
+        return clients.openWindow(targetPath);
       }
     })
   );

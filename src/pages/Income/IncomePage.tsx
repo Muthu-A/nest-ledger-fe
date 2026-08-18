@@ -37,6 +37,7 @@ import useMonthlyExpenses from "../../hooks/useMonthlyExpenses";
 import DashboardSkeleton from "../Dashboard/DashboardSkeleton";
 import useAuth from "../../hooks/useAuth";
 import EmptyStateCard from "../../components/common/EmptyStateCard";
+import { useTranslation } from "react-i18next";
 
 const getIncomeSourceIcon = (source: string) => {
   const value = source.toLowerCase();
@@ -60,6 +61,7 @@ const getIncomeSourceIcon = (source: string) => {
 };
 
 export default function IncomePage() {
+  const { t } = useTranslation();
   const auth = useAuth();
   const { backendIncome, loading, reloadIncome } = useIncome();
   const { incomes: realtimeIncomes } = useRealtime();
@@ -224,37 +226,37 @@ export default function IncomePage() {
   const summaryData: any[] = [
     {
       icon: <ShieldCheck size={22} />,
-      label: "Total Income",
+      label: t("dashboard.totalIncome"),
       value: formatCurrency(stats.totalIncome),
-      badge: "Overall",
+      badge: t("dashboard.overall"),
       variant: "income",
-      description: "This Month",
+      description: t("budget.thisMonth"),
     },
     {
       icon: <DollarSign size={22} />,
-      label: "Average Income",
+      label: t("income.averageIncome"),
       value: formatCurrency(stats.averageIncome),
-      badge: "Monthly",
-      comparison: "Last Month",
+      badge: t("dashboard.monthly"),
+      comparison: t("reports.vsLastMonth"),
       variant: "savings",
-      description: "This Year",
+      description: t("budget.thisMonth"),
     },
     {
       icon: <CreditCard size={22} />,
-      label: "Highest Income",
+      label: t("income.highestIncome"),
       value: formatCurrency(stats.highestIncome),
-      badge: "Monthly",
-      comparison: "Last Month",
+      badge: t("dashboard.monthly"),
+      comparison: t("reports.vsLastMonth"),
       variant: "balance",
-      description: "This Year",
+      description: t("budget.thisMonth"),
     },
     {
       icon: <PiggyBank size={22} />,
-      label: "Income Sources",
+      label: t("income.incomeSources"),
       value: stats.incomeSourcesCount,
-      badge: "Monthly",
+      badge: t("dashboard.monthly"),
       variant: "expense",
-      description: "Active Sources",
+      description: t("budget.thisMonth"),
     },
   ];
 
@@ -266,8 +268,8 @@ export default function IncomePage() {
     <section className="page income-page">
       <div className="page-header">
         <div>
-          <p style={{ color: "var(--text)" }} className="eyebrow">Income</p>
-          <h1 style={{ color: "var(--ink)" }}>Salary and sources</h1>
+          <p style={{ color: "var(--text)" }} className="eyebrow">{t("income.title")}</p>
+          <h1 style={{ color: "var(--ink)" }}>{t("income.salaryAndSources")}</h1>
         </div>
         <div className="page-header-actions income-header-actions">
           <div className="month-selector">
@@ -295,7 +297,7 @@ export default function IncomePage() {
             className="button primary"
             onClick={() => setIsModalOpen(true)}
           >
-            + Add income
+            {t("income.addIncomeButton")}
           </button>
         </div>
       </div>
@@ -303,7 +305,7 @@ export default function IncomePage() {
       <SummaryCardsGrid summaryData={summaryData} />
       <div className="dashboard-panels" style={{ marginTop:'-25px'}}>
         <IncomeVsExpensesChart
-          title="Income Breakdown"
+          title={t("income.incomeBreakdown")}
           variant="income-transaction"
           data={chartData}
           selectedYear={selectedYear}
@@ -314,14 +316,14 @@ export default function IncomePage() {
         <DonutChart
           data={sourceBreakdown}
           totalExpenses={stats.totalIncome}
-          title="Income by source"
+          title={t("income.incomeBySource")}
           isLoading={loading}
         />
       </div>
 
       <section className="income-table-panel">
         <div className="section-header">
-          <h3 style={{ color: "var(--ink)" }}>Income Entries</h3>
+          <h3 style={{ color: "var(--ink)" }}>{t("income.incomeEntries")}</h3>
           {/* <span className="section-subtitle" style={{ color: "var(--ink)" }}>
             Showing latest {incomes.length} record(s)
           </span> */}
@@ -334,12 +336,12 @@ export default function IncomePage() {
             <table className="income-table">
               <thead>
                 <tr>
-                  <th style={{ color: "var(--ink)" }}>Date</th>
-                  <th style={{ color: "var(--ink)" }}>Source</th>
-                  <th style={{ color: "var(--ink)" }}>Amount</th>
-                  <th style={{ color: "var(--ink)" }}>Member</th>
-                  <th style={{ color: "var(--ink)" }}>Notes</th>
-                  <th style={{ color: "var(--ink)" }}>Actions</th>
+                  <th style={{ color: "var(--ink)" }}>{t("income.date")}</th>
+                  <th style={{ color: "var(--ink)" }}>{t("income.source")}</th>
+                  <th style={{ color: "var(--ink)" }}>{t("income.amount")}</th>
+                  <th style={{ color: "var(--ink)" }}>{t("income.member")}</th>
+                  <th style={{ color: "var(--ink)" }}>{t("income.notes")}</th>
+                  <th style={{ color: "var(--ink)" }}>{t("income.actions")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -407,7 +409,7 @@ export default function IncomePage() {
       </section>
 
       {isModalOpen && (
-        <Modal title="Add income" onClose={() => !isSavingIncome && setIsModalOpen(false)}>
+        <Modal title={t("income.addIncomeModal")} onClose={() => !isSavingIncome && setIsModalOpen(false)}>
           <IncomeForm
             onCreate={(income) => handleCreate(income)}
             onClose={() => !isSavingIncome && setIsModalOpen(false)}
@@ -416,7 +418,7 @@ export default function IncomePage() {
         </Modal>
       )}
       {editIncome && (
-        <Modal title="Edit income" onClose={() => !isSavingIncome && setEditIncome(null)}>
+        <Modal title={t("income.editIncomeModal")} onClose={() => !isSavingIncome && setEditIncome(null)}>
           <IncomeForm
             onCreate={(income) => handleEdit(editIncome.id, income)}
             onClose={() => !isSavingIncome && setEditIncome(null)}
@@ -426,7 +428,7 @@ export default function IncomePage() {
         </Modal>
       )}
       {deleteId && (
-        <Modal title="Delete income?" onClose={() => !isDeletingIncome && setDeleteId(null)}>
+        <Modal title={t("income.deleteIncomeQuestion")} onClose={() => !isDeletingIncome && setDeleteId(null)}>
           <div
             style={{
               color: "var(--ink)",
@@ -434,8 +436,8 @@ export default function IncomePage() {
               textAlign: "center",
             }}
           >
-            Are you sure you want to delete this income? <br />
-            <strong>This leads to losing your entire month data.</strong>
+            {t("income.deleteIncomeDescription")} <br />
+            <strong>{t("income.deleteIncomeWarning")}</strong>
           </div>
           <div style={{ display: "flex", gap: 12, justifyContent: "flex-end" }}>
             <button
@@ -444,7 +446,7 @@ export default function IncomePage() {
               onClick={() => !isDeletingIncome && setDeleteId(null)}
               disabled={isDeletingIncome}
             >
-              Cancel
+              {t("income.cancel")}
             </button>
             <button
               className="button danger"
@@ -452,7 +454,7 @@ export default function IncomePage() {
               onClick={() => handleDelete(deleteId)}
               disabled={isDeletingIncome}
             >
-              {isDeletingIncome ? "Deleting..." : "Delete"}
+              {isDeletingIncome ? t("common.loading") : t("income.confirmDelete")}
             </button>
           </div>
         </Modal>

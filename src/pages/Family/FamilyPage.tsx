@@ -20,6 +20,7 @@ import { useNavigate } from "react-router-dom";
 import DeleteConfirmModal from "../../components/common/DeleteConfirmModal";
 import Button from "../../components/common/Button";
 import DashboardSkeleton from "../Dashboard/DashboardSkeleton";
+import { useTranslation } from "react-i18next";
 
 type FamilyMember = Member & { status?: string; joined?: string };
 
@@ -56,6 +57,7 @@ const getStatusClass = (status: string) => {
 };
 
 export default function FamilyPage() {
+  const { t } = useTranslation();
   const auth = useAuth();
   const navigate = useNavigate();
   const [members, setMembers] = useState<FamilyMember[]>(
@@ -140,7 +142,7 @@ export default function FamilyPage() {
       setIsShowingInviteSuccess(true);
     } catch (err) {
       console.error("Error inviting member:", err);
-      setInviteMessage("Failed to send invite. Please try again.");
+      setInviteMessage(t("errors.tryAgain"));
     } finally {
       setLoading(false);
       setInviteEmail("");
@@ -164,7 +166,7 @@ export default function FamilyPage() {
       setDeleteId(null);
     }
   }
-  const familyName = auth.family?.name || "Muthu Family";
+  const familyName = auth.family?.name || t("family.defaultFamilyName");
   const totalMembers = members.length;
 
   if (loading) {
@@ -190,14 +192,14 @@ export default function FamilyPage() {
             <div className="family-badge" style={{ color: "var(--ink)" }}>
               {familyName} 👑
               <p className="family-tagline" style={{ color: "var(--ink)" }}>
-                Together for a better financial future
+                {t("family.togetherForBetterFuture")}
               </p>
               <div className="family-meta">
                 <span style={{ color: "var(--ink)" }}>
-                  👥 {totalMembers} Members
+                  👥 {totalMembers} {t("family.members")}
                 </span>
                 <span style={{ color: "var(--ink)" }}>•</span>
-                <span style={{ color: "var(--ink)" }}>Created Jan 2026</span>
+                <span style={{ color: "var(--ink)" }}>{t("family.created")} Jan 2026</span>
                 {/* <button
                   className="button small"
                   style={{
@@ -246,13 +248,13 @@ export default function FamilyPage() {
       <div className="family-grid">
         <div className="members-panel">
           <div className="members-header">
-            <h3>Members ({totalMembers})</h3>
+            <h3>{t("family.members")} ({totalMembers})</h3>
             <div className="table-controls">
               <div className="search-box">
                 <Search size={18} />
                 <input
                   type="search"
-                  placeholder="Search member"
+                  placeholder={t("family.searchMember")}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
@@ -265,25 +267,25 @@ export default function FamilyPage() {
               <table className="">
                 <thead>
                   <tr>
-                    <th>Member</th>
-                    <th>Role</th>
-                    <th>Status</th>
-                    <th>Joined</th>
-                    <th>Actions</th>
+                    <th>{t("income.member")}</th>
+                    <th>{t("auth.role")}</th>
+                    <th>{t("goals.status")}</th>
+                    <th>{t("family.created")}</th>
+                    <th>{t("income.actions")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredMembers.map((member: any) => {
-                    const status = "Active";
+                    const status = t("family.active");
                     const joined = String(formatDate(member.joinedAt) ?? "-");
                     const displayName = String(member.userId.name ?? "");
                     const displayEmail = String(member.userId.email ?? "");
                     const roleText =
                       member.role === "owner"
-                        ? "Owner"
+                        ? t("family.owner")
                         : member.role === "viewer"
-                          ? "Viewer"
-                          : "Member";
+                          ? t("family.viewer")
+                          : t("family.member");
                     const roleIcon =
                       member.role === "owner" ? (
                         <Crown size={14} />
@@ -337,13 +339,11 @@ export default function FamilyPage() {
                               }}
                               className="button small ghost"
                               onClick={() => {
-                                console.log("------>",member);
-                                
                                 setDeleteId(member.userId._id);
                                 setShowDeleteModal(true);
                               }}
                             >
-                              Remove
+                              {t("family.removeMember")}
                             </button>
                           ) : (
                             <span className="action-placeholder">—</span>
@@ -369,18 +369,18 @@ export default function FamilyPage() {
 
         <aside className="invite-panel">
           <div className="invite-card">
-            <h4>Invite New Member</h4>
-            <p>Add your family member to share and manage finances</p>
+            <h4>{t("family.inviteMember")}</h4>
+            <p>{t("family.togetherForBetterFuture")}</p>
 
             <div style={{ marginTop: "20px" }}>
-              <label htmlFor="name">Name</label>
+              <label htmlFor="name">{t("auth.name")}</label>
               <div className="input-wrapper">
                 <User size={18} className="input-icon" />
                 <input
                   style={{ border: "none" }}
                   id="name"
                   type="text"
-                  placeholder="Enter member name"
+                  placeholder={t("family.searchMember")}
                   value={inviteName}
                   onChange={(e) => setInviteName(e.target.value)}
                 />
@@ -388,14 +388,14 @@ export default function FamilyPage() {
             </div>
 
             <div style={{ marginTop: "20px" }}>
-              <label htmlFor="email">Email Address</label>
+              <label htmlFor="email">{t("auth.email")}</label>
               <div className="input-wrapper">
                 <Mail size={18} className="input-icon" />
                 <input
                   style={{ border: "none" }}
                   id="email"
                   type="email"
-                  placeholder="you@example.com"
+                  placeholder={t("family.inviteEmailPlaceholder")}
                   value={inviteEmail}
                   onChange={(e) => setInviteEmail(e.target.value)}
                   required
@@ -413,7 +413,7 @@ export default function FamilyPage() {
                 }}
                 disabled={!inviteEmail || !isOwner || loading}
                 loading={loading}
-                text="Invite Member"
+                text={t("family.inviteMember")}
                 onClick={handleProceed}
               />
             </div>
@@ -428,31 +428,31 @@ export default function FamilyPage() {
               <Clock4 size={20} />
             </div> */}
             <div>
-              <h4>Recent Activity</h4>
+              <h4>{t("family.recentActivity")}</h4>
               <div className="activity-filters" style={{ marginTop: "10px" }}>
                 <button
                   className={`filter-btn ${activityFilter === "all" ? "active" : ""}`}
                   onClick={() => setActivityFilter("all")}
                 >
-                  All
+                  {t("auth.all")}
                 </button>
                 <button
                   className={`filter-btn ${activityFilter === "pending" ? "active" : ""}`}
                   onClick={() => setActivityFilter("pending")}
                 >
-                  Pending
+                  {t("family.pending")}
                 </button>
                 <button
                   className={`filter-btn ${activityFilter === "joined" ? "active" : ""}`}
                   onClick={() => setActivityFilter("joined")}
                 >
-                  Joined
+                  {t("family.joined")}
                 </button>
                 <button
                   className={`filter-btn ${activityFilter === "expired" ? "active" : ""}`}
                   onClick={() => setActivityFilter("expired")}
                 >
-                  Expired
+                  {t("family.expired")}
                 </button>
               </div>
             </div>
@@ -480,17 +480,17 @@ export default function FamilyPage() {
 
                       <p>
                         {activity.status === "pending"
-                          ? `Sent on ${new Date(activity.sendTime).toLocaleDateString()}`
+                          ? `${t("family.sentOn")} ${new Date(activity.sendTime).toLocaleDateString()}`
                           : activity.status === "joined"
-                            ? `Joined on ${new Date(activity.joinedAt).toLocaleDateString()}`
-                            : `Expired on ${new Date(
+                            ? `${t("family.joinedOn")} ${new Date(activity.joinedAt).toLocaleDateString()}`
+                            : `${t("family.expiredOn")} ${new Date(
                                 activity.expiredAt || activity.sendTime,
                               ).toLocaleDateString()}`}
                       </p>
                       {activity.status === "pending" &&
                         activity.invitationCode && (
                           <p>
-                            Invitation Code:{" "}
+                            {t("family.invitationCode")}:{" "}
                             <span
                               className="invitation-code"
                               style={{
@@ -508,8 +508,13 @@ export default function FamilyPage() {
                   <span
                     className={`status-badge ${getStatusClass(activity.status)}`}
                   >
-                    {activity.status.charAt(0).toUpperCase() +
-                      activity.status.slice(1)}
+                    {activity.status === "pending"
+                      ? t("family.pending")
+                      : activity.status === "joined"
+                        ? t("family.joined")
+                        : activity.status === "expired"
+                          ? t("family.expired")
+                          : t("family.active")}
                   </span>
                 </li>
               ))}
@@ -546,11 +551,8 @@ export default function FamilyPage() {
             <div className="promo-icon">
               <HeartHandshake size={48} />
             </div>
-            <h3>Stronger Together</h3>
-            <p>
-              Invite your family members to build better financial habits and
-              achieve goals faster.
-            </p>
+            <h3>{t("family.strongerTogether")}</h3>
+            <p>{t("family.strongerTogetherDescription")}</p>
           </div>
         </div>
       </div>
@@ -573,7 +575,7 @@ export default function FamilyPage() {
                 setInviteResult(null);
                 setIsShowingInviteSuccess(false);
               }}
-              aria-label="Close"
+              aria-label={t("common.close")}
             >
               ✕
             </button>
@@ -582,12 +584,12 @@ export default function FamilyPage() {
               <div className="success-icon">✅</div>
 
               <div>
-                <h4>Invitation Sent!</h4>
+                <h4>{t("family.invitationSent")}</h4>
                 <p>{inviteResult.email}</p>
               </div>
             </div>
 
-            <label>Invitation Code</label>
+            <label>{t("family.invitationCode")}</label>
 
             <div className="invite-code-box">
               <span>{inviteResult.code}</span>
@@ -598,14 +600,13 @@ export default function FamilyPage() {
                   navigator.clipboard.writeText(inviteResult.code);
                 }}
               >
-                📋 Copy
+                📋 {t("family.copy")}
               </button>
             </div>
 
             {inviteResult.expiresAt && (
               <small>
-                Expires on{" "}
-                {new Date(inviteResult.expiresAt).toLocaleDateString()}
+                {t("family.expiresOn")} {new Date(inviteResult.expiresAt).toLocaleDateString()}
               </small>
             )}
           </div>
@@ -614,8 +615,8 @@ export default function FamilyPage() {
 
       {showDeleteModal && (
         <DeleteConfirmModal
-          title={"Delete User"}
-          description={"User"}
+          title={t("family.deleteUser")}
+          description={t("family.user")}
           onClose={() => {
             setShowDeleteModal(false);
             setDeleteId(null);

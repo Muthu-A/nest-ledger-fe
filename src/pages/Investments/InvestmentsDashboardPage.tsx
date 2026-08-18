@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Plus,
@@ -120,6 +121,7 @@ export const getInvestmentIcon = (category?: string): any => {
 };
 
 export default function InvestmentsDashboardPage() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [formOpen, setFormOpen] = useState(false);
   const [editInvestment, setEditInvestment] = useState<Investment | null>(null);
@@ -148,9 +150,7 @@ export default function InvestmentsDashboardPage() {
     if (incomeLoading) return;
 
     if (backendIncome?.incomes?.length === 0) {
-      setActionError(
-        "Please add income for this month before creating an investment.",
-      );
+      setActionError(t("investments.addIncomeRequired"));
       return;
     }
 
@@ -344,38 +344,36 @@ export default function InvestmentsDashboardPage() {
   const summaryData: any[] = [
     {
       icon: <Wallet size={22} />,
-      label: "Total Invested",
+      label: t("investments.totalInvested"),
       value: formatCurrency(summary?.totalInvested ?? 0),
-      badge: "Overall",
-      // compareText: "Vs Last Month",
+      badge: t("investments.overall"),
       variant: "balance",
-      // percentage: summary?.gainPercentage ?? 0,
-      description: "Invested across all assets",
+      description: t("investments.invested"),
     },
     {
       icon: <CalendarPlus size={22} />,
-      label: "This Month Invested",
+      label: t("investments.thisMonthInvested"),
       value: formatCurrency(summary?.thisMonthInvestment ?? 0),
-      badge: "Monthly",
-      compareText: "Vs Last Month",
+      badge: t("investments.monthly"),
+      compareText: t("investments.vsLastMonth"),
       variant: "savings",
       percentage: summary?.monthlyComparisonPercentage ?? 0,
     },
     {
       icon: <BadgeIndianRupee size={22} />,
-      label: "Current Value",
+      label: t("investments.currentValue"),
       value: formatCurrency(summary?.totalCurrentValue ?? 0),
-      badge: "Monthly",
-      compareText: "Vs Last Month",
+      badge: t("investments.monthly"),
+      compareText: t("investments.vsLastMonth"),
       variant: "income",
       percentage: summary?.gainPercentage ?? 0,
     },
     {
       icon: <TrendingUp size={22} />,
-      label: "Gain / Loss",
+      label: t("investments.gainLoss"),
       value: formatCurrency(summary?.gain ?? 0),
-      badge: "Monthly",
-      compareText: "Vs Last Month",
+      badge: t("investments.monthly"),
+      compareText: t("investments.vsLastMonth"),
       variant: "investment",
       percentage: summary?.gainPercentage ?? 0,
     },
@@ -396,37 +394,18 @@ export default function InvestmentsDashboardPage() {
     <div className="investments-page">
       <div className="page-title-row">
         <div>
-          <p style={{ color: "var(--text)" }}>Investments</p>
+          <p style={{ color: "var(--text)" }}>{t("investments.title")}</p>
           <h2 style={{ color: "var(--text)" }}>
-            Track your portfolio, allocations, and upcoming reminders.
+            {t("investments.portfolioOverview")}
           </h2>
         </div>
         <div className="actions-row">
-          {/* <div className="month-selector">
-          <div className="month-picker-wrapper">
-            <CalendarDays className="month-picker-icon" size={18} />
-            <DatePicker
-              selected={
-                selectedMonth ? new Date(`${selectedMonth}-01`) : new Date()
-              }
-              onChange={(date) => {
-                if (!date) return;
-                const year = date.getFullYear();
-                const month = String(date.getMonth() + 1).padStart(2, "0");
-                setSelectedMonth(`${year}-${month}`);
-              }}
-              showMonthYearPicker
-              dateFormat="MMMM yyyy"
-              className="month-picker"
-            />
-          </div>
-        </div> */}
           <button
             type="button"
             className="button primary"
             onClick={handleOpenInvestmentForm}
           >
-            <Plus size={16} /> Add Investment
+            <Plus size={16} /> {t("investments.addInvestment")}
           </button>
         </div>
       </div>
@@ -450,16 +429,16 @@ export default function InvestmentsDashboardPage() {
 
       <div className="investment-panels-grid" style={{ marginTop: "-30px" }}>
         <DonutChart
-          noDataTitle="No Investment Allocation"
-          noDataDescription="You haven't made any investments yet."
+          noDataTitle={t("investments.noInvestmentAllocation")}
+          noDataDescription={t("investments.noInvestmentsDescription")}
           data={allocationDonutData}
           totalExpenses={totalAllocation}
-          title="Investment Allocation"
+          title={t("investments.investmentAllocation")}
         />
         <IncomeVsExpensesChart
           variant="investment"
           data={trendQuery?.data?.trend ?? []}
-          title="Monthly Investment Trend"
+          title={t("investments.monthlyInvestmentTrend")}
           selectedYear={"2026"}
           onYearChange={() => {}}
         />
@@ -469,13 +448,13 @@ export default function InvestmentsDashboardPage() {
         <section className="panel my-investments-panel">
           <div className="panel-header panel-header-subtitle">
             <div>
-              <h3>My Investments</h3>
-              <p>Portfolio overview by category</p>
+             <h3>{t("investments.myInvestments")}</h3>
+             <p>{t("investments.portfolioOverviewByCategory")}</p>
             </div>
           </div>
           <div className="my-investments-list">
             {recentInvestments.length === 0 ? (
-             <EmptyStateCard showButton={false} variant="transactions" title="No Investments Found" description="You haven't made any investments yet." />
+             <EmptyStateCard showButton={false} variant="transactions" title={t("investments.noInvestmentsFound")} description={t("investments.noInvestmentsDescription")} />
             ) : (
               recentInvestments.map((item: any) => {
                 const gainPercentage =
@@ -510,7 +489,7 @@ export default function InvestmentsDashboardPage() {
                         </div>
 
                         <div className="investment-transactions">
-                          {item?.transactions} Transactions
+                          {item?.transactions} {t("investments.transactions")}
                         </div>
                       </div>
                     </div>
@@ -520,7 +499,7 @@ export default function InvestmentsDashboardPage() {
                         ₹{item?.amountInvested?.toLocaleString()}
                       </div>
 
-                      <span>Invested</span>
+                      <span>{t("investments.invested")}</span>
                     </div>
 
                     <div className="investment-value-block">
@@ -528,7 +507,7 @@ export default function InvestmentsDashboardPage() {
                         ₹{item?.currentValue?.toLocaleString()}
                       </div>
 
-                      <span>Current Value</span>
+                      <span>{t("investments.currentValue")}</span>
                     </div>
 
                     <div className="investment-return positive">
@@ -544,8 +523,8 @@ export default function InvestmentsDashboardPage() {
         <section className="panel reminders-panel">
           <div className="panel-header panel-header-subtitle">
             <div>
-              <h3>Upcoming Investment Reminders</h3>
-              <p>Stay on top of your next contributions.</p>
+              <h3>{t("investments.upcomingInvestmentReminders")}</h3>
+              <p>{t("investments.stayOnTopOfContributions")}</p>
             </div>
           </div>
           <ReminderCards reminders={topReminders} />
@@ -554,7 +533,7 @@ export default function InvestmentsDashboardPage() {
 
       <section className="panel recent-table-panel">
         <div className="panel-header panel-header-with-actions">
-          <h3>Recent Investments</h3>
+          <h3>{t("investments.recentInvestments")}</h3>
         </div>
         <InvestmentTable
           investments={recentInvestments}

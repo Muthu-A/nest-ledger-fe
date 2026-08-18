@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { authService } from '../../services/authService'
+import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
 
 function useQuery() {
@@ -9,7 +10,8 @@ function useQuery() {
 export default function VerifyEmailPage() {
   const q = useQuery()
   const token = q.get('token') || ''
-  const [message, setMessage] = useState('Verifying…')
+  const { t } = useTranslation()
+  const [message, setMessage] = useState(t('auth.verifying'))
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -18,10 +20,10 @@ export default function VerifyEmailPage() {
       try {
         await authService.verify(token)
         if (!mounted) return
-        setMessage('Email verified — redirecting to setup')
+        setMessage(t('auth.emailVerifiedRedirect'))
         setTimeout(() => navigate('/family/setup'), 1200)
       } catch (err) {
-        setMessage('Verification failed')
+        setMessage(t('auth.verificationFailed'))
       }
     })()
     return () => { mounted = false }

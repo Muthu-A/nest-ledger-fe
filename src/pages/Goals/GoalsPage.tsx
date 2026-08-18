@@ -29,6 +29,7 @@ import { goalService } from "../../services/goalService";
 import GoalsSkeleton from "./GoalsSkeleton";
 import SummaryCardsGrid from "../../components/common/SummaryCardsGrid";
 import EmptyStateCard from "../../components/common/EmptyStateCard";
+import { useTranslation } from "react-i18next";
 
 const formatIndianAmount = (amount: number): string => {
   if (amount >= 10000000) {
@@ -134,6 +135,7 @@ const getGoalIcon = (goal: any) => {
 };
 
 export default function GoalsPage() {
+  const { t } = useTranslation();
   const [isContributionOpen, setIsContributionOpen] = useState(false);
   const [amount, setAmount] = useState("");
   const [notes, setNotes] = useState("");
@@ -233,38 +235,38 @@ export default function GoalsPage() {
   const summaryData: any[] = [
     {
       icon: <Target size={22} />,
-      label: "Total Goals",
+      label: t("goals.totalGoals"),
       value: totalGoals,
-      badge: "Overall",
+      badge: t("dashboard.overall"),
       variant: "balance",
-      description: "Across all categories",
+      description: t("goals.allGoals"),
     },
     {
       icon: <CheckCircle size={22} />,
-      label: "Goals Completed",
+      label: t("goals.completedGoals"),
       value: completedGoals.length,
-      badge: "Monthly",
+      badge: t("dashboard.monthly"),
       variant: "income",
-      description: "Across all categories",
+      description: t("goals.allGoals"),
     },
     {
       icon: <Zap size={22} />,
-      label: "Total Target",
+      label: t("budget.totalBudget"),
       value: formatCurrency(totalTarget),
-      badge: "Monthly",
+      badge: t("dashboard.monthly"),
       variant: "expense",
-      description: "All Goals",
+      description: t("goals.allGoals"),
     },
     {
       icon: <TrendingUp size={22} />,
-      label: "Total Saved",
+      label: t("budget.totalSpent"),
       value: formatCurrency(totalSaved),
-      badge: "Monthly",
+      badge: t("dashboard.monthly"),
       variant: "savings",
       description:
         savedPercentage > 0
-          ? `${savedPercentage}% of Target`
-          : "No savings yet",
+          ? `${savedPercentage}% ${t("budget.progress")}`
+          : t("reports.totalSavings"),
     },
   ];
 
@@ -421,9 +423,9 @@ export default function GoalsPage() {
     <div className="goals-page">
       {/* Header */}
       <div className="page-header">
-        <h1 style={{ color: "var(--ink)" }}>Goals</h1>
+        <h1 style={{ color: "var(--ink)" }}>{t("goals.title")}</h1>
         <Button
-          text="+ Create Goal"
+          text={t("goals.createGoal")}
           onClick={handleOpenGoalModal}
           loading={false}
         />
@@ -454,14 +456,14 @@ export default function GoalsPage() {
           marginTop="-20px"
           data={categoryBreakdown}
           totalExpenses={totalTarget}
-          title="Goals by Category"
+          title={t("goals.goalOverview")}
         />
       </div>
 
       <section className="goal-table-panel">
         <div className="panel-header">
           <div>
-            <h3>Your Goals</h3>
+            <h3>{t("goals.yourGoals")}</h3>
           </div>
         </div>
 
@@ -474,14 +476,14 @@ export default function GoalsPage() {
             <table className="goal-table">
               <thead>
                 <tr>
-                  <th>Goal</th>
-                  <th>Category</th>
-                  <th>Target Amount</th>
-                  <th>Saved Amount</th>
-                  <th>Progress</th>
-                  <th>Target Date</th>
-                  <th>Status</th>
-                  <th>Actions</th>
+                  <th>{t("goals.goal")}</th>
+                  <th>{t("goals.category")}</th>
+                  <th>{t("goals.targetAmount")}</th>
+                  <th>{t("goals.savedAmount")}</th>
+                  <th>{t("goals.progress")}</th>
+                  <th>{t("goals.targetDate")}</th>
+                  <th>{t("goals.status")}</th>
+                  <th>{t("goals.actions")}</th>
                 </tr>
               </thead>
               <tbody>

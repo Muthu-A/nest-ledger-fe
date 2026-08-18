@@ -1,5 +1,6 @@
 import { Outlet } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import Header from "../components/common/Header";
 import Sidebar from "../components/common/Sidebar";
@@ -11,10 +12,12 @@ import { MonthProvider } from '../context/MonthContext'
 // import { Mic } from 'lucide-react'
 // import VoiceAssistant from '../components/voice/VoiceAssistant'
 import ActivityToast from '../components/common/ActivityToast'
+import { RouteErrorBoundary, CompactErrorBoundary } from '../components/common/ErrorBoundary'
 // import { useRealtime } from '../context/RealtimeContext'
 // import { handleParsedVoiceCommands } from '../utils/voiceCommandHandler'
 
 export default function AppLayout() {
+  const { t } = useTranslation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isMobileView, setIsMobileView] = useState(false);
   // const [voiceOpen, setVoiceOpen] = useLocalState(false)
@@ -81,7 +84,10 @@ export default function AppLayout() {
 
         <MonthProvider>
           <main className="app-content">
-            <Outlet />
+            {/* Route-level error boundary keeps the shell (sidebar/header) alive when a route crashes */}
+            <RouteErrorBoundary>
+              <Outlet />
+            </RouteErrorBoundary>
           </main>
           {/* Global floating voice button */}
           {!soundEnabled && (
@@ -105,7 +111,7 @@ export default function AppLayout() {
                 boxShadow: '0 6px 20px rgba(0,0,0,0.12)',
               }}
             >
-              Enable sound
+              {t("header.enableSound")}
             </button>
           )}
 
@@ -150,7 +156,9 @@ export default function AppLayout() {
             }}
           /> */}
           {/* render family management modal at top-level so it overlays the whole screen */}
-          <FamilyManagementModal open={auth.showFamilyMgmt} onClose={() => auth.closeFamilyManagement()} />
+          <CompactErrorBoundary pageName="Family modal">
+            <FamilyManagementModal open={auth.showFamilyMgmt} onClose={() => auth.closeFamilyManagement()} />
+          </CompactErrorBoundary>
 
           <MobileNav
             open={mobileMenuOpen}

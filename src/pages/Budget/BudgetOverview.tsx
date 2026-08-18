@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import EmptyStateCard from "../../components/common/EmptyStateCard";
 
 interface BudgetItem {
@@ -12,10 +13,12 @@ interface BudgetItem {
 }
 
 export default function BudgetOverview({ data }: { data: BudgetItem[] }) {
+  const { t } = useTranslation();
+
   return (
     <section className="budget-expense-panel">
       <div className="budget-header">
-        <h3 style={{ color: "var(--text)" }}>Budget Overview</h3>
+        <h3 style={{ color: "var(--text)" }}>{t("budget.budgetOverview")}</h3>
       </div>
 
       <div className="budget-table-container">
@@ -29,9 +32,9 @@ export default function BudgetOverview({ data }: { data: BudgetItem[] }) {
             >
               <div></div>
 
-              <div className="header-title">Budget</div>
-              <div className="header-title">Spent</div>
-              <div className="header-title">Remaining</div>
+              <div className="header-title">{t("budget.title")}</div>
+              <div className="header-title">{t("budget.spent")}</div>
+              <div className="header-title">{t("budget.remaining")}</div>
               <div></div>
             </div>
 

@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { lazy, Suspense } from 'react'
+import NotificationMessageHandler from '../components/NotificationMessageHandler'
 import AppLayout from '../layouts/AppLayout'
 import LoginPage from '../pages/Login/LoginPage'
 import DashboardPage from '../pages/Dashboard/DashboardPageNew'
@@ -56,6 +57,8 @@ export default function AppRoutes() {
   return (
     <BrowserRouter>
       <RouteProvider>
+        {/* Centralized handler for notification click navigation (from SW and foreground notifications) */}
+        <NotificationMessageHandler />
         <Routes>
           <Route path="/" element={<PostLoginRedirect />} />
           <Route path="/landing" element={<LandingPage />} />

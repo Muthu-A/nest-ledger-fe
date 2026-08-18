@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { useIncome } from "../../hooks/useIncome";
 import {
   Bell,
@@ -29,6 +30,7 @@ import DashboardSkeleton from "../Dashboard/DashboardSkeleton";
 type BillFilter = "upcoming" | "paid" | "overdue" | "all";
 
 export default function BillsPage() {
+  const { t } = useTranslation();
   const [filter, setFilter] = useState<BillFilter>("upcoming");
   const [searchTerm, setSearchTerm] = useState("");
   const [isBillModalOpen, setBillModalOpen] = useState(false);
@@ -179,51 +181,51 @@ export default function BillsPage() {
     () => [
       {
         icon: <CalendarDays size={22} />,
-        label: "Upcoming bills",
+        label: t("bills.upcomingBillsLabel"),
         value: summaryData.upcomingBillsCount,
-        badge: "Live",
-        comparison: "Next 30 days",
+        badge: t("bills.live"),
+        comparison: t("bills.next30Days"),
         variant: "income" as const,
-        description: "Payments waiting to be completed",
+        description: t("bills.paymentsWaiting"),
       },
       {
         icon: <CalendarDays size={22} />,
-        label: "Total due",
+        label: t("bills.totalDue"),
         value: `₹${summaryData.totalDue?.toLocaleString()}`,
-        badge: "Open",
-        comparison: "Across bills",
+        badge: t("bills.open"),
+        comparison: t("bills.acrossBills"),
         variant: "expense" as const,
-        description: "Amount due before next cycle",
+        description: t("bills.amountDue"),
       },
       {
         icon: <Bell size={22} />,
-        label: "Overdue bills",
+        label: t("bills.overdueBills"),
         value: summaryData.overdueCount,
-        badge: "Urgent",
-        comparison: "Pay now",
+        badge: t("bills.urgent"),
+        comparison: t("bills.payNow"),
         variant: "balance" as const,
-        description: "Late payments needing action",
+        description: t("bills.latePayments"),
       },
       {
         icon: <Repeat size={22} />,
-        label: "Paid this month",
+        label: t("bills.paidThisMonth"),
         value: summaryData.paidThisMonth,
-        badge: "Closed",
-        comparison: "Monthly tally",
+        badge: t("bills.closed"),
+        comparison: t("bills.monthlyTally"),
         variant: "savings" as const,
-        description: "Completed bill payments",
+        description: t("bills.completedPayments"),
       },
       {
         icon: <ShieldCheck size={22} />,
-        label: "Auto pay enabled",
+        label: t("bills.autoPayEnabled"),
         value: summaryData.autoPayCount,
-        badge: "Auto",
-        comparison: "Configured",
+        badge: t("bills.auto"),
+        comparison: t("bills.monthlyTally"),
         variant: "rate" as const,
-        description: "Bills set for automatic payment",
+        description: t("bills.automaticPayment"),
       },
     ],
-    [summaryData],
+    [summaryData, t],
   );
 
   const handleAddBill = () => {
@@ -249,9 +251,7 @@ export default function BillsPage() {
     if (incomeLoading) return;
 
     if (backendIncome?.incomes?.length === 0) {
-      setActionError(
-        "Please add income for this month before marking bills as paid.",
-      );
+      setActionError(t("bills.addIncomeRequired"));
       return;
     }
 
@@ -300,9 +300,9 @@ export default function BillsPage() {
     <section className="bills-page">
       <div className="page-header">
         <div>
-          <p style={{ color: "var(--text)" }} className="eyebrow">Bills & Reminders</p>
+          <p style={{ color: "var(--text)" }} className="eyebrow">{t("bills.title")}</p>
           <h1 style={{ color: "var(--ink)" }}>
-            Track recurring bills and never miss a payment.
+            {t("bills.trackRecurringBills")}
           </h1>
         </div>
 
@@ -312,14 +312,14 @@ export default function BillsPage() {
             className="button primary"
             onClick={handleAddReminder}
           >
-            <Plus size={16} /> Add Reminder
+            <Plus size={16} /> {t("bills.addReminder")}
           </button>
           <button
             type="button"
             className="button primary"
             onClick={handleAddBill}
           >
-            <Plus size={16} /> Add Bill
+            <Plus size={16} /> {t("bills.addBill")}
           </button>
         </div>
       </div>
@@ -361,7 +361,7 @@ export default function BillsPage() {
             <div className="recent-paid-panel" style={{ minWidth: 0 }}>
               <UpcomingBillsComponent
                 showButton={false}
-                title="Recent paid bills"
+                title={t("bills.recentPaidBills")}
                 bills={recentPaidBills}
                 showStatusBadge={false}
               />
@@ -391,8 +391,8 @@ export default function BillsPage() {
       />
       {deleteTarget && (
         <DeleteConfirmModal
-          title="Confirm delete"
-          description={`Bill`}
+          title={t("bills.confirmDelete")}
+          description={t("bills.bill")}
           onClose={() => setDeleteTarget(null)}
           handleSubmit={confirmDelete}
         />

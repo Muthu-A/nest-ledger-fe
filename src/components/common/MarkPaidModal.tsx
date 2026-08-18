@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
+import { useTranslation } from "react-i18next";
 import { X, CreditCard, Loader2 } from "lucide-react";
 import type { Bill } from "../../types/bill";
 import Modal from "./Modal";
@@ -27,6 +28,7 @@ export default function MarkPaidModal({
   onClose,
   onConfirm,
 }: MarkPaidModalProps) {
+  const { t } = useTranslation();
   const {
     register,
     handleSubmit,
@@ -35,7 +37,7 @@ export default function MarkPaidModal({
   } = useForm<MarkPaidFormValues>({
     defaultValues: {
       paidDate: bill?.paidDate ?? new Date().toISOString().slice(0, 10),
-      paymentMethod: "Credit Card",
+      paymentMethod: t("bills.paymentMethodCredit"),
       notes: "",
     },
   });
@@ -43,62 +45,62 @@ export default function MarkPaidModal({
   useEffect(() => {
     reset({
       paidDate: bill?.paidDate ?? new Date().toISOString().slice(0, 10),
-      paymentMethod: "Credit Card",
+      paymentMethod: t("bills.paymentMethodCredit"),
       notes: "",
     });
-  }, [bill, reset]);
+  }, [bill, reset, t]);
 
   const handleSubmitForm = handleSubmit((values) => onConfirm(values));
 
   if (!open) return null;
 
   return (
-    <Modal title={"Mark bill paid"} onClose={onClose}>
+    <Modal title={t("bills.markBillPaid")} onClose={onClose}>
       <form className="modal-form" onSubmit={handleSubmitForm}>
         <div className="modal-grid">
           <label>
-            Bill
+            {t("bills.bill")}
             <input value={bill?.title ?? ""} disabled />
           </label>
           <label>
-            Amount
+            {t("bills.amount")}
             <input
               value={bill ? `₹${bill.amount.toLocaleString()}` : ""}
               disabled
             />
           </label>
           <label>
-            Paid date
+            {t("bills.paidDate")}
             <input type="date" {...register("paidDate", { required: true })} />
             {errors.paidDate && (
-              <span className="form-error">Select a paid date</span>
+              <span className="form-error">{t("bills.selectPaidDate")}</span>
             )}
           </label>
           <label>
-            Payment method
+            {t("bills.paymentMethod")}
             <div className="input-with-icon">
               <CreditCard size={16} />
               <select {...register("paymentMethod", { required: true })}>
-                <option value="Credit Card">Credit Card</option>
-                <option value="Debit Card">Debit Card</option>
-                <option value="UPI">UPI</option>
-                <option value="Net Banking">Net Banking</option>
+                <option value={t("bills.paymentMethodCredit")}>{t("bills.paymentMethodCredit")}</option>
+                <option value={t("bills.paymentMethodDebit")}>{t("bills.paymentMethodDebit")}</option>
+                <option value={t("bills.paymentMethodUpi")}>{t("bills.paymentMethodUpi")}</option>
+                <option value={t("bills.paymentMethodNetBanking")}>{t("bills.paymentMethodNetBanking")}</option>
               </select>
             </div>
           </label>
           <label className="full-width">
-            Notes
+            {t("bills.notes")}
             <textarea
               {...register("notes")}
               rows={3}
-              placeholder="Optional payment notes"
+              placeholder={t("bills.optionalPaymentNotes")}
             />
           </label>
         </div>
 
         <div className="modal-actions">
           <button type="submit" className="primary-btn" disabled={isSubmitting}>
-            Confirm Paid
+            {t("bills.confirmPaid")}
           </button>
         </div>
       </form>

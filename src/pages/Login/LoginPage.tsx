@@ -15,6 +15,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import axios from "axios";
+import { useTranslation } from 'react-i18next'
 import logo from "../../assets/nestledger_logo.png";
 import "./login.css";
 import NotificationModal from "./NotificationModal";
@@ -46,6 +47,7 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const auth = useAuth();
+  const { t } = useTranslation();
 
   const shouldShowNotificationPrompt = () =>
     Notification.permission !== "granted" &&
@@ -74,11 +76,11 @@ export default function LoginPage() {
 
       if (!response.ok) {
         if (response.status === 404) {
-          setError("Invitation code not found");
+          setError(t('login.errors.inviteNotFound'));
         } else if (response.status === 400) {
-          setError("Invitation has expired");
+          setError(t('login.errors.inviteExpired'));
         } else {
-          setError("Failed to verify invitation code");
+          setError(t('login.errors.inviteVerifyFailed'));
         }
         setInvitationDetails(null);
         return;
@@ -117,16 +119,16 @@ export default function LoginPage() {
       if (showJoinCode) {
         // Join with code mode
         if (!invitationCode.trim()) {
-          throw new Error("Please enter an invitation code");
+          throw new Error(t('login.errors.enterInviteCode'));
         }
-
+ 
         if (!invitationDetails) {
-          throw new Error("Invalid invitation code");
+          throw new Error(t('login.errors.invalidInviteCode'));
         }
-
+ 
         // Sign up first, then login, then join the family and navigate
         if (!name.trim()) {
-          throw new Error("Please enter your name for new account");
+          throw new Error(t('login.errors.enterNameForAccount'));
         }
         await auth.signup(email, password, name.trim());
         await auth.login(email, password);
@@ -156,9 +158,8 @@ export default function LoginPage() {
         }
       } else if (isSignup) {
         // Normal signup mode
-        if (!name.trim()) throw new Error("Name is required");
+        if (!name.trim()) throw new Error(t('login.errors.nameRequired'));
         await auth.signup(email, password, name.trim());
-
         if (shouldShowNotificationPrompt()) {
           setPostAuthRedirect("/family/setup");
           setShowNotificationCard(true);
@@ -177,7 +178,7 @@ export default function LoginPage() {
         }
       }
     } catch (err: any) {
-      setError(err?.message || "Failed to sign in");
+      setError(err?.message || t('login.errors.failedToSignIn'));
     } finally {
       setIsLoading(false);
     }
@@ -272,11 +273,9 @@ export default function LoginPage() {
                 fontWeight: 800,
               }}
             >
-              Manage Your Family's
-              <br />
-              Wealth Smarter.
+              {t('login.heroTitle')}
             </h1>
-
+ 
             <p
               style={{
                 color: "#5E6E65",
@@ -285,8 +284,7 @@ export default function LoginPage() {
                 maxWidth: 520,
               }}
             >
-              Track income, expenses, investments, goals and receive AI-powered
-              financial recommendations — all in one place.
+              {t('login.heroSubtitle')}
             </p>
           </div>
 
@@ -299,8 +297,8 @@ export default function LoginPage() {
               </div>
 
               <div>
-                <h3>Family Finance</h3>
-                <p>Manage every family member's finances together.</p>
+                <h3>{t('login.features.familyFinanceTitle')}</h3>
+                <p>{t('login.features.familyFinanceDesc')}</p>
               </div>
             </div>
 
@@ -310,8 +308,8 @@ export default function LoginPage() {
               </div>
 
               <div>
-                <h3>Investment Tracker</h3>
-                <p>SIP • Stocks • Gold • Mutual Funds • FD</p>
+                <h3>{t('login.features.investmentTrackerTitle')}</h3>
+                <p>{t('login.features.investmentTrackerDesc')}</p>
               </div>
             </div>
 
@@ -321,8 +319,8 @@ export default function LoginPage() {
               </div>
 
               <div>
-                <h3>AI Financial Advisor</h3>
-                <p>Personalised insights based on your finances.</p>
+                <h3>{t('login.features.aiAdvisorTitle')}</h3>
+                <p>{t('login.features.aiAdvisorDesc')}</p>
               </div>
             </div>
 
@@ -332,8 +330,8 @@ export default function LoginPage() {
               </div>
 
               <div>
-                <h3>Smart Goals</h3>
-                <p>Home • Car • Vacation • Emergency Fund</p>
+                <h3>{t('login.features.smartGoalsTitle')}</h3>
+                <p>{t('login.features.smartGoalsDesc')}</p>
               </div>
             </div>
 
@@ -343,8 +341,8 @@ export default function LoginPage() {
               </div>
 
               <div>
-                <h3>Bills & Reminders</h3>
-                <p>Never miss an important payment.</p>
+                <h3>{t('login.features.billsTitle')}</h3>
+                <p>{t('login.features.billsDesc')}</p>
               </div>
             </div>
 
@@ -354,8 +352,8 @@ export default function LoginPage() {
               </div>
 
               <div>
-                <h3>Financial Health Score</h3>
-                <p>Know your family's financial wellness instantly.</p>
+                <h3>{t('login.features.healthScoreTitle')}</h3>
+                <p>{t('login.features.healthScoreDesc')}</p>
               </div>
             </div>
           </div>
@@ -391,26 +389,26 @@ export default function LoginPage() {
         <div className="login-right">
           <div className="login-card">
             <div className="login-card-header">
-              <div className="login-branding" style={{ marginLeft: "-50px" }}>
+              <div className="login-branding" style={{ marginLeft: "-50px", cursor: "pointer" }} onClick={() => navigate("/")}>
                 <img src={logo} alt="NestLedger" className="login-logo" />
               </div>
               <h2>
                 {showJoinCode
                   ? invitationDetails
-                    ? `Join ${invitationDetails.familyName}`
-                    : "Join Family"
+                    ? t('login.card.joinFamily', { familyName: invitationDetails.familyName })
+                    : t('login.card.joinFamilyFallback')
                   : isSignup
-                    ? "Create account"
-                    : "Welcome Back"}
+                    ? t('login.card.createAccount')
+                    : t('login.card.welcomeBack')}
               </h2>
               <p className="login-description" style={{ color: "var(--text)" }}>
                 {showJoinCode
                   ? invitationDetails
-                    ? `Sign in or create account to join ${invitationDetails.familyName}`
-                    : "Enter your invitation code"
+                    ? t('login.card.joinDescription', { familyName: invitationDetails.familyName })
+                    : t('login.card.enterInvitationCode')
                   : isSignup
-                    ? "Sign up to get started"
-                    : "Sign in to your family budget account"}
+                    ? t('login.card.signupDescription')
+                    : t('login.card.signinDescription')}
               </p>
             </div>
 
@@ -419,12 +417,12 @@ export default function LoginPage() {
               {showJoinCode && (
                 <>
                   <div className="form-group">
-                    <label htmlFor="code">Invitation Code</label>
+                    <label htmlFor="code">{t('login.form.invitationCodeLabel')}</label>
                     <div className="input-wrapper">
                       <input
                         id="code"
                         type="text"
-                        placeholder="Enter code (e.g., ABC123XYZ)"
+                        placeholder={t('login.form.invitationCodePlaceholder') || 'Enter code (e.g., ABC123XYZ)'}
                         value={invitationCode}
                         onChange={handleCodeChange}
                         disabled={isLoadingInvitation}
@@ -441,8 +439,7 @@ export default function LoginPage() {
                     {invitationDetails && !error && (
                       <div className="invitation-details">
                         <p style={{ color: "#16a34a", fontSize: "0.9rem" }}>
-                          ✓ Valid invitation for{" "}
-                          <strong>{invitationDetails.familyName}</strong>
+                          {t('login.form.invitationValidFor', { familyName: invitationDetails.familyName })}
                         </p>
                         <p
                           style={{
@@ -451,10 +448,7 @@ export default function LoginPage() {
                             marginTop: "4px",
                           }}
                         >
-                          Expires:{" "}
-                          {new Date(
-                            invitationDetails.expiresAt,
-                          ).toLocaleDateString()}
+                          {t('login.form.expires', { date: new Date(invitationDetails.expiresAt).toLocaleDateString() })}
                         </p>
                       </div>
                     )}
@@ -468,14 +462,14 @@ export default function LoginPage() {
 
               {/* Email Field */}
               <div className="form-group">
-                <label htmlFor="email">Email Address</label>
+                <label htmlFor="email">{t('login.form.emailLabel')}</label>
                 <div className="input-wrapper">
                   <Mail size={18} className="input-icon" />
                   <input
                     style={{ border: "none" }}
                     id="email"
                     type="email"
-                    placeholder="you@example.com"
+                    placeholder={t('login.form.emailPlaceholder') || 'you@example.com'}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
@@ -491,7 +485,7 @@ export default function LoginPage() {
                         marginTop: "4px",
                       }}
                     >
-                      ⚠️ This invitation is for {invitationDetails.email}
+                      {t('login.form.invitationFor', { email: invitationDetails.email })}
                     </p>
                   )}
               </div>
@@ -499,13 +493,13 @@ export default function LoginPage() {
               {/* Name Field (for signup or join code) */}
               {(isSignup || showJoinCode) && (
                 <div className="form-group">
-                  <label htmlFor="name">Full Name</label>
+                  <label htmlFor="name">{t('login.form.fullNameLabel')}</label>
                   <div className="input-wrapper">
                     <input
                       style={{ border: "none" }}
                       id="name"
                       type="text"
-                      placeholder="Your full name"
+                      placeholder={t('login.form.fullNamePlaceholder') || 'Your full name'}
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       required={isSignup}
@@ -516,14 +510,14 @@ export default function LoginPage() {
 
               {/* Password Field */}
               <div className="form-group">
-                <label htmlFor="password">Password</label>
+                <label htmlFor="password">{t('login.form.passwordLabel')}</label>
                 <div className="input-wrapper">
                   <Lock size={18} className="input-icon" />
                   <input
                     style={{ border: "none" }}
                     id="password"
                     type={showPassword ? "text" : "password"}
-                    placeholder="Enter your password"
+                    placeholder={t('login.form.passwordPlaceholder') || 'Enter your password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
@@ -577,15 +571,15 @@ export default function LoginPage() {
               >
                 {isLoading
                   ? showJoinCode
-                    ? "Joining..."
+                    ? t('login.buttons.joining')
                     : isSignup
-                      ? "Creating…"
-                      : "Signing in..."
+                      ? t('login.buttons.creating')
+                      : t('login.buttons.signingIn')
                   : showJoinCode
-                    ? "Join Family"
+                    ? t('login.buttons.joinFamily')
                     : isSignup
-                      ? "Sign up"
-                      : "Sign In"}
+                      ? t('login.buttons.signUp')
+                      : t('login.buttons.signIn')}
               </button>
             </form>
 
@@ -595,7 +589,7 @@ export default function LoginPage() {
                 <>
                   <div className="divider">
                     <span>
-                      {isSignup ? "Have an account?" : "Don't have an account?"}
+                      {isSignup ? t('login.buttons.haveAccount') : t('login.buttons.dontHaveAccount')}
                     </span>
                   </div>
 
@@ -607,11 +601,11 @@ export default function LoginPage() {
                       setError(null);
                     }}
                   >
-                    {isSignup ? "Back to Sign in" : "Create Family Account"}
+                    {isSignup ? t('login.buttons.backToSignIn') : t('login.buttons.createFamilyAccount')}
                   </button>
 
                   <div className="divider">
-                    <span>Or</span>
+                    <span>{t('login.buttons.or')}</span>
                   </div>
 
                   <button
@@ -623,7 +617,7 @@ export default function LoginPage() {
                       setIsSignup(false);
                     }}
                   >
-                    Join with Invitation Code
+                    {t('login.buttons.joinWithCode')}
                   </button>
                 </>
               ) : (
@@ -637,7 +631,7 @@ export default function LoginPage() {
                     setError(null);
                   }}
                 >
-                  ← Back to Sign In
+                  {t('login.buttons.backArrow')}
                 </button>
               )}
             </div>

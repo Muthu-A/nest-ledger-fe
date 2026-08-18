@@ -75,7 +75,7 @@ const getPayloadId = (payload: unknown): string | null => {
 };
 
 // Handle foreground messages in the window context
-onMessage(messaging, (payload) => {
+onMessage(messaging, (payload: any) => {
   // foreground payload received
 
   const payloadId = getPayloadId(payload);
@@ -92,12 +92,37 @@ onMessage(messaging, (payload) => {
   const body = payload.notification?.body || payload.data?.body;
   const icon = payload.notification?.icon || payload.data?.icon || '/favicon.svg';
 
+  // navigation-related data exposed by backend
+  const navData = {
+    type: payload.data?.type,
+    route: payload.data?.route,
+    entityId: payload.data?.entityId,
+  };
+
   if (title) {
     try {
-      new Notification(title, {
+      const notif = new Notification(title, {
         body: body || '',
         icon,
-      });
+        data: navData,
+      } as NotificationOptions);
+
+      // When user clicks a foreground notification shown from this window,
+      // send a window message so the centralized handler can navigate.
+      notif.onclick = (ev) => {
+        try {
+          // Post a message to the window; the handler listens for this and navigates.
+          const { type: navType, route, entityId } = navData;
+          window.postMessage({
+            type: 'FIREBASE_NOTIFICATION_CLICK',
+            navType,
+            route,
+            entityId,
+          }, window.location.origin);
+        } catch (e) {
+          console.error('Failed to post message for foreground notification click', e);
+        }
+      };
     } catch (e) {
       console.error('Foreground notification display failed:', e);
     }

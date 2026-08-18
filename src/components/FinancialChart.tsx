@@ -9,7 +9,9 @@ interface Props {
   }[];
 }
 
-export default function FinancialChart({ data }: Props) {
+import { CompactErrorBoundary } from './common/ErrorBoundary'
+
+function InnerFinancialChart({ data }: Props) {
   const options: ApexCharts.ApexOptions = {
     chart: {
      type: 'area',
@@ -74,4 +76,12 @@ export default function FinancialChart({ data }: Props) {
       series={series}
     />
   );
+}
+
+export default function FinancialChart(props: Props) {
+  return (
+    <CompactErrorBoundary pageName="Financial chart">
+      <InnerFinancialChart {...props} />
+    </CompactErrorBoundary>
+  )
 }

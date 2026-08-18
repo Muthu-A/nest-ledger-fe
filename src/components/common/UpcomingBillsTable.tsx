@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Search } from "lucide-react";
 import dayjs from "dayjs";
 import type { Bill } from "../../types/bill";
@@ -73,16 +74,6 @@ interface UpcomingBillsTableProps {
   onDuplicate: (bill: Bill) => void;
 }
 
-const filterOptions: Array<{
-  label: string;
-  value: UpcomingBillsTableProps["filter"];
-}> = [
-  { label: "upcoming", value: "upcoming" },
-  { label: "paid", value: "paid" },
-  { label: "overdue", value: "overdue" },
-  { label: "all", value: "all" },
-];
-
 export default function UpcomingBillsTable({
   bills = [],
   filter,
@@ -95,7 +86,17 @@ export default function UpcomingBillsTable({
   onSkip,
   onDuplicate,
 }: UpcomingBillsTableProps) {
+  const { t } = useTranslation();
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const filterOptions: Array<{
+    label: string;
+    value: UpcomingBillsTableProps["filter"];
+  }> = [
+    { label: t("bills.upcoming"), value: "upcoming" },
+    { label: t("bills.paid"), value: "paid" },
+    { label: t("bills.overdue"), value: "overdue" },
+    { label: t("bills.all"), value: "all" },
+  ];
   const filteredBills =
     bills && bills?.length > 0
       ? bills
@@ -119,25 +120,27 @@ export default function UpcomingBillsTable({
     const today = dayjs().startOf("day");
     const diff = due.diff(today, "day");
 
-    if (diff === 0) return "today";
-    if (diff === 1) return "by tomorrow";
-    if (diff > 1) return `in ${diff} days`;
+    if (diff === 0) return t("bills.today");
+    if (diff === 1) return t("bills.byTomorrow");
+    if (diff > 1) return t("bills.inDays", { count: diff });
     const overdue = Math.abs(diff);
-    return overdue === 1 ? "1 day overdue" : `${overdue} days overdue`;
+    return overdue === 1
+      ? t("bills.dayOverdue")
+      : t("bills.daysOverdue", { count: overdue });
   };
 
   return (
     <section className="panel upcoming-bills-panel">
       <div className="panel-header panel-header-with-actions">
         <div>
-          <h3>Upcoming bills</h3>
+          <h3>{t("bills.upcomingBills")}</h3>
         </div>
         <div className="table-controls">
           <div className="search-box">
             <Search size={18} />
             <input
               type="search"
-              placeholder="Search bill or category"
+              placeholder={t("bills.searchBillOrCategory")}
               value={search}
               onChange={(e) => onSearchChange(e.target.value)}
             />
@@ -153,7 +156,7 @@ export default function UpcomingBillsTable({
             className={item.value === filter ? "chip chip-active" : "chip"}
             onClick={() => onFilterChange(item.value)}
           >
-            {item.label.replace(/\b\w/g, (c) => c.toUpperCase())}
+            {item.label}
           </button>
         ))}
       </div>
@@ -166,13 +169,13 @@ export default function UpcomingBillsTable({
           <table className="bills-table">
             <thead>
               <tr>
-                <th>Bill</th>
-                <th>Category</th>
-                <th>Amount</th>
-                <th>Due Date</th>
-                <th>Reminder</th>
-                <th>Status</th>
-                <th>Actions</th>
+                <th>{t("bills.bill")}</th>
+                <th>{t("bills.category")}</th>
+                <th>{t("bills.amount")}</th>
+                <th>{t("bills.dueDate")}</th>
+                <th>{t("bills.reminder")}</th>
+                <th>{t("bills.status")}</th>
+                <th>{t("bills.actions")}</th>
               </tr>
             </thead>
             <tbody>

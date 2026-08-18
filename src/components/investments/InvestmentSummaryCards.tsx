@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { ArrowUp, ArrowDown } from 'lucide-react'
 import { formatCurrency } from '../../utils/currency'
 import type { InvestmentDashboardSummary } from '../../types/investment'
@@ -6,30 +7,32 @@ interface InvestmentSummaryCardsProps {
   summary: InvestmentDashboardSummary
 }
 
-const cardData = [
-  {
-    label: 'Total Invested',
-    key: 'totalInvested',
-    badge: 'Portfolio',
-  },
-  {
-    label: 'This Month Invested',
-    key: 'thisMonthInvestment',
-    badge: 'Monthly',
-  },
-  {
-    label: 'Current Value',
-    key: 'totalCurrentValue',
-    badge: 'Market',
-  },
-  {
-    label: 'Total Gain/Loss',
-    key: 'totalGain',
-    badge: 'Performance',
-  },
-]
-
 export default function InvestmentSummaryCards({ summary }: InvestmentSummaryCardsProps) {
+  const { t } = useTranslation()
+
+  const cardData = [
+    {
+      label: t('investments.totalInvested'),
+      key: 'totalInvested',
+      badge: t('investments.portfolio'),
+    },
+    {
+      label: t('investments.thisMonthInvested'),
+      key: 'thisMonthInvestment',
+      badge: t('investments.monthly'),
+    },
+    {
+      label: t('investments.currentValue'),
+      key: 'totalCurrentValue',
+      badge: t('investments.market'),
+    },
+    {
+      label: t('investments.totalGainLoss'),
+      key: 'totalGain',
+      badge: t('investments.performance'),
+    },
+  ]
+
   return (
     <div className="investment-summary-grid">
       {cardData.map((card) => {
@@ -52,10 +55,10 @@ export default function InvestmentSummaryCards({ summary }: InvestmentSummaryCar
             <div className="investment-summary-card-footer">
               <span>
                 {card.key === 'totalGain'
-                  ? `${summary.gainPercentage?.toFixed(1)}% overall return`
+                  ? `${summary.gainPercentage?.toFixed(1)}${t('investments.overallReturn')}`
                   : card.key === 'totalCurrentValue'
-                  ? `${summary.gainPercentage?.toFixed(1)}% gain`
-                  : 'vs last month'}
+                  ? `${summary.gainPercentage?.toFixed(1)}${t('investments.gain')}`
+                  : t('investments.vsLastMonthShort')}
               </span>
             </div>
           </article>

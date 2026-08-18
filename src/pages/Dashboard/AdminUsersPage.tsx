@@ -7,6 +7,7 @@ import {
 } from "../../services/adminService";
 import dayjs from "dayjs";
 import { RefreshCcw, Crown } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 function formatDate(value?: string) {
   return value ? dayjs(value).format("DD MMM YYYY, HH:mm") : "-";
@@ -21,6 +22,7 @@ function hasSubscription(user: User) {
 }
 
 export default function AdminUsersPage() {
+  const { t } = useTranslation();
   const [page, setPage] = React.useState(1);
   const [subscriptionFilter, setSubscriptionFilter] = React.useState<
     "all" | "subscribed" | "nonsubscribed"
@@ -43,8 +45,8 @@ export default function AdminUsersPage() {
     <div className="mx-auto px-5 py-10">
       <div className="page-header">
         <div>
-          <p style={{ color: "var(--text)" }}>Users Management</p>
-          <h1 style={{ color: "var(--text)" }}>Admin user administration</h1>
+          <p style={{ color: "var(--text)" }}>{t("auth.usersManagement")}</p>
+          <h1 style={{ color: "var(--text)" }}>{t("auth.adminUserAdministration")}</h1>
         </div>
         <div className="month-selector">
           <button
@@ -52,7 +54,7 @@ export default function AdminUsersPage() {
             className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm hover:bg-secondary/40"
           >
             <RefreshCcw className="h-4 w-4" />
-            Refresh
+            {t("auth.refresh")}
           </button>
         </div>
       </div>
@@ -64,36 +66,36 @@ export default function AdminUsersPage() {
             onClick={() => setSubscriptionFilter("all")}
             className={`rounded-md px-3 py-1 text-sm ${subscriptionFilter === "all" ? "bg-secondary/40 font-semibold" : "bg-transparent"} cursor-pointer`}
           >
-            All
+            {t("auth.all")}
           </button>
           <button
             type="button"
             onClick={() => setSubscriptionFilter("subscribed")}
             className={`rounded-md px-3 py-1 text-sm ${subscriptionFilter === "subscribed" ? "bg-secondary/40 font-semibold" : "bg-transparent"} cursor-pointer`}
           >
-            Subscribed
+            {t("auth.subscribed")}
           </button>
           <button
             type="button"
             onClick={() => setSubscriptionFilter("nonsubscribed")}
             className={`rounded-md px-3 py-1 text-sm ${subscriptionFilter === "nonsubscribed" ? "bg-secondary/40 font-semibold" : "bg-transparent"} cursor-pointer`}
           >
-            Non-subscribed
+            {t("auth.nonSubscribed")}
           </button>
         </div>
         {isLoading && (
           <div className="py-12 text-center text-muted-foreground">
-            Loading users…
+            {t("auth.loadingUsers")}
           </div>
         )}
         {isError && (
           <div className="py-8 text-center text-destructive">
-            Failed to load users.
+            {t("auth.failedToLoadUsers")}
           </div>
         )}
         {!isLoading && visibleUsers.length === 0 && (
           <div className="py-8 text-center text-muted-foreground">
-            No users found.
+            {t("auth.noUsersFound")}
           </div>
         )}
 
@@ -102,14 +104,14 @@ export default function AdminUsersPage() {
             <table className="report-table">
               <thead>
                 <tr className="text-left text-sm text-muted-foreground">
-                  <th className="px-4 py-3 w-24">ID</th>
-                  <th className="px-4 py-3 w-32">Name</th>
-                  <th className="px-4 py-3 w-52">Email</th>
-                  <th className="px-4 py-3 w-52">Family Name</th>
-                  <th className="px-4 py-3 w-52">Members count</th>
-                  <th className="px-4 py-3 w-32">Role</th>
-                  <th className="px-4 py-3 w-32">Status</th>
-                  <th className="px-4 py-3 w-40">Created</th>
+                  <th className="px-4 py-3 w-24">{t("auth.id")}</th>
+                  <th className="px-4 py-3 w-32">{t("auth.memberName")}</th>
+                  <th className="px-4 py-3 w-52">{t("auth.email")}</th>
+                  <th className="px-4 py-3 w-52">{t("auth.familyName")}</th>
+                  <th className="px-4 py-3 w-52">{t("auth.membersCount")}</th>
+                  <th className="px-4 py-3 w-32">{t("auth.role")}</th>
+                  <th className="px-4 py-3 w-32">{t("auth.status")}</th>
+                  <th className="px-4 py-3 w-40">{t("auth.created")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y">
@@ -145,8 +147,8 @@ export default function AdminUsersPage() {
                           }
                         >
                           {hasSubscription(user)
-                            ? "Subscribed"
-                            : "No subscription"}
+                            ? t("auth.subscribed")
+                            : t("auth.nonSubscribed")}
                         </span>
                       </span>
                     </td>
@@ -163,8 +165,8 @@ export default function AdminUsersPage() {
         {data?.pagination && data.pagination.totalPages > 1 && (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
             <div>
-              Page {data.pagination.page} of {data.pagination.totalPages} •{" "}
-              {data.pagination.total} total
+              {t("auth.page")} {data.pagination.page} {t("auth.of")} {data.pagination.totalPages} •{" "}
+              {data.pagination.total} {t("auth.total")}
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -173,7 +175,7 @@ export default function AdminUsersPage() {
                 onClick={() => setPage((prev) => Math.max(prev - 1, 1))}
                 className="rounded-md border border-border bg-background px-3 py-1 text-sm disabled:cursor-not-allowed disabled:opacity-50"
               >
-                Previous
+                {t("auth.previous")}
               </button>
               {[...Array(data.pagination.totalPages)].map((_, index) => {
                 const pageIndex = index + 1;
@@ -198,7 +200,7 @@ export default function AdminUsersPage() {
                 }
                 className="rounded-md border border-border bg-background px-3 py-1 text-sm disabled:cursor-not-allowed disabled:opacity-50"
               >
-                Next
+                {t("auth.next")}
               </button>
             </div>
           </div>

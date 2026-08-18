@@ -23,8 +23,10 @@ import type { Goal } from "../Goals/Card";
 import { goalService } from "../../services/goalService";
 import { useQuery } from "@tanstack/react-query";
 import DashboardSkeleton from "../Dashboard/DashboardSkeleton";
+import { useTranslation } from "react-i18next";
 
 export default function ReportsPage() {
+  const { t } = useTranslation();
   const { month: selectedMonth, setMonth: setSelectedMonth } = useMonth();
   const reports = useReports(selectedMonth);
   const [loading, setLoading] = useState(true);
@@ -89,50 +91,50 @@ export default function ReportsPage() {
   const summaryData: any[] = [
     {
       icon: <ShieldCheck size={22} />,
-      label: "Total income",
+      label: t("reports.totalIncome"),
       value: formatCurrency(dashboardSummary?.monthlySummary?.[0]?.income),
-      badge: "Overall",
+      badge: t("dashboard.overall"),
       variant: "balance",
       percentage:
         dashboardSummary?.monthlySummary?.[0].changes?.["income"] || 0,
-      compareText: "Vs Last Month",
+      compareText: t("reports.vsLastMonth"),
     },
     {
       icon: <DollarSign size={22} />,
-      label: "Total Expense",
+      label: t("reports.totalExpense"),
       value: formatCurrency(dashboardSummary?.monthlySummary?.[0]?.expense),
-      badge: "Monthly",
+      badge: t("dashboard.monthly"),
       variant: "expense",
       type: "expense",
       percentage:
         dashboardSummary?.monthlySummary?.[0].changes?.["expense"] || 0,
-      compareText: "Vs Last Month",
+      compareText: t("reports.vsLastMonth"),
     },
     {
       icon: <CreditCard size={22} />,
-      label: "Total Savings",
+      label: t("reports.totalSavings"),
       value: formatCurrency(dashboardSummary?.monthlySummary?.[0]?.savings),
-      badge: "Monthly",
-      comparison: "Vs Last Month",
+      badge: t("dashboard.monthly"),
+      comparison: t("reports.vsLastMonth"),
       variant: "income",
       type: "savings",
       percentage:
         dashboardSummary?.monthlySummary?.[0].changes?.["savings"] || 0,
-      compareText: "Vs Last Month",
+      compareText: t("reports.vsLastMonth"),
     },
     {
       icon: <PiggyBank size={22} />,
-      label: "Total Balance",
+      label: t("reports.totalBalance"),
       value: formatCurrency(
         dashboardSummary?.monthlySummary?.[0]?.income -
           dashboardSummary?.monthlySummary?.[0]?.expense,
       ),
-      badge: "Monthly",
-      comparison: "Vs Last Month",
+      badge: t("dashboard.monthly"),
+      comparison: t("reports.vsLastMonth"),
       variant: "savings",
       percentage:
         dashboardSummary?.monthlySummary?.[0].changes?.["balance"] || 0,
-      compareText: "Vs Last Month",
+      compareText: t("reports.vsLastMonth"),
     },
   ];
 
@@ -175,11 +177,10 @@ export default function ReportsPage() {
       <div className="page-header">
         <div>
           <p className="eyebrow" style={{ color: "var(--ink)" }}>
-            Financial Reports
+            {t("reports.financialReports")}
           </p>
           <h1 className="page-description" style={{ color: "var(--ink)" }}>
-            Understand your family's financial trends, spending patterns,
-            savings, and investments.
+            {t("reports.financialReportsDescription")}
           </h1>
         </div>
         <div className="month-selector">
@@ -219,7 +220,7 @@ export default function ReportsPage() {
 
         <IncomeVsExpensesChart
           data={chartData}
-          title="Income vs Expenses"
+          title={t("reports.incomeVsExpenses")}
           selectedYear={selectedYear}
           onYearChange={(y) => setSelectedYear(y)}
         />
@@ -254,7 +255,7 @@ export default function ReportsPage() {
             minHeight: "410px",
           }}
         >
-          <h2 style={{ color: "var(--text)" }}>Monthly history</h2>
+          <h2 style={{ color: "var(--text)" }}>{t("reports.monthlyHistory")}</h2>
           <div className="report-table-wrapper">
             <table className="report-table">
               <thead>

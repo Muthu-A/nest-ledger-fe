@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { useTranslation } from "react-i18next";
 import dayjs from "dayjs";
 import type { Reminder, Bill } from "../../types/bill";
 import Modal from "./Modal";
@@ -34,6 +35,7 @@ export default function ReminderModal({
   reminder,
   bills = [],
 }: ReminderModalProps) {
+  const { t } = useTranslation();
   const filteredBills = useMemo(
     () => bills?.filter((b) => b.status.toLowerCase() !== "paid") ?? [],
     [bills],
@@ -130,103 +132,87 @@ export default function ReminderModal({
   if (!open) return null;
 
   return (
-    <Modal title={reminder ? "Edit reminder" : "Add reminder"} onClose={onClose}>
+    <Modal title={reminder ? t("bills.editReminder") : t("bills.addReminderModal")} onClose={onClose}>
       <form className="modal-form" onSubmit={submitForm}>
         <div className="modal-grid">
           <label>
-            Bill
-            {filteredBills.length > 0 ? (
-              <Controller
-                name="billId"
-                control={control}
-                rules={{ required: true }}
-                render={({ field }) => (
-                  <select
-                    {...field}
-                    value={field.value || ""}
-                    onChange={(event) => {
-                      field.onChange(event);
-                      const selectedId = event.target.value;
-                      if (!selectedId) {
-                        setValue("amount", 0);
-                        setValue("dueDate", "");
-                        return;
-                      }
-                      const selectedBill = filteredBills.find((b) => b._id === selectedId) || bills.find((b) => b._id === selectedId);
-                      if (selectedBill) {
-                        setValue("amount", selectedBill.amount ?? 0);
-                        setValue("dueDate", selectedBill.dueDate ? dayjs(selectedBill.dueDate).format("YYYY-MM-DD") : "");
-                      }
-                    }}
-                  >
-                    <option value="">Select bill</option>
-                    {filteredBills.map((b) => (
-                      <option key={b._id} value={b._id}>
-                        {b.name || b.title}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              />
-            ) : (
-              <input {...register("billName", { required: true })} placeholder="Electricity Bill" />
-            )}
-            {(errors.billId || errors.billName) && <span className="form-error">Required</span>}
+           {t("bills.bill")}
+           {filteredBills.length > 0 ? (
+             <Controller
+               name="billId"
+               control={control}
+               rules={{ required: true }}
+               render={({ field }) => (
+                 <select
+                   {...field}
+                   value={field.value || ""}
+                   onChange={(event) => {
+                     field.onChange(event);
+                     const selectedId = event.target.value;
+                     if (!selectedId) {
+                       setValue("amount", 0);
+                       setValue("dueDate", "");
+                       return;
+                     }
+                     const selectedBill = filteredBills.find((b) => b._id === selectedId) || bills.find((b) => b._id === selectedId);
+                     if (selectedBill) {
+                       setValue("amount", selectedBill.amount ?? 0);
+                       setValue("dueDate", selectedBill.dueDate ? dayjs(selectedBill.dueDate).format("YYYY-MM-DD") : "");
+                     }
+                   }}
+                 >
+                   <option value="">{t("bills.selectBill")}</option>
+                   {filteredBills.map((b) => (
+                     <option key={b._id} value={b._id}>
+                       {b.name || b.title}
+                     </option>
+                   ))}
+                 </select>
+               )}
+             />
+           ) : (
+             <input {...register("billName", { required: true })} placeholder={t("bills.billNamePlaceholder")} />
+           )}
+           {(errors.billId || errors.billName) && <span className="form-error">{t("bills.required")}</span>}
           </label>
 
           <label>
-            Amount
-            <input type="number" step="1" {...register("amount", { required: true, min: 1 })} readOnly placeholder="₹4200" />
-            {errors.amount && <span className="form-error">Enter a valid amount</span>}
+           {t("bills.amount")}
+           <input type="number" step="1" {...register("amount", { required: true, min: 1 })} readOnly placeholder="₹4200" />
+           {errors.amount && <span className="form-error">{t("bills.validAmount")}</span>}
           </label>
 
           <label>
-            Due date
-            <input type="date" {...register("dueDate", { required: true })} readOnly/>
-            {errors.dueDate && <span className="form-error">Select a due date</span>}
+           {t("bills.dueDate")}
+           <input type="date" {...register("dueDate", { required: true })} readOnly/>
+           {errors.dueDate && <span className="form-error">{t("bills.selectDueDate")}</span>}
           </label>
-{/* 
-          <label>
-            Reminder type
-            <select {...register("reminderType", { required: true })}>
-              <option value="Before Due Date">Before Due Date</option>
-              <option value="Same Day">Same Day</option>
-              <option value="Custom">Custom</option>
-            </select>
-          </label> */}
 
            <label>
-              Days before due
-              <input type="number" {...register("reminderDays", { min: 1, valueAsNumber: true })} />
-            </label>
-
-          {/* {reminderType === "Custom" && (
-            <label>
-              Days before due
-              <input type="number" {...register("reminderDays", { min: 1, valueAsNumber: true })} />
-            </label>
-          )} */}
+             {t("bills.daysBeforeDue")}
+             <input type="number" {...register("reminderDays", { min: 1, valueAsNumber: true })} />
+           </label>
 
           <label>
-            Reminder time
-            <input type="time" {...register("reminderTime", { required: true })} />
-            {errors.reminderTime && <span className="form-error">Add a reminder time</span>}
+           {t("bills.reminderTime")}
+           <input type="time" {...register("reminderTime", { required: true })} />
+           {errors.reminderTime && <span className="form-error">{t("bills.addReminderTime")}</span>}
           </label>
 
           <label className="checkbox-label">
-            <input type="checkbox" {...register("pushNotification")} />
-            Push notification
+           <input type="checkbox" {...register("pushNotification")} />
+           {t("bills.pushNotification")}
           </label>
 
           <label className="checkbox-label full-width">
-            <input type="checkbox" {...register("repeat")} />
-            Repeat reminder
+           <input type="checkbox" {...register("repeat")} />
+           {t("bills.repeatReminder")}
           </label>
         </div>
 
         <div className="modal-actions">
           <button type="submit" className="primary-btn" disabled={isSubmitting}>
-            Save reminder
+           {t("bills.saveReminder")}
           </button>
         </div>
       </form>

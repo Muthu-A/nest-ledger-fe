@@ -1,4 +1,8 @@
+import { useTranslation } from 'react-i18next'
+
 export default function ReportsPageSkeleton() {
+  const { t } = useTranslation()
+
   return (
     <section className="page reports-page">
       {/* Header */}
@@ -87,16 +91,16 @@ export default function ReportsPageSkeleton() {
 
       {/* Table */}
       <div className="report-panel-table">
-        <h2 style={{ color: "var(--text)" }}>Monthly history</h2>
+        <h2 style={{ color: "var(--text)" }}>{t('reports.monthlyHistory')}</h2>
 
         <div className="report-table-wrapper">
           <table className="report-table">
             <thead>
               <tr>
-                <th>Month</th>
-                <th>Income</th>
-                <th>Expense</th>
-                <th>Savings</th>
+                <th>{t('reports.monthlyHistory')}</th>
+                <th>{t('reports.totalIncome')}</th>
+                <th>{t('reports.totalExpense')}</th>
+                <th>{t('reports.totalSavings')}</th>
               </tr>
             </thead>
 

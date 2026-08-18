@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import ReminderCard from "./ReminderCard";
 import EmptyStateCard from "./EmptyStateCard";
 
@@ -6,6 +7,7 @@ interface ReminderListProps {
 }
 
 export default function ReminderList({ reminders }: ReminderListProps) {
+  const { t } = useTranslation();
 
   return (
     <section
@@ -14,7 +16,7 @@ export default function ReminderList({ reminders }: ReminderListProps) {
     >
       <div className="panel-header">
         <div>
-          <h3>Upcoming reminders</h3>
+          <h3>{t("bills.upcomingReminders")}</h3>
         </div>
       </div>
       {reminders?.length === 0 && (

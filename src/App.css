@@ -1986,7 +1986,6 @@ body {
 /* ---------- Warm family palette ---------- */
 
 .expense-page {
-  background: var(--cream);
   min-height: 100vh;
   padding: 20px 16px 100px;
 }

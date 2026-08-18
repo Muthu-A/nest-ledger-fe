@@ -21,10 +21,10 @@ import {
 import "./budget.css";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import CreateBudgetModal from "./CreateBudgetModal";
 import Button from "../../components/common/Button";
 // import SmartFinancialPlanner from "../SmartPlanner/SmartFinancialPlanner";
-import BudgetPlanningSkeleton from "./BudgetPlanningSkeleton";
 import { budgetService } from "../../services/budgetService";
 import { useIncome } from "../../hooks/useIncome";
 import { useMonth } from "../../context/MonthContext";
@@ -34,6 +34,7 @@ import BudgetOverview from "./BudgetOverview";
 import DonutChart from "../../components/common/DonutChart";
 import DatePicker from "react-datepicker";
 import EmptyStateCard from "../../components/common/EmptyStateCard";
+import DashboardSkeleton from "../Dashboard/DashboardSkeleton";
 
 interface Budget {
   budgetId: string;
@@ -125,6 +126,7 @@ const getBudgetStatus = (progress: number) => {
 };
 
 export default function BudgetPlanningPage() {
+  const { t } = useTranslation();
   const { month: selectedMonth, setMonth: setSelectedMonth } = useMonth();
   const [showBudgetModal, setShowBudgetModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -258,37 +260,37 @@ export default function BudgetPlanningPage() {
   const summaryDataList: any[] = [
     {
       icon: <PiggyBank size={22} />,
-      label: "Total Budget",
+      label: t("budget.totalBudget"),
       value: formatCurrency(summary.totalBudget),
-      badge: "Monthly",
-      description: "This Month",
+      badge: t("dashboard.monthly"),
+      description: t("budget.thisMonth"),
       variant: "income",
     },
     {
       icon: <TrendingDown size={22} />,
-      label: "Total Spent",
+      label: t("budget.totalSpent"),
       value: formatCurrency(summary.totalSpent),
-      badge: "Monthly",
-      description: "This Month",
+      badge: t("dashboard.monthly"),
+      description: t("budget.thisMonth"),
       variant: "expense",
     },
     {
       icon: <TrendingUp size={22} />,
-      label: "Remaining Budget",
+      label: t("budget.remainingBudget"),
       value: formatCurrency(summary.remainingBudget),
-      badge: "Monthly",
+      badge: t("dashboard.monthly"),
       variant: "savings",
       percentage: remainingBudgetPercentage,
       hideArrow: true,
-      compareText: "Left",
+      compareText: t("budget.left"),
       color: remainingBudgetPercentage < 20 ? "red" : "green",
     },
     {
       icon: <Wallet size={22} />,
-      label: "Budget Utilization",
+      label: t("budget.budgetUtilization"),
       value: budgetUsedPercentage.toFixed(2) + "%",
-      badge: "Overall",
-      description: "This Month",
+      badge: t("dashboard.overall"),
+      description: t("budget.thisMonth"),
       variant: "balance",
       showProgressBar: true,
     },
@@ -316,14 +318,14 @@ export default function BudgetPlanningPage() {
           : 0,
     })) ?? [];
 
-  if (budgetsLoading || summaryLoading || loading) {
-    return <BudgetPlanningSkeleton />;
+  if (budgetsLoading || summaryLoading || incomeLoading) {
+    return <DashboardSkeleton />;
   }
   return (
     <div className="budget-page">
       {/* Header */}
       <div className="page-header">
-        <h1 style={{ color: "var(--ink)" }}>Budget Planning</h1>
+        <h1 style={{ color: "var(--ink)" }}>{t("budget.planning")}</h1>
 
         <div className="page-header-actions income-header-actions">
           <div className="month-selector">
@@ -346,7 +348,7 @@ export default function BudgetPlanningPage() {
             </div>
           </div>
           <Button
-            text="+ Create Budget"
+            text={`+ ${t("budget.createBudget")}`}
             onClick={handleOpenBudgetModal}
           />
         </div>
@@ -378,7 +380,7 @@ export default function BudgetPlanningPage() {
           marginTop={"-20px"}
           data={donutChartData}
           totalExpenses={summary.totalBudget}
-          title="Expense Breakdown"
+          title={t("dashboard.expenseBreakdown")}
         />
       </div>
 
@@ -387,7 +389,7 @@ export default function BudgetPlanningPage() {
       {/* Category Budget Cards */}
       <div className="budget-section">
         <div className="section-header">
-          <h3>Budget Categories</h3>
+          <h3>{t("budget.budgetCategories")}</h3>
         </div>
 
         {budgets?.length === 0 ? (
@@ -397,13 +399,13 @@ export default function BudgetPlanningPage() {
             <table className="goal-table">
               <thead>
                 <tr>
-                  <th>Category</th>
-                  <th>Budget</th>
-                  <th>Spent</th>
-                  <th>Remaining</th>
-                  <th>Progress</th>
-                  <th>Status</th>
-                  <th>Actions</th>
+                  <th>{t("budget.category")}</th>
+                  <th>{t("budget.title")}</th>
+                  <th>{t("budget.spent")}</th>
+                  <th>{t("budget.remaining")}</th>
+                  <th>{t("budget.progress")}</th>
+                  <th>{t("budget.status")}</th>
+                  <th>{t("budget.actions")}</th>
                 </tr>
               </thead>
               <tbody>
