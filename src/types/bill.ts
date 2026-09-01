@@ -57,6 +57,7 @@ export interface BillSummary {
   autoPayEnabled: number;
   categoryBreakdown: BillCategoryBreakdown[];
   recentPaidBills: PaidBillRecord[];
+  dueDate?:any;
   calendarEvents: {
     paidDate: string;
     date: string;

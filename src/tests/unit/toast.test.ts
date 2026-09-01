@@ -1,3 +1,4 @@
+/// <reference types="jest" />
 import { toast } from '../../lib/toast'
 
 describe('toast API', () => {

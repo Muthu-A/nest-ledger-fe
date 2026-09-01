@@ -10,6 +10,9 @@ export type InvestmentCategory =
   | "Crypto"
   | "Real Estate"
   | "Emergency Fund"
+  | "Post Office"
+  | "Savings Account"
+  | "T-Bill"
   | "Others";
 
 export type InvestmentFrequency = "One Time" | "Monthly" | "Quarterly" | "Yearly";
@@ -20,6 +23,70 @@ export interface InvestmentTransaction {
   amount: number;
   type: string;
   notes?: string;
+}
+
+export type PostOfficeScheme =
+  | "TD"
+  | "NSC"
+  | "KVP"
+  | "MIS"
+  | "PPF"
+  | "SCSS"
+  | "SSA";
+
+export interface PostOfficeInvestment {
+  scheme: PostOfficeScheme;
+  amountInvested?: number;
+  investmentDate?: string; // purchase/opening date
+  tenure?: number; // in years where applicable
+  interestRate?: number;
+  maturityDate?: string;
+  maturityValue?: number;
+  currentValue?: number;
+  monthlyInterest?: number;
+  quarterlyInterest?: number;
+  totalContributed?: number;
+  interestEarned?: number;
+  rateSnapshot?: {
+    rate?: number;
+    period?: string;
+    source?: string;
+  };
+}
+
+export interface PPFInvestment {
+  investmentDate?: string;
+  initialContribution?: number;
+  interestRate?: number;
+  totalContributed?: number;
+  currentValue?: number;
+  interestEarned?: number;
+  maturityDate?: string;
+  maturityValue?: number;
+}
+
+export interface SavingsAccountInvestment {
+  bankName?: string;
+  accountName?: string;
+  accountLast4?: string;
+  initialBalance?: number;
+  currentBalance?: number;
+  interestRate?: number;
+  estimatedInterest?: number;
+  lastUpdated?: string;
+}
+
+export interface TBillInvestment {
+  investmentDate?: string;
+  tenureDays?: number;
+  faceValue?: number;
+  purchasePrice?: number;
+  yieldRate?: number;
+  discount?: number;
+  currentValue?: number;
+  maturityDate?: string;
+  maturityValue?: number;
+  expectedProfit?: number;
 }
 
 export interface Investment {
@@ -37,10 +104,18 @@ export interface Investment {
   reminderEnabled: boolean;
   reminderDate?: string;
   notes?: string;
+  isAutoMark?: boolean;
   createdBy?: string;
   createdAt?: string;
   updatedAt?: string;
   transactions?: InvestmentTransaction[];
+  isGrouped?: boolean;
+  // optional post office details
+  postOffice?: PostOfficeInvestment;
+  // specific investment payloads
+  ppf?: PPFInvestment;
+  savingsAccount?: SavingsAccountInvestment;
+  tbill?: TBillInvestment;
 }
 
 export interface InvestmentDashboardSummary {

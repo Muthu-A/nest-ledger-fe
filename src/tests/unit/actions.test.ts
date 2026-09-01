@@ -1,3 +1,4 @@
+/// <reference types="jest" />
 // @ts-nocheck
 // Reducer-like behavior tests for common actions (add/update/delete transactions)
 

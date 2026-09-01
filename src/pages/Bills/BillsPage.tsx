@@ -2,13 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useIncome } from "../../hooks/useIncome";
-import {
-  Bell,
-  CalendarDays,
-  Repeat,
-  ShieldCheck,
-  Plus,
-} from "lucide-react";
+import { Bell, CalendarDays, Repeat, ShieldCheck, Plus } from "lucide-react";
 import SummaryCardsGrid from "../../components/common/SummaryCardsGrid";
 import BillSummaryChart from "../../components/common/BillSummaryChart";
 import CalendarWidget from "../../components/common/CalendarWidget";
@@ -43,7 +37,7 @@ export default function BillsPage() {
   const [markPaidTarget, setMarkPaidTarget] = useState<Bill | null>(null);
   const [calendarEvents, setCalendarEvents] = useState<any[]>([]);
   const [actionError, setActionError] = useState<string | null>(null);
-  const { backendIncome, loading: incomeLoading }:any = useIncome();
+  const { backendIncome, loading: incomeLoading }: any = useIncome();
   const [recentPaidBills, setRecentPaidBills] = useState<Bill[]>([]);
   const [summaryData, setSummaryData] = useState<any>([]);
 
@@ -51,7 +45,8 @@ export default function BillsPage() {
   const remindersQuery: any = useBillReminders();
   const summaryQuery: any = useBillSummary();
   const queryClient = useQueryClient();
-  const isLoading = summaryQuery.isLoading || billsQuery.isLoading || remindersQuery.isLoading;
+  const isLoading =
+    summaryQuery.isLoading || billsQuery.isLoading || remindersQuery.isLoading;
 
   useEffect(() => {
     billService
@@ -72,13 +67,32 @@ export default function BillsPage() {
       });
   }, []);
   const bills: any = useMemo(() => billsQuery.data ?? [], [billsQuery.data]);
+
+  useEffect(() => {
+    if (bills && bills.length > 0) {
+      const upcomingBills = bills.filter(
+        (bill: any) => bill.status === "upcoming",
+      );
+      const recentPaidBills = bills.filter(
+        (bill: any) => bill.status === "paid",
+      );
+      const overdueBills = bills.filter(
+        (bill: any) => bill.status === "overdue",
+      );
+      if (upcomingBills.length > 0) setFilter("upcoming");
+      else if (recentPaidBills.length > 0) setFilter("paid");
+      else if (overdueBills.length > 0) setFilter("overdue");
+      else setFilter("all");
+    }
+  }, [bills]);
   const reminders = remindersQuery?.data ?? [];
 
   const refetchDashboard = async () => {
     try {
       const data: any = await billService.getDashboard();
-      setCalendarEvents(data?.data?.calendarEvents ?? []);
-      setRecentPaidBills(data?.data?.recentPaidBills ?? []);
+      // billService.getDashboard() returns the dashboard object (not wrapped in `data`)
+      setCalendarEvents(data?.calendarEvents ?? []);
+      setRecentPaidBills(data?.recentPaidBills ?? []);
     } catch (error) {
       console.error("Dashboard refetch error", error);
     }
@@ -290,17 +304,20 @@ export default function BillsPage() {
   };
   const chartData = summaryQuery?.data ?? [];
   const totalChartAmount =
-    summaryQuery?.data?.reduce((sum, item) => sum + item.amount, 0) ?? 0;
+    summaryQuery?.data?.reduce((sum: any, item: any) => sum + item.amount, 0) ??
+    0;
 
-    if (isLoading) {
-        return <DashboardSkeleton />;
-      }
+  if (isLoading) {
+    return <DashboardSkeleton />;
+  }
 
   return (
     <section className="bills-page">
       <div className="page-header">
         <div>
-          <p style={{ color: "var(--text)" }} className="eyebrow">{t("bills.title")}</p>
+          <p style={{ color: "var(--text)" }} className="eyebrow">
+            {t("bills.title")}
+          </p>
           <h1 style={{ color: "var(--ink)" }}>
             {t("bills.trackRecurringBills")}
           </h1>
@@ -358,20 +375,28 @@ export default function BillsPage() {
           <div className="bottom-panels" style={{ marginTop: "5px" }}>
             <BillSummaryChart data={chartData} total={totalChartAmount} />
 
-            <div className="recent-paid-panel" style={{ minWidth: 0 }}>
+            {/* <div className="recent-paid-panel" style={{ minWidth: 0 }}>
               <UpcomingBillsComponent
                 showButton={false}
                 title={t("bills.recentPaidBills")}
                 bills={recentPaidBills}
                 showStatusBadge={false}
               />
-            </div>
+            </div> */}
           </div>
         </div>
 
         <div className="bills-right">
-          <CalendarWidget events={calendarEvents ?? []} />
-          <ReminderList reminders={reminders&&reminders.length > 0 ? reminders?.filter((bill:any) => bill.billId.status === "upcoming") || [] : []} />
+          <CalendarWidget events={bills ?? []} />
+          <ReminderList
+            reminders={
+              reminders && reminders.length > 0
+                ? reminders?.filter(
+                    (bill: any) => bill.billId.status === "upcoming",
+                  ) || []
+                : []
+            }
+          />
         </div>
       </div>
 
@@ -383,7 +408,7 @@ export default function BillsPage() {
       />
 
       <ReminderModal
-        bills={bills.data ?? []}
+        bills={bills ?? []}
         open={isReminderModalOpen}
         onClose={() => setReminderModalOpen(false)}
         onSubmit={handleSaveReminder}

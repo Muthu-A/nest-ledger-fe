@@ -1,29 +1,41 @@
-import { X, ExternalLink } from 'lucide-react'
-import { formatCurrency } from '../../utils/currency'
-import { formatDate } from '../../utils/helpers'
-import type { Investment } from '../../types/investment'
+import { X, ExternalLink } from "lucide-react";
+import { useTranslation } from 'react-i18next';
+import { formatCurrency } from "../../utils/currency";
+import { formatDate } from "../../utils/helpers";
+import type { Investment } from "../../types/investment";
+import { normalizeInvestmentCategory } from "./InvestmentForm";
 
 interface InvestmentDetailsDrawerProps {
-  investment?: Investment | null
-  open: boolean
-  loading?: boolean
-  onClose: () => void
-  history?: any
+  investment?: Investment | null;
+  open: boolean;
+  loading?: boolean;
+  onClose: () => void;
+  history?: any;
+  onOpenContribution?: (investment: Investment) => void;
+  onOpenUpdateBalance?: (investment: Investment) => void;
 }
 
-export default function InvestmentDetailsDrawer({ investment, open, loading, onClose ,history}: InvestmentDetailsDrawerProps) {
-
-  console.log("history====>",history);
-  
-  if (!open) return null
+export default function InvestmentDetailsDrawer({
+  investment,
+  open,
+  loading,
+  onClose,
+  history,
+  onOpenContribution,
+}: InvestmentDetailsDrawerProps) {
+  const { t } = useTranslation();
+  if (!open) return null;
 
   return (
     <div className="drawer-overlay" onClick={onClose}>
-      <aside className="details-drawer" onClick={(event) => event.stopPropagation()}>
+      <aside
+        className="details-drawer"
+        onClick={(event) => event.stopPropagation()}
+      >
         <div className="drawer-header">
           <div>
             <p className="eyebrow">Investment details</p>
-            <h2>{investment?.investmentName || 'Investment history'}</h2>
+            <h2>{investment?.investmentName || "Investment history"}</h2>
           </div>
           <button type="button" className="drawer-close" onClick={onClose}>
             <X size={20} />
@@ -45,27 +57,40 @@ export default function InvestmentDetailsDrawer({ investment, open, loading, onC
                 </div>
                 <div className="drawer-row">
                   <span>Platform</span>
-                  <strong>{investment?.platform || '—'}</strong>
+                  <strong>{investment?.platform || "—"}</strong>
                 </div>
                 <div className="drawer-row">
                   <span>Amount invested</span>
-                  <strong>{formatCurrency(investment?.amountInvested ?? 0)}</strong>
+                  <strong>
+                    {formatCurrency(investment?.amountInvested ?? 0)}
+                  </strong>
                 </div>
                 <div className="drawer-row">
                   <span>Current value</span>
-                  <strong>{formatCurrency(investment?.currentValue ?? 0)}</strong>
+                  <strong>
+                    {formatCurrency(investment?.currentValue ?? 0)}
+                  </strong>
                 </div>
                 <div className="drawer-row">
                   <span>Gain/Loss</span>
-                  <strong>{formatCurrency((investment?.currentValue ?? 0) - (investment?.amountInvested ?? 0))}</strong>
+                  <strong>
+                    {formatCurrency(
+                      (investment?.currentValue ?? 0) -
+                        (investment?.amountInvested ?? 0),
+                    )}
+                  </strong>
                 </div>
                 <div className="drawer-row">
                   <span>Purchase date</span>
-                  <strong>{investment?.purchaseDate ? formatDate(investment.purchaseDate) : '—'}</strong>
+                  <strong>
+                    {investment?.purchaseDate
+                      ? formatDate(investment.purchaseDate)
+                      : "—"}
+                  </strong>
                 </div>
                 <div className="drawer-row">
                   <span>Frequency</span>
-                  <strong>{investment?.frequency || '—'}</strong>
+                  <strong>{investment?.frequency || "—"}</strong>
                 </div>
               </section>
 
@@ -73,38 +98,529 @@ export default function InvestmentDetailsDrawer({ investment, open, loading, onC
                 <h3>Performance summary</h3>
                 <div className="drawer-row">
                   <span>Status</span>
-                  <strong>{investment?.status || '—'}</strong>
+                  <strong>{investment?.status || "—"}</strong>
                 </div>
                 <div className="drawer-row">
                   <span>Reminder</span>
-                  <strong>{investment?.reminderEnabled ? formatDate(investment.reminderDate) || 'Active' : 'Off'}</strong>
+                  <strong>
+                    {investment?.reminderEnabled
+                      ? formatDate(investment.reminderDate) || "Active"
+                      : "Off"}
+                  </strong>
                 </div>
                 <div className="drawer-row">
                   <span>Next reminder</span>
-                  <strong>{investment?.nextReminderDate ? formatDate(investment.nextReminderDate) : '—'}</strong>
+                  <strong>
+                    {investment?.nextReminderDate
+                      ? formatDate(investment.nextReminderDate)
+                      : "—"}
+                  </strong>
                 </div>
                 <div className="drawer-row">
                   <span>Created by</span>
-                  <strong>{investment?.createdBy || 'You'}</strong>
+                  <strong>{investment?.createdBy || "You"}</strong>
                 </div>
                 <div className="drawer-row">
                   <span>Created</span>
-                  <strong>{investment?.createdAt ? formatDate(investment.createdAt) : '—'}</strong>
+                  <strong>
+                    {investment?.createdAt
+                      ? formatDate(investment.createdAt)
+                      : "—"}
+                  </strong>
                 </div>
                 <div className="drawer-row">
                   <span>Updated</span>
-                  <strong>{investment?.updatedAt ? formatDate(investment.updatedAt) : '—'}</strong>
+                  <strong>
+                    {investment?.updatedAt
+                      ? formatDate(investment.updatedAt)
+                      : "—"}
+                  </strong>
                 </div>
               </section>
 
               <section className="drawer-section">
                 <h3>Notes</h3>
-                <p className="drawer-notes">{investment?.notes || 'No notes added for this investment.'}</p>
+                <p className="drawer-notes">
+                  {investment?.notes || "No notes added for this investment."}
+                </p>
               </section>
 
+              {/* FD/RD specific details */}
+              {(() => {
+                const norm = normalizeInvestmentCategory(investment?.category);
+                if (norm === "fd") {
+                  const fd = (investment as any).fd || {};
+                  return (
+                    <>
+                      <section className="drawer-section">
+                        <h3>Investment details</h3>
+                        <div className="drawer-row">
+                          <span>Principal</span>
+                          <strong>
+                            {formatCurrency(
+                              fd.principalAmount ??
+                                investment?.amountInvested ??
+                                0,
+                            )}
+                          </strong>
+                        </div>
+                        <div className="drawer-row">
+                          <span>Interest rate</span>
+                          <strong>
+                            {(fd.interestRate ?? 0).toFixed
+                              ? `${(fd.interestRate ?? 0).toFixed(2)}%`
+                              : `${fd.interestRate ?? 0}%`}
+                          </strong>
+                        </div>
+                        <div className="drawer-row">
+                          <span>Start date</span>
+                          <strong>
+                            {investment?.purchaseDate
+                              ? formatDate(investment.purchaseDate)
+                              : fd.startDate
+                                ? formatDate(fd.startDate)
+                                : "—"}
+                          </strong>
+                        </div>
+                        <div className="drawer-row">
+                          <span>Tenure</span>
+                          <strong>
+                            {fd.tenureValue
+                              ? `${fd.tenureValue} ${fd.tenureUnit || "months"}`
+                              : fd.tenureMonths
+                                ? `${fd.tenureMonths} months`
+                                : "—"}
+                          </strong>
+                        </div>
+                        <div className="drawer-row">
+                          <span>Bank</span>
+                          <strong>{fd.bankName || "—"}</strong>
+                        </div>
+                        <div className="drawer-row">
+                          <span>Auto renewal</span>
+                          <strong>{fd.autoRenewal ? "Yes" : "No"}</strong>
+                        </div>
+                      </section>
+
+                      <section className="drawer-section">
+                        <h3>Returns</h3>
+                        <div className="drawer-row">
+                          <span>Total interest</span>
+                          <strong>
+                            {formatCurrency(
+                              fd.totalInterest ??
+                                (investment as any).totalInterest ??
+                                0,
+                            )}
+                          </strong>
+                        </div>
+                        <div className="drawer-row">
+                          <span>Maturity amount</span>
+                          <strong>
+                            {formatCurrency(
+                              fd.maturityAmount ??
+                                (investment as any).maturityAmount ??
+                                0,
+                            )}
+                          </strong>
+                        </div>
+                        <div className="drawer-row">
+                          <span>Maturity date</span>
+                          <strong>
+                            {fd.maturityDate
+                              ? formatDate(fd.maturityDate)
+                              : investment?.maturityDate
+                                ? formatDate(investment.maturityDate)
+                                : "—"}
+                          </strong>
+                        </div>
+                      </section>
+
+                      <section className="drawer-section">
+                        <h3>Timeline</h3>
+                        <div className="drawer-row">
+                          <span>Start date</span>
+                          <strong>
+                            {investment?.purchaseDate
+                              ? formatDate(investment.purchaseDate)
+                              : fd.startDate
+                                ? formatDate(fd.startDate)
+                                : "—"}
+                          </strong>
+                        </div>
+                        <div className="drawer-row">
+                          <span>Maturity date</span>
+                          <strong>
+                            {fd.maturityDate
+                              ? formatDate(fd.maturityDate)
+                              : investment?.maturityDate
+                                ? formatDate(investment.maturityDate)
+                                : "—"}
+                          </strong>
+                        </div>
+                      </section>
+                    </>
+                  );
+                }
+
+                if (norm === "rd") {
+                  const rd = (investment as any).rd || {};
+                  return (
+                    <>
+                      <section className="drawer-section">
+                        <h3>Investment details</h3>
+                        <div className="drawer-row">
+                          <span>Monthly installment</span>
+                          <strong>
+                            {formatCurrency(
+                              rd.monthlyInstallment ??
+                                investment?.amountInvested ??
+                                0,
+                            )}
+                          </strong>
+                        </div>
+                        <div className="drawer-row">
+                          <span>Number of installments</span>
+                          <strong>
+                            {rd.tenureValue ?? rd.numberOfInstallments ?? "—"}
+                          </strong>
+                        </div>
+                        <div className="drawer-row">
+                          <span>Total deposited</span>
+                          <strong>
+                            {formatCurrency(
+                              rd.totalDeposited ??
+                                (investment as any).totalDeposited ??
+                                0,
+                            )}
+                          </strong>
+                        </div>
+                        <div className="drawer-row">
+                          <span>Interest rate</span>
+                          <strong>
+                            {(rd.interestRate ?? 0).toFixed
+                              ? `${(rd.interestRate ?? 0).toFixed(2)}%`
+                              : `${rd.interestRate ?? 0}%`}
+                          </strong>
+                        </div>
+                      </section>
+
+                      <section className="drawer-section">
+                        <h3>Returns</h3>
+                        <div className="drawer-row">
+                          <span>Interest earned</span>
+                          <strong>
+                            {formatCurrency(
+                              rd.totalInterest ??
+                                (investment as any).totalInterest ??
+                                0,
+                            )}
+                          </strong>
+                        </div>
+                        <div className="drawer-row">
+                          <span>Maturity amount</span>
+                          <strong>
+                            {formatCurrency(
+                              rd.maturityAmount ??
+                                (investment as any).maturityAmount ??
+                                0,
+                            )}
+                          </strong>
+                        </div>
+                        <div className="drawer-row">
+                          <span>Maturity date</span>
+                          <strong>
+                            {rd.maturityDate
+                              ? formatDate(rd.maturityDate)
+                              : investment?.maturityDate
+                                ? formatDate(investment.maturityDate)
+                                : "—"}
+                          </strong>
+                        </div>
+                      </section>
+
+                      <section className="drawer-section">
+                        <h3>Timeline</h3>
+                        <div className="drawer-row">
+                          <span>Start date</span>
+                          <strong>
+                            {investment?.purchaseDate
+                              ? formatDate(investment.purchaseDate)
+                              : rd.startDate
+                                ? formatDate(rd.startDate)
+                                : "—"}
+                          </strong>
+                        </div>
+                        <div className="drawer-row">
+                          <span>Next installment</span>
+                          <strong>
+                            {(investment as any).nextInstallmentDate
+                              ? formatDate(
+                                  (investment as any).nextInstallmentDate,
+                                )
+                              : "—"}
+                          </strong>
+                        </div>
+                        <div className="drawer-row">
+                          <span>Maturity date</span>
+                          <strong>
+                            {rd.maturityDate
+                              ? formatDate(rd.maturityDate)
+                              : investment?.maturityDate
+                                ? formatDate(investment.maturityDate)
+                                : "—"}
+                          </strong>
+                        </div>
+                      </section>
+                    </>
+                  );
+                }
+
+                if (norm === "post office") {
+                  const po = (investment as any).postOffice || {};
+                  return (
+                    <>
+                      <section className="drawer-section">
+                        <h3>Post Office details</h3>
+                        <div className="drawer-row">
+                          <span>Scheme</span>
+                          <strong>{po.scheme || investment?.type || 'Post Office'}</strong>
+                        </div>
+                        <div className="drawer-row">
+                          <span>Amount invested</span>
+                          <strong>{formatCurrency(po.amountInvested ?? investment?.amountInvested ?? 0)}</strong>
+                        </div>
+                        <div className="drawer-row">
+                          <span>Current value</span>
+                          <strong>{formatCurrency(po.currentValue ?? investment?.currentValue ?? 0)}</strong>
+                        </div>
+                        <div className="drawer-row">
+                          <span>Interest rate</span>
+                          <strong>{po.interestRate ? `${Number(po.interestRate).toFixed(2)}%` : po.rateSnapshot?.rate ? `${Number(po.rateSnapshot.rate).toFixed(2)}%` : '—'}</strong>
+                        </div>
+                        <div className="drawer-row">
+                          <span>Maturity value</span>
+                          <strong>{formatCurrency(po.maturityValue ?? (investment as any).maturityValue ?? 0)}</strong>
+                        </div>
+                        <div className="drawer-row">
+                          <span>Maturity date</span>
+                          <strong>{po.maturityDate ? formatDate(po.maturityDate) : investment?.maturityDate ? formatDate(investment.maturityDate) : '—'}</strong>
+                        </div>
+                      </section>
+
+                      <section className="drawer-section">
+                        <h3>Additional</h3>
+                        {po.monthlyInterest !== undefined && (
+                          <div className="drawer-row">
+                            <span>Expected monthly income</span>
+                            <strong>{formatCurrency(po.monthlyInterest)}</strong>
+                          </div>
+                        )}
+                        {po.quarterlyInterest !== undefined && (
+                          <div className="drawer-row">
+                            <span>Expected quarterly income</span>
+                            <strong>{formatCurrency(po.quarterlyInterest)}</strong>
+                          </div>
+                        )}
+                        {po.totalContributed !== undefined && (
+                          <div className="drawer-row">
+                            <span>Total contributions</span>
+                            <strong>{formatCurrency(po.totalContributed)}</strong>
+                          </div>
+                        )}
+                        {po.interestEarned !== undefined && (
+                          <div className="drawer-row">
+                            <span>Interest earned</span>
+                            <strong>{formatCurrency(po.interestEarned)}</strong>
+                          </div>
+                        )}
+                        {po.rateSnapshot && (
+                          <div className="drawer-row">
+                            <span>Rate information</span>
+                            <strong>{po.rateSnapshot.rate ? `${Number(po.rateSnapshot.rate).toFixed(2)}%` : '—'}</strong>
+                          </div>
+                        )}
+                      </section>
+                    </>
+                  )
+                }
+
+                if (norm === "ppf") {
+                  const ppf = (investment as any).ppf || {};
+                  return (
+                    <>
+                      <section className="drawer-section">
+                        <h3>{t('investments.ppf')}</h3>
+                        <div className="drawer-row">
+                          <span>{t('investments.investmentDate')}</span>
+                          <strong>{ppf.investmentDate ? formatDate(ppf.investmentDate) : investment?.purchaseDate ? formatDate(investment.purchaseDate) : '—'}</strong>
+                        </div>
+                        <div className="drawer-row">
+                          <span>{t('investments.interestRate')}</span>
+                          <strong>{ppf.interestRate ? `${Number(ppf.interestRate).toFixed(2)}%` : '—'}</strong>
+                        </div>
+                        <div className="drawer-row">
+                          <span>{t('investments.totalContributions')}</span>
+                          <strong>{formatCurrency(ppf.totalContributed ?? 0)}</strong>
+                        </div>
+                        <div className="drawer-row">
+                          <span>{t('investments.currentValue')}</span>
+                          <strong>{formatCurrency(ppf.currentValue ?? investment?.currentValue ?? 0)}</strong>
+                        </div>
+                        <div className="drawer-row">
+                          <span>{t('investments.interestEarned') ?? 'Interest earned'}</span>
+                          <strong>{formatCurrency(ppf.interestEarned ?? 0)}</strong>
+                        </div>
+                        <div className="drawer-row">
+                          <span>{t('investments.projectedMaturityValue')}</span>
+                          <strong>{formatCurrency(ppf.maturityValue ?? 0)}</strong>
+                        </div>
+                        <div className="drawer-row">
+                          <span>{t('investments.maturityValue') ?? 'Maturity date'}</span>
+                          <strong>{ppf.maturityDate ? formatDate(ppf.maturityDate) : '—'}</strong>
+                        </div>
+                      </section>
+
+                      <section className="drawer-section">
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <h3 style={{ margin: 0 }}>{t('investments.contributionHistory') || t('goals.contributionHistory')}</h3>
+                          {typeof onOpenContribution === 'function' && investment && (
+                            <button
+                              type="button"
+                              className="button small"
+                              onClick={() => onOpenContribution(investment)}
+                              aria-label={t('investments.addContribution')}
+                            >
+                              {t('investments.addContribution')}
+                            </button>
+                          )}
+                        </div>
+
+                        {history && history.length > 0 ? (
+                          <div className="transaction-list">
+                            {history.map((transaction: any) => (
+                              <div key={transaction.id} className="transaction-item">
+                                <div>
+                                  <strong>{transaction.type || transaction.category}</strong>
+                                  <p>{formatDate(transaction.purchaseDate)}</p>
+                                </div>
+                                <div>
+                                  <strong>{formatCurrency(transaction.amountInvested)}</strong>
+                                  <p style={{ color: "green" }}>By {transaction?.createdBy?.name}</p>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="drawer-empty">{t('investments.noContributionsAvailable')}</p>
+                        )}
+                      </section>
+                    </>
+                  );
+                }
+
+                if (norm === "savings account") {
+                  const s = (investment as any).savingsAccount || {};
+                  return (
+                    <>
+                      <section className="drawer-section">
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <h3 style={{ margin: 0 }}>{t('investments.savingsAccount')}</h3>
+                          {typeof onOpenUpdateBalance === 'function' && investment && (
+                            <button
+                              type="button"
+                              className="button small"
+                              onClick={() => onOpenUpdateBalance(investment)}
+                              aria-label={t('investments.updateBalance')}
+                            >
+                              {t('investments.updateBalance')}
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="drawer-row">
+                          <span>{t('investments.bankInstitution')}</span>
+                          <strong>{s.bankName || investment?.platform || '—'}</strong>
+                        </div>
+                        <div className="drawer-row">
+                          <span>{t('investments.accountName')}</span>
+                          <strong>{s.accountName || investment?.investmentName || '—'}</strong>
+                        </div>
+                        <div className="drawer-row">
+                          <span>{t('investments.currentBalance')}</span>
+                          <strong>{formatCurrency(s.currentBalance ?? investment?.currentValue ?? 0)}</strong>
+                        </div>
+                        <div className="drawer-row">
+                          <span>{t('investments.interestRate')}</span>
+                          <strong>{s.interestRate ? `${Number(s.interestRate).toFixed(2)}%` : '—'}</strong>
+                        </div>
+                        <div className="drawer-row">
+                          <span>{t('investments.estimatedInterest')}</span>
+                          <strong>{formatCurrency(s.estimatedInterest ?? 0)}</strong>
+                        </div>
+                        <div className="drawer-row">
+                          <span>{t('investments.lastUpdated')}</span>
+                          <strong>{s.lastUpdated ? formatDate(s.lastUpdated) : investment?.updatedAt ? formatDate(investment.updatedAt) : '—'}</strong>
+                        </div>
+                      </section>
+                    </>
+                  );
+                }
+
+                if (norm === "t-bill") {
+                  const tb = (investment as any).tbill || {};
+                  return (
+                    <>
+                      <section className="drawer-section">
+                        <h3>{t('investments.tBill')}</h3>
+                        <div className="drawer-row">
+                          <span>{t('investments.faceValue')}</span>
+                          <strong>{formatCurrency(tb.faceValue ?? 0)}</strong>
+                        </div>
+                        <div className="drawer-row">
+                          <span>{t('investments.purchasePrice')}</span>
+                          <strong>{formatCurrency(tb.purchasePrice ?? 0)}</strong>
+                        </div>
+                        <div className="drawer-row">
+                          <span>{t('investments.discount')}</span>
+                          <strong>{formatCurrency(tb.discount ?? ((tb.faceValue ?? 0) - (tb.purchasePrice ?? 0)))}</strong>
+                        </div>
+                        <div className="drawer-row">
+                          <span>{t('investments.yieldRate')}</span>
+                          <strong>{tb.yieldRate ? `${Number(tb.yieldRate).toFixed(2)}%` : '—'}</strong>
+                        </div>
+                        <div className="drawer-row">
+                          <span>{t('investments.investmentDate')}</span>
+                          <strong>{tb.investmentDate ? formatDate(tb.investmentDate) : investment?.purchaseDate ? formatDate(investment.purchaseDate) : '—'}</strong>
+                        </div>
+                        <div className="drawer-row">
+                          <span>{t('investments.maturityValue')}</span>
+                          <strong>{tb.maturityDate ? formatDate(tb.maturityDate) : '—'}</strong>
+                        </div>
+                        <div className="drawer-row">
+                          <span>{t('investments.currentValue')}</span>
+                          <strong>{formatCurrency(tb.currentValue ?? investment?.currentValue ?? 0)}</strong>
+                        </div>
+                        <div className="drawer-row">
+                          <span>{t('investments.maturityValue')}</span>
+                          <strong>{formatCurrency(tb.maturityValue ?? 0)}</strong>
+                        </div>
+                        <div className="drawer-row">
+                          <span>{t('investments.expectedProfit')}</span>
+                          <strong>{formatCurrency(tb.expectedProfit ?? ((tb.maturityValue ?? 0) - (tb.purchasePrice ?? 0)))}</strong>
+                        </div>
+                      </section>
+                    </>
+                  );
+                }
+
+                return null;
+              })()}
               <section className="drawer-section">
                 <div className="drawer-section-header">
-                  <h3 style={{fontWeight:'bold',color: "var(--text)"}}>Transaction history</h3>
+                  <h3 style={{ fontWeight: "bold", color: "var(--text)" }}>
+                    Transaction history
+                  </h3>
                 </div>
                 {history && history.length > 0 ? (
                   <div className="transaction-list">
@@ -112,14 +628,51 @@ export default function InvestmentDetailsDrawer({ investment, open, loading, onC
                       <div key={transaction.id} className="transaction-item">
                         <div>
                           <strong>{transaction.category}</strong>
+                          {transaction.category === "Gold" &&
+                            transaction.goldPurity && (
+                              <p style={{ color: "var(--text-muted)" }}>
+                                Purity: {transaction.goldPurity}
+                              </p>
+                            )}
+                          {transaction.category === "Gold" &&
+                            transaction.goldWeightGrams && (
+                              <p style={{ color: "var(--text-muted)" }}>
+                                Weight:{" "}
+                                {Math.abs(transaction.goldWeightGrams).toFixed(
+                                  3,
+                                )}{" "}
+                                g
+                              </p>
+                            )}
                           <p>{formatDate(transaction.purchaseDate)}</p>
                         </div>
-                        <div>{formatCurrency(transaction.amountInvested)}</div>
+
+                        <div>
+                          {transaction.category === "FD" ? (
+                            <strong>
+                              {formatCurrency(transaction.principalAmount)}
+                            </strong>
+                          ) :transaction.category === "RD" ? (
+                            <strong>
+                              {formatCurrency(transaction.monthlyInstallment)}
+                            </strong>
+                          ) : (
+                            <strong>
+                              {formatCurrency(transaction.amountInvested)}
+                            </strong>
+                          )}
+
+                          <p style={{ color: "green" }}>
+                            By {transaction?.createdBy?.name}
+                          </p>
+                        </div>
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <p className="drawer-empty">No transaction records available.</p>
+                  <p className="drawer-empty">
+                    No transaction records available.
+                  </p>
                 )}
               </section>
             </>
@@ -127,5 +680,5 @@ export default function InvestmentDetailsDrawer({ investment, open, loading, onC
         </div>
       </aside>
     </div>
-  )
+  );
 }

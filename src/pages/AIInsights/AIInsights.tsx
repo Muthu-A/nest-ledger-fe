@@ -27,22 +27,22 @@ export default function AIInsightsPage() {
     return <ExpensePageSkeleton />;
   }
 
-  if (!data) {
-    return (
-      <div className="ai-insights-page">
-        <div className="planner-card">
-          <div className="empty-state">
-            <Lightbulb size={48} />
-            <h2>{t("aiInsights.noRecommendations")}</h2>
-            <p>{t("aiInsights.noRecommendationsDescription")}</p>
-            <button onClick={handleRefresh} className="btn-primary">
-              {t("aiInsights.generateAnalysis")}
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  // if (!data) {
+  //   return (
+  //     <div className="ai-insights-page" style={{ padding: "20px" }}>
+  //       <div className="planner-card">
+  //         <div className="empty-state">
+  //           <Lightbulb size={48} />
+  //           <h2>{t("aiInsights.noRecommendations")}</h2>
+  //           <p style={{color:'black'}}>{t("aiInsights.noRecommendationsDescription")}</p>
+  //           <button onClick={handleRefresh} className="btn-primary">
+  //             {t("aiInsights.generateAnalysis")}
+  //           </button>
+  //         </div>
+  //       </div>
+  //     </div>
+  //   );
+  // }
 
   const {
     summary,

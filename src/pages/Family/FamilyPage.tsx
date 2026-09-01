@@ -21,6 +21,16 @@ import DeleteConfirmModal from "../../components/common/DeleteConfirmModal";
 import Button from "../../components/common/Button";
 import DashboardSkeleton from "../Dashboard/DashboardSkeleton";
 import { useTranslation } from "react-i18next";
+import { WealthHero } from "../../components/wealth/WealthHero";
+import {
+  familyWealth,
+  normalizeFamilyWealthApiResponse,
+  type FamilyWealth,
+} from "../../lib/wealth-data";
+import { TooltipProvider } from "../../components/common/Tooltip";
+import { WealthTrend } from "../../components/wealth/WealthTrend";
+import { WealthComposition } from "../../components/wealth/WealthComposition";
+import { CategoryTable } from "../../components/wealth/CategoryTable";
 
 type FamilyMember = Member & { status?: string; joined?: string };
 
@@ -63,6 +73,7 @@ export default function FamilyPage() {
   const [members, setMembers] = useState<FamilyMember[]>(
     (auth.family?.members as FamilyMember[]) ?? [],
   );
+  const [wealthData, setWealthData] = useState<FamilyWealth>(familyWealth);
   const [search, setSearch] = useState("");
   const [inviteName, setInviteName] = useState("");
   const [inviteEmail, setInviteEmail] = useState("");
@@ -88,6 +99,9 @@ export default function FamilyPage() {
       if (!auth.family?.id) return;
       setLoading(true);
       try {
+        const wealthResponse = await auth.getFamilyWealth();
+        setWealthData(normalizeFamilyWealthApiResponse(wealthResponse));
+
         const response: any = await auth.refreshFamily();
         setMembers(response?.members ?? []);
         setRecentActivity(response?.recentActivities ?? []);
@@ -173,10 +187,12 @@ export default function FamilyPage() {
     return <DashboardSkeleton />;
   }
 
+  const data = wealthData;
+
   return (
     <section className="page family-page">
       <div className="family-top">
-        <div className="family-hero">
+        {/* <div className="family-hero">
           <div className="family-hero-left">
             <div className="family-icon-wrapper">
               <img
@@ -200,30 +216,11 @@ export default function FamilyPage() {
                 </span>
                 <span style={{ color: "var(--ink)" }}>•</span>
                 <span style={{ color: "var(--ink)" }}>{t("family.created")} Jan 2026</span>
-                {/* <button
-                  className="button small"
-                  style={{
-                    backgroundColor: "white",
-                    color: "#16a34a",
-                    marginLeft: "20px",
-                  }}
-                >
-                  Copy Invite Link
-                </button>
-                <button
-                  className="button small ghost"
-                  style={{
-                    backgroundColor: "white",
-                    color: "#16a34a",
-                    marginLeft: "10px",
-                  }}
-                >
-                  QR Code
-                </button> */}
+               
               </div>
             </div>
           </div>
-        </div>
+        </div> */}
 
         {/* <div className="family-summary-cards">
           {stats.map((item) => {
@@ -244,6 +241,16 @@ export default function FamilyPage() {
           })}
         </div> */}
       </div>
+
+ <TooltipProvider delayDuration={150}>
+       <WealthHero data={data} />
+          
+             <div className="grid gap-6 lg:grid-cols-2">
+            <WealthComposition data={data} />
+            <WealthTrend data={data} />
+          </div>
+          <CategoryTable data={data} />
+       </TooltipProvider>
 
       <div className="family-grid">
         <div className="members-panel">

@@ -8,6 +8,7 @@ import { goalService } from '../services/goalService'
 import { budgetService } from '../services/budgetService'
 import { reportService } from '../services/reportService'
 import { getCurrentMonth } from './monthTracker'
+import { investmentService } from '../services/investmentService'
 
 /**
  * Configuration for socket events and which APIs need to be refetched
@@ -215,7 +216,54 @@ export const socketRefetchConfig: Record<string, Record<string, RefetchAction[]>
       { label: 'goals-list', fn: () => goalService.getAllGoals() },
     ],
   },
+
+  // Investments
+  [EVENTS.INVESTMENT_CREATED]: {
+    '/investments': [
+      { label: 'investments-list', fn: () => investmentService.getInvestments() },
+      { label: 'dashboard', fn: () => investmentService.getDashboardSummary() },
+      { label: 'allocation', fn: () => investmentService.getAllocation() },
+      { label: 'trend', fn: () => investmentService.getMonthlyTrend() },
+      { label: 'reminders', fn: () => investmentService.getUpcomingReminders() },
+    ],
+    '/dashboard': [
+      { label: 'investments-dashboard', fn: () => investmentService.getDashboardSummary() },
+    ],
+  },
+
+  [EVENTS.INVESTMENT_UPDATED]: {
+    '/investments': [
+      { label: 'investments-list', fn: () => investmentService.getInvestments() },
+      { label: 'dashboard', fn: () => investmentService.getDashboardSummary() },
+      { label: 'allocation', fn: () => investmentService.getAllocation() },
+      { label: 'trend', fn: () => investmentService.getMonthlyTrend() },
+      { label: 'reminders', fn: () => investmentService.getUpcomingReminders() },
+    ],
+    '/dashboard': [
+      { label: 'investments-dashboard', fn: () => investmentService.getDashboardSummary() },
+    ],
+  },
+
+  [EVENTS.INVESTMENT_DELETED]: {
+    '/investments': [
+      { label: 'investments-list', fn: () => investmentService.getInvestments() },
+      { label: 'dashboard', fn: () => investmentService.getDashboardSummary() },
+      { label: 'allocation', fn: () => investmentService.getAllocation() },
+      { label: 'trend', fn: () => investmentService.getMonthlyTrend() },
+      { label: 'reminders', fn: () => investmentService.getUpcomingReminders() },
+    ],
+    '/dashboard': [
+      { label: 'investments-dashboard', fn: () => investmentService.getDashboardSummary() },
+    ],
+  },
+
+  [EVENTS.INVESTMENT_REMINDER]: {
+    '/investments': [
+      { label: 'reminders', fn: () => investmentService.getUpcomingReminders() },
+    ],
+  },
 }
+
 
 /**
  * Get the refetch actions for a specific event and route
@@ -235,10 +283,11 @@ export async function executeRefetchActions(event: string, route: string) {
   // Always refetch critical dashboard APIs for major events
   // This ensures data is fresh even if route tracking fails
   const majorEvents = [
-    EVENTS.EXPENSE_CREATED, EVENTS.EXPENSE_UPDATED, EVENTS.EXPENSE_DELETED, 
-    EVENTS.INCOME_CREATED, EVENTS.INCOME_UPDATED, EVENTS.INCOME_DELETED
+    EVENTS.EXPENSE_CREATED, EVENTS.EXPENSE_UPDATED, EVENTS.EXPENSE_DELETED,
+    EVENTS.INCOME_CREATED, EVENTS.INCOME_UPDATED, EVENTS.INCOME_DELETED,
+    EVENTS.INVESTMENT_CREATED, EVENTS.INVESTMENT_UPDATED, EVENTS.INVESTMENT_DELETED,
   ]
-  
+   
   if (majorEvents.includes(event)) {
     actions = [...actions, { label: 'summary-fallback', fn: () => dashboardService.getSummary(getCurrentMonth()) }]
   }

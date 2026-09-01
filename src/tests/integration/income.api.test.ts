@@ -1,3 +1,4 @@
+/// <reference types="jest" />
 // @ts-nocheck
 /**
  * Integration tests for Income endpoints using Supertest.

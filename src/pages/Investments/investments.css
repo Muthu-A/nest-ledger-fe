@@ -391,7 +391,8 @@
 
 .secondary-panels-grid {
   display: grid;
-  grid-template-columns: 1.2fr 0.8fr;
+  /* grid-template-columns: 1.2fr 0.8fr; */
+  grid-template-columns: 2fr;
   gap: 24px;
 }
 
@@ -828,6 +829,13 @@
     gap: 8px;
   }
 }
+.investment-card-item {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
 .investment-card-row {
   display: flex;
   align-items: center;
@@ -846,6 +854,18 @@
 .investment-card-row:hover {
   transform: translateY(-2px);
   box-shadow: 0 8px 18px rgba(0,0,0,.06);
+}
+
+.investment-card-footnote {
+  width: 100%;
+  text-align: center;
+}
+
+.investment-card-footnote p {
+  margin: 0;
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.5;
 }
 
 .investment-left {
@@ -907,6 +927,62 @@
 .investment-return.negative {
   background: #fee2e2;
   color: #dc2626;
+}
+
+.investment-actions {
+  display: flex;
+  align-items: center;
+  margin-left: 8px;
+}
+
+.investment-add-button {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  border: 1px solid #dbeafe;
+  background: #eff6ff;
+  color: #2563eb;
+  font-size: 22px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.investment-add-button::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  background: rgba(15, 23, 42, 0.9);
+  color: #fff;
+  font-size: 11px;
+  line-height: 1.2;
+  white-space: nowrap;
+  padding: 6px 8px;
+  border-radius: 8px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.investment-add-button:hover::after,
+.investment-add-button:focus-visible::after {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.investment-add-button:hover {
+  background: #dbeafe;
+  transform: translateY(-1px);
+}
+
+.investment-actions .button {
+  min-width: 120px;
 }
 .reminder-panel{
   display:flex;

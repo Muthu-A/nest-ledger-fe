@@ -2,11 +2,19 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import tailwindcss from "@tailwindcss/vite";
+import obfuscator from 'vite-plugin-javascript-obfuscator';
 
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
     react(),
+    obfuscator({
+      ...( {
+        compact: true,
+        controlFlowFlattening: true,
+        deadCodeInjection: false,
+      } as any ),
+    }),
     tailwindcss(),
     VitePWA({
       registerType: "autoUpdate",
@@ -69,6 +77,9 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    sourcemap: false, // Disables generation of .map files in production
+  },
   server: {
     proxy: {
       '/api': {

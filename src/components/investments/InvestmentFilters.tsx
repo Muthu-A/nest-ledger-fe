@@ -24,6 +24,7 @@ const categories: InvestmentCategory[] = [
   'Crypto',
   'Real Estate',
   'Emergency Fund',
+  'Post Office',
   'Others',
 ]
 

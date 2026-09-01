@@ -270,7 +270,7 @@
 /* Layout for donut + recent paid panels in a single row */
 .bottom-panels {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+  /* grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); */
   gap: 20px;
   align-items: start;
   margin-top: 20px;

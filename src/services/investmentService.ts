@@ -67,4 +67,14 @@ export const investmentService = {
   getStatistics() {
     return apiGet<Record<string, unknown>>('/investments/statistics')
   },
+
+  // Post Office rates
+  getPostOfficeRates() {
+    return apiGet<any>('/investments/post-office/rates')
+  },
+
+  // Create a contribution for an investment
+  createContribution(id: string, contribution: { amountInvested: number; currentValue: number; purchaseDate?: string; notes?: string }) {
+    return apiPost(`/investments/${id}/contributions`, contribution)
+  },
 }

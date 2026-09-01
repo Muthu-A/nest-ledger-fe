@@ -18,13 +18,27 @@ import {
   Building2,
   HandCoins,
   CalendarDays,
+  RefreshCw,
+  ScrollText,
+  ShieldCheck,
+  Baby,
+  WalletCards,
+  ChartNoAxesCombined,
+  CandlestickChart,
+  BadgePercent,
+  House,
+  CircleDollarSign,
 } from "lucide-react";
 import { useIncome } from "../../hooks/useIncome";
+import { formatDate } from "../../utils/helpers";
 import ConfirmModal from "../../components/common/ConfirmModal";
+import Modal from "../../components/common/Modal";
 import InvestmentSummaryCards from "../../components/investments/InvestmentSummaryCards";
 import InvestmentAllocationChart from "../../components/investments/InvestmentAllocationChart";
 import InvestmentTrendChart from "../../components/investments/InvestmentTrendChart";
-import InvestmentForm, { normalizeInvestmentCategory } from "../../components/investments/InvestmentForm";
+import InvestmentForm, {
+  normalizeInvestmentCategory,
+} from "../../components/investments/InvestmentForm";
 import InvestmentDetailsDrawer from "../../components/investments/InvestmentDetailsDrawer";
 import InvestmentTable from "../../components/investments/InvestmentTable";
 import ReminderCards from "../../components/investments/ReminderCards";
@@ -52,6 +66,9 @@ export const getInvestmentIcon = (category?: string): any => {
   const key = category?.toLowerCase().trim();
 
   switch (key) {
+    // ─────────────────────────────
+    // GOLD
+    // ─────────────────────────────
     case "gold":
       return {
         icon: Gem,
@@ -59,73 +76,241 @@ export const getInvestmentIcon = (category?: string): any => {
         bg: "#FEF3C7",
       };
 
-    case "mutual funds":
-    case "mutual fund":
-      return {
-        icon: Landmark,
-        color: "#22C55E",
-        bg: "#DCFCE7",
-      };
-
-    case "stocks":
-    case "shares":
-      return {
-        icon: ChartCandlestick,
-        color: "#2563EB",
-        bg: "#DBEAFE",
-      };
-
+    // ─────────────────────────────
+    // FIXED DEPOSIT
+    // ─────────────────────────────
     case "fixed deposit":
     case "fd":
       return {
-        icon: PiggyBank,
+        icon: Landmark,
         color: "#8B5CF6",
         bg: "#EDE9FE",
       };
 
-    case "ppf":
+    // ─────────────────────────────
+    // RECURRING DEPOSIT
+    // ─────────────────────────────
+    case "recurring deposit":
+    case "rd":
       return {
-        icon: Shield,
-        color: "#EC4899",
+        icon: RefreshCw,
+        color: "#0EA5E9",
+        bg: "#E0F2FE",
+      };
+
+    // ─────────────────────────────
+    // POST OFFICE
+    // ─────────────────────────────
+    case "post office":
+    case "postoffice":
+    case "post_office":
+      return {
+        icon: Building2,
+        color: "#0891B2",
+        bg: "#CFFAFE",
+      };
+
+    // ─────────────────────────────
+    // NSC
+    // ─────────────────────────────
+    case "nsc":
+    case "national savings certificate":
+      return {
+        icon: ScrollText,
+        color: "#2563EB",
+        bg: "#DBEAFE",
+      };
+
+    // ─────────────────────────────
+    // KVP
+    // ─────────────────────────────
+    case "kvp":
+    case "kisan vikas patra":
+      return {
+        icon: BadgeIndianRupee,
+        color: "#16A34A",
+        bg: "#DCFCE7",
+      };
+
+    // ─────────────────────────────
+    // PPF
+    // ─────────────────────────────
+    case "ppf":
+    case "public provident fund":
+      return {
+        icon: PiggyBank,
+        color: "#7C3AED",
+        bg: "#EDE9FE",
+      };
+
+    // ─────────────────────────────
+    // SAVINGS ACCOUNT
+    // ─────────────────────────────
+    case "savings account":
+    case "savings":
+      return {
+        icon: WalletCards,
+        color: "#059669",
+        bg: "#D1FAE5",
+      };
+
+    // ─────────────────────────────
+    // T-BILL
+    // ─────────────────────────────
+    case "t-bill":
+    case "tbill":
+    case "t bill":
+      return {
+        icon: BadgePercent,
+        color: "#10B981",
+        bg: "#ECFDF5",
+      };
+
+    // ─────────────────────────────
+    // SCSS
+    // ─────────────────────────────
+    case "scss":
+    case "senior citizens savings scheme":
+      return {
+        icon: ShieldCheck,
+        color: "#DB2777",
         bg: "#FCE7F3",
       };
 
+    // ─────────────────────────────
+    // SSA
+    // ─────────────────────────────
+    case "ssa":
+    case "sukanya samriddhi":
+    case "sukanya samriddhi account":
+      return {
+        icon: Baby,
+        color: "#E11D48",
+        bg: "#FFE4E6",
+      };
+
+    // ─────────────────────────────
+    // POST OFFICE TD
+    // ─────────────────────────────
+    case "post office td":
+    case "post_office_td":
+    case "td":
+    case "time deposit":
+      return {
+        icon: Landmark,
+        color: "#0284C7",
+        bg: "#E0F2FE",
+      };
+
+    // ─────────────────────────────
+    // POST OFFICE MIS
+    // ─────────────────────────────
+    case "post office mis":
+    case "post_office_mis":
+    case "mis":
+    case "monthly income scheme":
+      return {
+        icon: WalletCards,
+        color: "#059669",
+        bg: "#D1FAE5",
+      };
+
+    // ─────────────────────────────
+    // MUTUAL FUNDS
+    // ─────────────────────────────
+    case "mutual funds":
+    case "mutual fund":
+      return {
+        icon: ChartNoAxesCombined,
+        color: "#22C55E",
+        bg: "#DCFCE7",
+      };
+
+    // ─────────────────────────────
+    // STOCKS
+    // ─────────────────────────────
+    case "stocks":
+    case "stock":
+    case "shares":
+      return {
+        icon: CandlestickChart,
+        color: "#2563EB",
+        bg: "#DBEAFE",
+      };
+
+    // ─────────────────────────────
+    // BONDS
+    // ─────────────────────────────
+    case "bonds":
+    case "bond":
+      return {
+        icon: BadgePercent,
+        color: "#6366F1",
+        bg: "#E0E7FF",
+      };
+
+    // ─────────────────────────────
+    // REAL ESTATE
+    // ─────────────────────────────
+    case "real estate":
+    case "realestate":
+      return {
+        icon: House,
+        color: "#14B8A6",
+        bg: "#CCFBF1",
+      };
+
+    // ─────────────────────────────
+    // SILVER
+    // ─────────────────────────────
+    case "silver":
+      return {
+        icon: Coins,
+        color: "#64748B",
+        bg: "#F1F5F9",
+      };
+
+    // ─────────────────────────────
+    // INSURANCE
+    // ─────────────────────────────
+    case "insurance":
+      return {
+        icon: Shield,
+        color: "#0F766E",
+        bg: "#CCFBF1",
+      };
+
+    // ─────────────────────────────
+    // CRYPTO
+    // ─────────────────────────────
     case "crypto":
+    case "cryptocurrency":
       return {
         icon: Bitcoin,
         color: "#F97316",
         bg: "#FFEDD5",
       };
 
-    case "real estate":
-      return {
-        icon: Building2,
-        color: "#14B8A6",
-        bg: "#CCFBF1",
-      };
-
-    case "bonds":
-      return {
-        icon: HandCoins,
-        color: "#6366F1",
-        bg: "#E0E7FF",
-      };
-
+    // ─────────────────────────────
+    // OTHER
+    // ─────────────────────────────
+    case "other":
     default:
       return {
-        icon: Coins,
+        icon: CircleDollarSign,
         color: "#6B7280",
         bg: "#F3F4F6",
       };
   }
 };
-
 export default function InvestmentsDashboardPage() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [formOpen, setFormOpen] = useState(false);
   const [editInvestment, setEditInvestment] = useState<Investment | null>(null);
-  const [selectedInvestmentId, setSelectedInvestmentId] = useState<string | null>(null);
+  const [selectedInvestmentId, setSelectedInvestmentId] = useState<
+    string | null
+  >(null);
   const [deleteInvestment, setDeleteInvestment] = useState<Investment | null>(
     null,
   );
@@ -143,8 +328,11 @@ export default function InvestmentsDashboardPage() {
   const remindersQuery: any = useUpcomingInvestmentReminders();
   const recentQuery: any = useInvestments({ limit: 5 });
   const allInvestmentsQuery: any = useInvestments();
-  const selectedInvestmentQuery: any = useInvestmentHistory(selectedInvestmentId ?? undefined);
-  const selectedInvestmentHistory = selectedInvestmentQuery?.data?.investments ?? null;
+  const selectedInvestmentQuery: any = useInvestmentHistory(
+    selectedInvestmentId ?? undefined,
+  );
+  const selectedInvestmentHistory =
+    selectedInvestmentQuery?.data?.investments ?? null;
 
   const handleOpenInvestmentForm = () => {
     if (incomeLoading) return;
@@ -160,7 +348,7 @@ export default function InvestmentsDashboardPage() {
 
   const recentInvestments = Array.isArray(recentQuery.data)
     ? recentQuery.data
-    : recentQuery.data?.investments ?? [];
+    : (recentQuery.data?.investments ?? []);
 
   const createInvestmentMutation = useMutation({
     mutationFn: (data: Partial<Investment>) =>
@@ -211,6 +399,94 @@ export default function InvestmentsDashboardPage() {
     },
   });
 
+  const [contributionOpen, setContributionOpen] = useState(false);
+  const [contributionInvestment, setContributionInvestment] =
+    useState<Investment | null>(null);
+  const [contributionAmount, setContributionAmount] = useState<string>("");
+  const [contributionCurrentValue, setContributionCurrentValue] =
+    useState<string>("");
+  const [contributionPurity, setContributionPurity] = useState<string>("24K");
+  const [contributionNotes, setContributionNotes] = useState<string>("");
+
+  // Update balance modal state
+  const [updateBalanceOpen, setUpdateBalanceOpen] = useState(false);
+  const [updateBalanceInvestment, setUpdateBalanceInvestment] =
+    useState<Investment | null>(null);
+  const [updateBalanceAmount, setUpdateBalanceAmount] = useState<string>("");
+
+  const openContributionModal = (investment: Investment) => {
+    const isGold = String(investment?.category ?? "").toLowerCase() === "gold";
+    setContributionInvestment(investment);
+    setContributionAmount("");
+    setContributionCurrentValue(String(investment?.currentValue ?? ""));
+    setContributionPurity((investment as any)?.purity ?? (isGold ? "24K" : ""));
+    setContributionNotes("");
+    setContributionOpen(true);
+  };
+
+  const openUpdateBalanceModal = (investment: Investment) => {
+    setUpdateBalanceInvestment(investment);
+    setUpdateBalanceAmount(String(investment?.currentValue ?? investment?.amountInvested ?? ""));
+    setUpdateBalanceOpen(true);
+  };
+
+  const contributionMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: any }) =>
+      investmentService.createContribution(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["investments"] });
+      queryClient.invalidateQueries({ queryKey: ["investments-dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["investments-allocation"] });
+      queryClient.invalidateQueries({ queryKey: ["investments-trend"] });
+      queryClient.invalidateQueries({ queryKey: ["investments-reminders"] });
+      setContributionOpen(false);
+      setContributionInvestment(null);
+    },
+  });
+
+  const updateBalanceMutation = useMutation({
+    mutationFn: ({ id, amount }: { id: string; amount: number }) =>
+      investmentService.updateInvestment(id, {
+        savingsAccount: { currentBalance: amount },
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["investments"] });
+      queryClient.invalidateQueries({ queryKey: ["investments-dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["investments-allocation"] });
+      queryClient.invalidateQueries({ queryKey: ["investments-trend"] });
+      queryClient.invalidateQueries({ queryKey: ["investments-reminders"] });
+      setUpdateBalanceOpen(false);
+      setUpdateBalanceInvestment(null);
+    },
+    onError: () => {
+      // keep modal open for retry; errors are handled elsewhere via toast
+    },
+  });
+
+  const handleContributionSubmit = () => {
+    if (!contributionInvestment) return;
+
+    const isGold =
+      String(contributionInvestment?.category ?? "").toLowerCase() === "gold";
+    const payload: any = {
+      amountInvested: Number(contributionAmount || 0),
+    };
+
+    if (!isGold) {
+      payload.currentValue = Number(
+        contributionCurrentValue || contributionInvestment?.currentValue || 0,
+      );
+    }
+
+    if (isGold && contributionPurity) payload.purity = contributionPurity;
+    if (contributionNotes) payload.notes = contributionNotes;
+
+    contributionMutation.mutate({
+      id: contributionInvestment._id,
+      data: payload,
+    });
+  };
+
   const activateCategoryMutation = useMutation({
     mutationFn: (category: string) =>
       investmentService.activateCategory(category),
@@ -243,7 +519,8 @@ export default function InvestmentsDashboardPage() {
     thisMonthGain: dashboardQuery.data.thisMonthGain,
     thisMonthGainPercentage: dashboardQuery.data.thisMonthGainPercentage,
     thisMonthInvestment: dashboardQuery.data.monthlyInvested,
-    monthlyComparisonPercentage: dashboardQuery.data.monthlyComparisonPercentage,
+    monthlyComparisonPercentage:
+      dashboardQuery.data.monthlyComparisonPercentage,
   };
 
   const topReminders = remindersQuery?.data?.reminders ?? [];
@@ -266,52 +543,170 @@ export default function InvestmentsDashboardPage() {
   );
 
   const handleSubmitInvestment = (formData: any) => {
-    const payload: Partial<Investment> = {
+    const normalizedCategory = normalizeInvestmentCategory(formData.category);
+    console.log(
+      "Submitting investment with normalized category:",
+      normalizedCategory,
+      "and formData:",
+      formData,
+    );
+    const scheme = formData.scheme || formData.po_scheme;
+    const isPostOffice =
+      normalizedCategory === "Post Office" ||
+      ["TD", "NSC", "KVP", "MIS", "PPF", "SCSS", "SSA"].includes(scheme);
+
+    if (isPostOffice) {
+      const postOfficeScheme = scheme;
+      if (!postOfficeScheme) {
+        setActionError("Please select a Post Office scheme.");
+        return Promise.resolve();
+      }
+      console.log("formDataformData", formData);
+
+      const payload: any = {
+        investmentName: formData.investmentName,
+        category: "postOffice",
+        scheme: postOfficeScheme,
+        amountInvested: Number(formData.amountInvested || 0),
+        frequency: "OneTime",
+        status: "ACTIVE",
+        currency: "INR",
+        interestRate: formData.interestRate
+          ? Number(formData.interestRate)
+          : undefined,
+        notes: formData.notes || "Post Office investment",
+        tenureYears: formData.tenureYears ? Number(formData.tenureYears) : 1,
+        purchaseDate:
+          formData.purchaseDate ||
+          formData.investmentDate ||
+          new Date().toISOString(),
+      };
+
+      const selectedDate =
+        formData.investmentDate ||
+        formData.po_investmentDate ||
+        formData.po_openingDate ||
+        formData.purchaseDate;
+      if (selectedDate) {
+        payload.investmentDate = selectedDate;
+        payload.purchaseDate = selectedDate;
+      }
+      if (formData.po_interestRate != null) {
+        payload.interestRate = Number(formData.po_interestRate);
+      }
+      if (formData.po_openingDate || formData.accountOpeningDate) {
+        payload.accountOpeningDate =
+          formData.po_openingDate || formData.accountOpeningDate;
+      }
+      if (postOfficeScheme === "TD" && formData.po_tenureYears) {
+        payload.tenureYears = Number(formData.po_tenureYears);
+      }
+      if (postOfficeScheme === "KVP") {
+        const maturityMonths = Number(
+          formData.po_maturityMonths || formData.maturityMonths || 0,
+        );
+        if (maturityMonths > 0) payload.maturityMonths = maturityMonths;
+      }
+      if (postOfficeScheme === "PPF" || postOfficeScheme === "SSA") {
+        const openingDate =
+          formData.po_openingDate ||
+          formData.accountOpeningDate ||
+          selectedDate;
+        const contributionAmount = Number(
+          formData.po_totalContributed || formData.amountInvested || 0,
+        );
+        if (openingDate && contributionAmount > 0) {
+          payload.accountOpeningDate = openingDate;
+          payload.contributions = [
+            { date: openingDate, amount: contributionAmount },
+          ];
+        }
+      }
+
+      if (editInvestment) {
+        return updateInvestmentMutation
+          .mutateAsync({ id: editInvestment._id, data: payload })
+          .then(() => undefined);
+      }
+
+      return createInvestmentMutation
+        .mutateAsync(payload)
+        .then(() => undefined);
+    }
+
+    const basePayload: any = {
       investmentName: formData.investmentName,
       category: formData.category,
-      amountInvested: Number(formData.amountInvested),
-      currentValue: Number(formData.currentValue),
+      purity:
+        formData.purity ?? (formData.category === "Gold" ? "24K" : undefined),
       platform: formData.platform,
       purchaseDate: formData.purchaseDate,
       frequency: formData.frequency,
       reminderEnabled: formData.reminderEnabled,
       reminderDate: formData.reminderDate,
+      isAutoMark: formData.isAutoMark ?? true,
       notes: formData.notes,
+      isGrouped: false,
     };
+
+    // FD payload
+    if (normalizedCategory === "fd") {
+      const principal = Number(
+        formData.fd_principalAmount || formData.amountInvested || 0,
+      );
+      const fdObj: any = {
+        principalAmount: principal,
+        interestRate: Number(formData.fd_interestRate || 0),
+        tenureValue: Number(formData.fd_tenureValue || 0),
+        tenureUnit: formData.fd_tenureUnit || "months",
+        compoundingFrequency: formData.fd_compoundingFrequency || "quarterly",
+        bankName: formData.fd_bankName || undefined,
+        accountNumber: formData.fd_accountNumber || undefined,
+        nomineeName: formData.fd_nomineeName || undefined,
+        maturityDate: formData.fd_maturityDate || undefined,
+        startDate: formData.fd_startDate || formData.purchaseDate || undefined,
+        autoRenewal: !!formData.fd_autoRenewal,
+      };
+
+      basePayload.amountInvested = principal;
+      basePayload.fd = fdObj;
+    } else if (normalizedCategory === "rd") {
+      const monthly = Number(
+        formData.rd_monthlyInstallment || formData.amountInvested || 0,
+      );
+      const rdObj: any = {
+        monthlyInstallment: monthly,
+        interestRate: Number(formData.rd_interestRate || 0),
+        tenureValue: Number(formData.rd_tenureValue || 0),
+        tenureUnit: formData.rd_tenureUnit || "months",
+        compoundingFrequency: formData.rd_compoundingFrequency || "quarterly",
+        bankName: formData.rd_bankName || undefined,
+        accountNumber: formData.rd_accountNumber || undefined,
+        nomineeName: formData.rd_nomineeName || undefined,
+        maturityDate: formData.rd_maturityDate || undefined,
+        startDate: formData.rd_startDate || formData.purchaseDate || undefined,
+        autoRenewal: !!formData.rd_autoRenewal,
+      };
+
+      basePayload.amountInvested = monthly;
+      basePayload.rd = rdObj;
+    } else {
+      basePayload.amountInvested = Number(formData.amountInvested || 0);
+      basePayload.currentValue = Number(formData.currentValue || 0);
+    }
 
     if (editInvestment) {
       return updateInvestmentMutation
         .mutateAsync({
           id: editInvestment._id,
-          data: payload,
+          data: basePayload,
         })
         .then(() => undefined);
     }
 
-    if (formData.actionMode === "existing") {
-      const matchingInvestment = Array.isArray(allInvestmentsQuery.data)
-        ? allInvestmentsQuery.data.find(
-            (investment: any) =>
-              normalizeInvestmentCategory(investment.category) ===
-              normalizeInvestmentCategory(formData.category),
-          )
-        : (allInvestmentsQuery.data?.investments ?? []).find(
-            (investment: any) =>
-              normalizeInvestmentCategory(investment.category) ===
-              normalizeInvestmentCategory(formData.category),
-          );
-
-      if (matchingInvestment?._id) {
-        return updateInvestmentMutation
-          .mutateAsync({
-            id: matchingInvestment._id,
-            data: payload,
-          })
-          .then(() => undefined);
-      }
-    }
-
-    return createInvestmentMutation.mutateAsync(payload).then(() => undefined);
+    return createInvestmentMutation
+      .mutateAsync(basePayload)
+      .then(() => undefined);
   };
 
   const handleDeleteInvestment = () => {
@@ -319,7 +714,7 @@ export default function InvestmentsDashboardPage() {
       deleteInvestmentMutation.mutate(deleteInvestment._id);
       return;
     }
-    setConfirmDeleteOpen(false)
+    setConfirmDeleteOpen(false);
   };
 
   const handleEdit = (investment: Investment) => {
@@ -353,7 +748,7 @@ export default function InvestmentsDashboardPage() {
     {
       icon: <CalendarPlus size={22} />,
       label: t("investments.thisMonthInvested"),
-      value: formatCurrency(summary?.thisMonthInvestment ?? 0),
+      value: formatCurrency(summary?.totalInvested ?? 0),
       badge: t("investments.monthly"),
       compareText: t("investments.vsLastMonth"),
       variant: "savings",
@@ -378,6 +773,16 @@ export default function InvestmentsDashboardPage() {
       percentage: summary?.gainPercentage ?? 0,
     },
   ];
+
+  const Schemes = {
+    TD: "Time Deposit",
+    NSC: "National Savings Certificate",
+    KVP: "Kisan Vikas Patra",
+    MIS: "Monthly Income Scheme",
+    PPF: "Public Provident Fund",
+    SCSS: "Senior Citizens Savings Scheme",
+    SSA: "Sukanya Samriddhi Account",
+  };
 
   const isLoading =
     dashboardQuery.isLoading ||
@@ -448,23 +853,30 @@ export default function InvestmentsDashboardPage() {
         <section className="panel my-investments-panel">
           <div className="panel-header panel-header-subtitle">
             <div>
-             <h3>{t("investments.myInvestments")}</h3>
-             <p>{t("investments.portfolioOverviewByCategory")}</p>
+              <h3>{t("investments.myInvestments")}</h3>
+              <p>{t("investments.portfolioOverviewByCategory")}</p>
             </div>
           </div>
           <div className="my-investments-list">
             {recentInvestments.length === 0 ? (
-             <EmptyStateCard showButton={false} variant="transactions" title={t("investments.noInvestmentsFound")} description={t("investments.noInvestmentsDescription")} />
+              <EmptyStateCard
+                showButton={false}
+                variant="transactions"
+                title={t("investments.noInvestmentsFound")}
+                description={t("investments.noInvestmentsDescription")}
+              />
             ) : (
               recentInvestments.map((item: any) => {
-                const gainPercentage =
-                  item?.amountInvested > 0
-                    ? (
-                        ((item?.currentValue - item?.amountInvested) /
-                          item?.amountInvested) *
-                        100
-                      )?.toFixed(1)
-                    : "0.0";
+                const gainLossValue = Number(item?.gainLoss ?? 0);
+                const gainLossPercentageValue = Number(
+                  item?.gainLossPercentage ?? 0,
+                );
+                const isPositiveGain = gainLossValue >= 0;
+                const isPositivePercentage = gainLossPercentageValue >= 0;
+                const displayAmount = Math.abs(gainLossValue).toLocaleString();
+                const displayPercentage = Math.abs(
+                  gainLossPercentageValue,
+                ).toFixed(2);
                 const {
                   icon: Icon,
                   color,
@@ -472,47 +884,363 @@ export default function InvestmentsDashboardPage() {
                 } = getInvestmentIcon(item.category);
 
                 return (
-                  <div key={item.id} className="investment-card-row">
-                    <div className="investment-left">
-                      <div
-                        className="investment-icon"
-                        style={{ background: bg }}
-                      >
-                        <Icon size={20} color={color} />
-                      </div>
+                  <div key={item.id} className="investment-card-item">
+                    <div className="investment-card-row">
+                      <div className="investment-left">
+                        <div
+                          className="investment-icon"
+                          style={{ background: bg }}
+                        >
+                          <Icon size={20} color={color} />
+                        </div>
 
-                      <div>
-                        <div className="investment-name">
-                          {item?.category?.replace(/\b\w/g, (c) =>
-                            c.toUpperCase(),
+                        <div>
+                          <div className="investment-name">
+                            {item?.category?.replace(/\b\w/g, (c) =>
+                              c.toUpperCase(),
+                            )}
+                          </div>
+
+                          <div className="investment-transactions">
+                            {item?.transactions} {t("investments.transactions")}
+                          </div>
+
+                          <div className="investment-transactions">
+                            By {item?.userId?.name}
+                          </div>
+                          {item.category === "Gold" && (
+                            <div
+                              className="investment-transactions"
+                              style={{ fontWeight: "bold" }}
+                            >
+                              Weight:{" "}
+                              {Math.abs(item?.goldWeightGrams).toFixed(2)}
+                            </div>
                           )}
                         </div>
-
-                        <div className="investment-transactions">
-                          {item?.transactions} {t("investments.transactions")}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="investment-value-block">
-                      <div className="investment-value">
-                        ₹{item?.amountInvested?.toLocaleString()}
                       </div>
 
-                      <span>{t("investments.invested")}</span>
-                    </div>
+                      {(() => {
+                        const norm = normalizeInvestmentCategory(
+                          item?.category,
+                        );
 
-                    <div className="investment-value-block">
-                      <div className="investment-value">
-                        ₹{item?.currentValue?.toLocaleString()}
+                        if (norm === "fd") {
+                          const fd = item?.fd || item;
+                          const backendFdSummaryGain = Number(
+                            fd?.fdSummary?.gainLossPercentage ??
+                              item?.fdSummary?.gainLossPercentage ??
+                              0,
+                          );
+                          const derivedFdGainPercentage =
+                            Number(fd?.principalAmount) > 0
+                              ? (Number(fd?.totalInterest ?? 0) /
+                                  Number(fd?.principalAmount)) *
+                                100
+                              : 0;
+                          const fdGainPercentage =
+                            backendFdSummaryGain !== 0
+                              ? backendFdSummaryGain
+                              : derivedFdGainPercentage;
+                          const isPositiveFdGain = fdGainPercentage >= 0;
+
+                          return (
+                            <>
+                              <div className="investment-value-block">
+                                <div className="investment-value">
+                                  ₹
+                                  {(
+                                    fd?.principalAmount ??
+                                    fd?.amountInvested ??
+                                    0
+                                  ).toLocaleString()}
+                                </div>
+                                <span>Principal</span>
+                              </div>
+                              <div className="investment-value-block">
+                                <div
+                                  className="investment-value"
+                                  style={{ color: "green" }}
+                                >
+                                  ₹{item?.currentValue?.toLocaleString()}
+                                </div>
+                                <span style={{ color: "green" }}>
+                                  {t("investments.currentValue")}
+                                </span>
+                              </div>
+                              <div className="investment-value-block">
+                                <div className="investment-value">
+                                  {(fd?.interestRate ?? 0).toFixed
+                                    ? `${(fd?.interestRate ?? 0).toFixed(2)}%`
+                                    : `${fd?.interestRate ?? 0}%`}
+                                </div>
+                                <span>Interest</span>
+                              </div>
+                              <div className="investment-value-block">
+                                <div className="investment-value">
+                                  ₹
+                                  {Number(
+                                    fd?.totalInterest ?? 0,
+                                  ).toLocaleString()}
+                                </div>
+                                <span>{"Total Interest Gain"}</span>
+                              </div>
+                              <div className="investment-value-block">
+                                <div className="investment-value">
+                                  {fd?.tenureValue ??
+                                    fd?.tenureMonths ??
+                                    item?.tenure ??
+                                    "—"}
+                                </div>
+                                <span>Tenure</span>
+                              </div>
+                              <div className="investment-value-block">
+                                <div className="investment-value">
+                                  {fd?.maturityDate
+                                    ? formatDate(fd.maturityDate)
+                                    : item?.maturityDate
+                                      ? formatDate(item.maturityDate)
+                                      : "—"}
+                                </div>
+                                <span>Maturity</span>
+                              </div>
+                              <div
+                                className={`investment-return ${isPositiveFdGain ? "positive" : "negative"}`}
+                              >
+                                {isPositiveFdGain ? "+" : "-"}
+                                {Math.abs(fdGainPercentage).toFixed(2)}%
+                              </div>
+                            </>
+                          );
+                        }
+
+                        if (norm === "rd") {
+                          const rd = item?.rd || item;
+                          return (
+                            <>
+                              <div className="investment-value-block">
+                                <div className="investment-value">
+                                  ₹
+                                  {(
+                                    rd?.monthlyInstallment ??
+                                    rd?.amountInvested ??
+                                    0
+                                  ).toLocaleString()}
+                                </div>
+                                <span>Installment</span>
+                              </div>
+
+                              <div className="investment-value-block">
+                                <div className="investment-value">
+                                  {(rd?.interestRate ?? 0).toFixed
+                                    ? `${(rd?.interestRate ?? 0).toFixed(2)}%`
+                                    : `${rd?.interestRate ?? 0}%`}
+                                </div>
+                                <span>Interest</span>
+                              </div>
+
+                              <div className="investment-value-block">
+                                <div className="investment-value">
+                                  {rd?.paidInstallments +
+                                    " / " +
+                                    rd?.totalInstallments}
+                                </div>
+                                <span>Paid / Tenure</span>
+                              </div>
+
+                              <div className="investment-value-block">
+                                <div className="investment-value">
+                                  ₹
+                                  {Number(
+                                    rd?.rdSummary?.totalDepositedAtMaturity ??
+                                      rd?.totalDeposited ??
+                                      0,
+                                  ).toLocaleString()}
+                                </div>
+                                <span>Total Deposit at Maturity</span>
+                              </div>
+
+                              <div className="investment-value-block">
+                                <div
+                                  className="investment-value"
+                                  style={{ color: "green" }}
+                                >
+                                  ₹
+                                  {Number(
+                                    rd?.rdSummary?.maturityValue ??
+                                      rd?.maturityAmount ??
+                                      rd?.rdSummary?.maturityAmount ??
+                                      0,
+                                  ).toLocaleString()}
+                                </div>
+                                <span>Estimated Maturity Value</span>
+                              </div>
+
+                              <div className="investment-value-block">
+                                <div className="investment-value">
+                                  {rd?.maturityDate
+                                    ? formatDate(rd.maturityDate)
+                                    : item?.maturityDate
+                                      ? formatDate(item.maturityDate)
+                                      : "—"}
+                                </div>
+                                <span>Maturity Date</span>
+                              </div>
+                            </>
+                          );
+                        }
+
+                        if (norm === "post office") {
+                          const gain =
+                            Number(
+                              item?.maturityValue ?? item?.currentValue ?? 0,
+                            ) - Number(item?.amountInvested ?? 0);
+                          const isPositiveGain = gain >= 0;
+                          const displayAmount = Math.abs(gain).toLocaleString();
+                          const baseValue = Number(item?.amountInvested ?? 0);
+                          const percentageGain =
+                            baseValue > 0 ? (gain / baseValue) * 100 : 0;
+                          const isPositivePercentage = percentageGain >= 0;
+                          const displayPercentage =
+                            Math.abs(percentageGain).toFixed(2);
+
+                          return (
+                            <>
+                             <div className="investment-value-block">
+                                <div className="investment-value">
+                                  {Schemes[item?.scheme as keyof typeof Schemes]}
+                                </div>
+                                <span>{'Scheme Name'}</span>
+                              </div>
+                              <div className="investment-value-block">
+                                <div className="investment-value">
+                                  ₹{item?.amountInvested?.toLocaleString()}
+                                </div>
+                                <span>{t("investments.invested")}</span>
+                              </div>
+
+                              <div className="investment-value-block">
+                                <div className="investment-value">
+                                  ₹{item?.maturityValue?.toLocaleString()}
+                                </div>
+                                <span>{"Current Maturity Value"}</span>
+                              </div>
+
+                              <div className="investment-value-block">
+                                <div className="investment-value">
+                                  {item?.interestRate}
+                                </div>
+                                <span>{"Interest Rate"}</span>
+                              </div>
+
+                              <div className="investment-value-block">
+                                <div
+                                  className="investment-value"
+                                  style={{
+                                    color: isPositiveGain
+                                      ? "#16a34a"
+                                      : "#dc2626",
+                                  }}
+                                >
+                                  ₹{displayAmount}
+                                </div>
+                                <span
+                                  style={{
+                                    color: isPositiveGain
+                                      ? "#16a34a"
+                                      : "#dc2626",
+                                  }}
+                                >
+                                  {isPositiveGain
+                                    ? "Amount gain"
+                                    : "Amount loss"}
+                                </span>
+                              </div>
+
+                              <div
+                                className={`investment-return ${isPositivePercentage ? "positive" : "negative"}`}
+                              >
+                                {isPositivePercentage ? "+" : ""}
+                                {displayPercentage}%
+                              </div>
+                            </>
+                          );
+                        }
+
+                        // fallback for other categories
+                        return (
+                          <>
+                            <div className="investment-value-block">
+                              <div className="investment-value">
+                                ₹{item?.amountInvested?.toLocaleString()}
+                              </div>
+                              <span>{t("investments.invested")}</span>
+                            </div>
+
+                            <div className="investment-value-block">
+                              <div className="investment-value">
+                                ₹{item?.currentValue?.toLocaleString()}
+                              </div>
+                              <span>{t("investments.currentValue")}</span>
+                            </div>
+
+                            {item.category === "Gold" && (
+                              <div className="investment-value-block">
+                                <div className="investment-value">
+                                  {Math.abs(item?.goldWeightGrams).toFixed(2)}
+                                </div>
+                                <span>{"Estimated Weight"}</span>
+                              </div>
+                            )}
+
+                            <div className="investment-value-block">
+                              <div
+                                className="investment-value"
+                                style={{
+                                  color: isPositiveGain ? "#16a34a" : "#dc2626",
+                                }}
+                              >
+                                ₹{displayAmount}
+                              </div>
+                              <span
+                                style={{
+                                  color: isPositiveGain ? "#16a34a" : "#dc2626",
+                                }}
+                              >
+                                {isPositiveGain ? "Amount gain" : "Amount loss"}
+                              </span>
+                            </div>
+
+                            <div
+                              className={`investment-return ${isPositivePercentage ? "positive" : "negative"}`}
+                            >
+                              {isPositivePercentage ? "+" : ""}
+                              {displayPercentage}%
+                            </div>
+                          </>
+                        );
+                      })()}
+
+                      <div className="investment-actions">
+                        <button
+                          type="button"
+                          className="investment-add-button"
+                          onClick={() => openContributionModal(item)}
+                          data-tooltip="Add contribution"
+                          aria-label="Add contribution"
+                        >
+                          +
+                        </button>
                       </div>
-
-                      <span>{t("investments.currentValue")}</span>
                     </div>
-
-                    <div className="investment-return positive">
-                      +{gainPercentage}%
-                    </div>
+                    {item.category === "Gold" && (
+                      <div className="investment-card-footnote">
+                        <p style={{ color: "#6d86f2" }}>
+                          This Gold values are updated automatically based on
+                          the Market Value, not the purchase price.
+                        </p>
+                      </div>
+                    )}
                   </div>
                 );
               })
@@ -520,7 +1248,7 @@ export default function InvestmentsDashboardPage() {
           </div>
         </section>
 
-        <section className="panel reminders-panel">
+        {/* <section className="panel reminders-panel">
           <div className="panel-header panel-header-subtitle">
             <div>
               <h3>{t("investments.upcomingInvestmentReminders")}</h3>
@@ -528,7 +1256,7 @@ export default function InvestmentsDashboardPage() {
             </div>
           </div>
           <ReminderCards reminders={topReminders} />
-        </section>
+        </section> */}
       </div>
 
       <section className="panel recent-table-panel">
@@ -539,19 +1267,19 @@ export default function InvestmentsDashboardPage() {
           investments={recentInvestments}
           onView={(investment) => {
             setSelectedInvestment(investment);
-            setSelectedInvestmentId(investment._id ?? null)
+            setSelectedInvestmentId(investment._id ?? null);
           }}
           onEdit={handleEdit}
           onDelete={handleDelete}
           onDuplicate={handleDuplicate}
           onDeactivate={(investment) => {
             if (investment?.category) {
-              deactivateCategoryMutation.mutate(investment.category)
+              deactivateCategoryMutation.mutate(investment.category);
             }
           }}
           onActivate={(investment) => {
             if (investment?.category) {
-              activateCategoryMutation.mutate(investment.category)
+              activateCategoryMutation.mutate(investment.category);
             }
           }}
         />
@@ -684,17 +1412,169 @@ export default function InvestmentsDashboardPage() {
         </div>
       </section>
 
+      {contributionOpen && (
+        <Modal
+          title="Add Contribution"
+          onClose={() => {
+            setContributionOpen(false);
+            setContributionInvestment(null);
+            setContributionPurity("24K");
+          }}
+          modalStyle={{ width: "420px", maxHeight: "70vh" }}
+          contentStyle={{ maxHeight: "calc(70vh - 110px)", overflowY: "auto" }}
+        >
+          <div className="form-grid" style={{ padding: 8 }}>
+            <div className="form-group">
+              <label style={{ color: "var(--ink)" }}>
+                Contribution Amount *
+              </label>
+              <input
+                style={{ color: "var(--ink)" }}
+                type="number"
+                min="0"
+                step="0.01"
+                value={contributionAmount}
+                onChange={(e) => setContributionAmount(e.target.value)}
+              />
+            </div>
+
+            {String(contributionInvestment?.category ?? "").toLowerCase() ===
+            "gold" ? (
+              <div className="form-group">
+                <label style={{ color: "var(--ink)" }}>Gold Purity</label>
+                <select
+                  style={{ color: "var(--ink)" }}
+                  value={contributionPurity}
+                  onChange={(e) => setContributionPurity(e.target.value)}
+                >
+                  {["24K", "22K", "21K", "20K", "18K", "16K", "14K", "10K"].map(
+                    (value) => (
+                      <option key={value} value={value}>
+                        {value}
+                      </option>
+                    ),
+                  )}
+                </select>
+              </div>
+            ) : (
+              <div className="form-group">
+                <label style={{ color: "var(--ink)" }}>Current Value *</label>
+                <input
+                  style={{ color: "var(--ink)" }}
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={contributionCurrentValue}
+                  onChange={(e) => setContributionCurrentValue(e.target.value)}
+                />
+              </div>
+            )}
+
+            <div className="form-group">
+              <label style={{ color: "var(--ink)" }}>Notes</label>
+              <input
+                style={{ color: "var(--ink)" }}
+                type="text"
+                value={contributionNotes}
+                onChange={(e) => setContributionNotes(e.target.value)}
+              />
+            </div>
+
+            <div className="form-actions">
+              <button
+                type="button"
+                className="button secondary"
+                onClick={() => {
+                  setContributionOpen(false);
+                  setContributionInvestment(null);
+                  setContributionPurity("24K");
+                }}
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                className="button primary"
+                onClick={handleContributionSubmit}
+              >
+                Add Contribution
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
+
+      {updateBalanceOpen && (
+        <Modal
+          title={t('investments.updateBalance') || 'Update Balance'}
+          onClose={() => {
+            setUpdateBalanceOpen(false);
+            setUpdateBalanceInvestment(null);
+            setUpdateBalanceAmount("");
+          }}
+          modalStyle={{ width: "420px", maxHeight: "70vh" }}
+          contentStyle={{ maxHeight: "calc(70vh - 110px)", overflowY: "auto" }}
+        >
+          <div className="form-grid" style={{ padding: 8 }}>
+            <div className="form-group">
+              <label style={{ color: "var(--ink)" }}>{t('investments.currentBalance') || 'New Balance'}</label>
+              <input
+                style={{ color: "var(--ink)" }}
+                type="number"
+                min="0"
+                step="0.01"
+                value={updateBalanceAmount}
+                onChange={(e) => setUpdateBalanceAmount(e.target.value)}
+              />
+            </div>
+
+            <div className="form-actions">
+              <button
+                type="button"
+                className="button secondary"
+                onClick={() => {
+                  setUpdateBalanceOpen(false);
+                  setUpdateBalanceInvestment(null);
+                  setUpdateBalanceAmount("");
+                }}
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                className="button primary"
+                onClick={() => {
+                  if (!updateBalanceInvestment) return;
+                  updateBalanceMutation.mutate({ id: updateBalanceInvestment._id, amount: Number(updateBalanceAmount || 0) });
+                }}
+                disabled={updateBalanceMutation.isLoading}
+              >
+                {updateBalanceMutation.isLoading ? 'Updating...' : (t('investments.updateBalance') || 'Update')}
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
+
       <InvestmentForm
         open={formOpen}
         onClose={() => {
           setFormOpen(false);
           setEditInvestment(null);
         }}
+        submitting={
+          createInvestmentMutation.isLoading ||
+          updateInvestmentMutation.isLoading
+        }
         onSubmit={handleSubmitInvestment}
         initialValues={editInvestment ?? undefined}
-        existingInvestments={Array.isArray(allInvestmentsQuery.data)
-          ? allInvestmentsQuery.data
-          : allInvestmentsQuery.data?.investments ?? []}
+        existingInvestments={
+          Array.isArray(allInvestmentsQuery.data)
+            ? allInvestmentsQuery.data
+            : (allInvestmentsQuery.data?.investments ?? [])
+        }
       />
 
       {confirmDeleteOpen && (
@@ -712,6 +1592,8 @@ export default function InvestmentsDashboardPage() {
         onClose={() => setSelectedInvestmentId(null)}
         investment={selectedInvestment}
         history={selectedInvestmentHistory}
+        onOpenContribution={openContributionModal}
+        onOpenUpdateBalance={openUpdateBalanceModal}
       />
     </div>
   );

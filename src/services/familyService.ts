@@ -47,6 +47,9 @@ export const familyService = {
   async inviteMember(familyId: string, email: string, token: string) {
     return apiPost(`/family/${familyId}/invite`, { email })
   },
+  async getWealth() {
+    return apiGet(`/wealth/summary`)
+  },
   async removeMember(familyId: string, userId: string, token: string) {
     return apiDelete(`/family/${familyId}/members/${userId}`)
   },

@@ -29,6 +29,12 @@ export const EVENTS = {
   MEMBER_REMOVED: 'member-removed',
   USER_JOINED_FAMILY: 'user-joined-family',
 
+  // Investments
+  INVESTMENT_CREATED: 'investment-created',
+  INVESTMENT_UPDATED: 'investment-updated',
+  INVESTMENT_DELETED: 'investment-deleted',
+  INVESTMENT_REMINDER: 'investment-reminder',
+
   JOIN_FAMILY: 'join-family',
 } as const
 

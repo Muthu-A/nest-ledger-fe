@@ -52,9 +52,9 @@ const CATEGORY_META: Record<string, { emoji: string; tint: string }> = {
 };
 
 function getMeta(label: string) {
-  const v = label.toLowerCase();
+  const v = label?.toLowerCase();
   for (const key of Object.keys(CATEGORY_META)) {
-    if (v.includes(key)) return CATEGORY_META[key];
+    if (v?.includes(key)) return CATEGORY_META[key];
   }
   return { emoji: "🌿", tint: "tint-default" };
 }
@@ -229,18 +229,18 @@ export default function ExpensePage() {
   }
 
   function getMatchedCategory(phrase: string) {
-    const normalized = phrase.trim().toLowerCase();
+    const normalized = phrase?.trim()?.toLowerCase();
     const allItems = categories.flatMap((g) =>
       g.items.map((item) => ({ item, group: g.label })),
     );
-    const exact = allItems.find((e) => e.item.toLowerCase() === normalized);
+    const exact = allItems.find((e) => e.item?.toLowerCase() === normalized);
     const partial = allItems.find(
       (e) =>
-        e.item.toLowerCase().includes(normalized) ||
-        normalized.includes(e.item.toLowerCase()),
+        e.item?.toLowerCase()?.includes(normalized) ||
+        normalized?.includes(e.item?.toLowerCase()?.trim()),
     );
     const groupMatch = categories.find(
-      (g) => g.label.toLowerCase() === normalized,
+      (g) => g.label?.toLowerCase() === normalized,
     );
     return {
       category:
@@ -253,9 +253,9 @@ export default function ExpensePage() {
   }
 
   function parseVoiceTranscript(text: string) {
-    const normalized = text.replace(/and/gi, " ").replace(/[,.]/g, " ");
+    const normalized = text?.replace(/and/gi, " ")?.replace(/[,.]/g, " ");
     const matches = Array.from(
-      normalized.matchAll(/([a-zA-Z ]+?)\s+(\d+(?:\.\d+)?)/g),
+      normalized?.matchAll(/([a-zA-Z ]+?)\s+(\d+(?:\.\d+)?)/g),
     );
     return matches.map((m, i) => {
       const matched = getMatchedCategory(m[1].trim());
@@ -451,7 +451,7 @@ export default function ExpensePage() {
         .join(" ")
         .trim();
       const stop = /\bstop\b/gi.test(transcript);
-      const cleaned = transcript.replace(/\bstop\b/gi, "").trim();
+      const cleaned = transcript?.replace(/\bstop\b/gi, "")?.trim();
       setVoiceTranscript(cleaned);
       const items = parseVoiceTranscript(cleaned);
       setVoiceItems(items);
@@ -523,7 +523,7 @@ export default function ExpensePage() {
       badge: t("dashboard.monthly"),
       variant: "savings",
       hideArrow: true,
-      description: `${expenseDashboardData?.summary?.highestExpense?.category.replace(/\b\w/g, (c) => c.toUpperCase())} . ${
+      description: `${expenseDashboardData?.summary?.highestExpense?.category?.replace(/\b\w/g, (c) => c.toUpperCase())} . ${
         expenseDashboardData?.summary?.highestExpense?.date
           ? new Date(
               expenseDashboardData?.summary?.highestExpense?.date,
@@ -722,7 +722,7 @@ export default function ExpensePage() {
                 </header>
 
                 <ul className="ledger-list">
-                  {group.items.map((item) => {
+                  {group.items.map((item:ANY) => {
                     const meta = getMeta(item.subCategory);
 
                     return (
@@ -733,7 +733,9 @@ export default function ExpensePage() {
 
                         <div className="row-main">
                           <p className="row-title">
-                            {item.subCategory.replace(/\b\w/g, (c) =>
+                            {item.source === 'BILL'?item?.billId?.title?.replace(/\b\w/g, (c:any) =>
+                              c.toUpperCase(),
+                            ) : item?.subCategory?.replace(/\b\w/g, (c:any) =>
                               c.toUpperCase(),
                             )}
                           </p>
@@ -1361,7 +1363,7 @@ export default function ExpensePage() {
                       <input
                         style={{ color: "var(--ink)" }}
                         type="text"
-                        value={item.subCategory.replace(/\b\w/g, (c) =>
+                        value={item?.subCategory?.replace(/\b\w/g, (c) =>
                           c.toUpperCase(),
                         )}
                         onChange={(e) =>
@@ -1378,7 +1380,7 @@ export default function ExpensePage() {
                       <input
                         style={{ color: "var(--ink)" }}
                         type="number"
-                        value={item.amount.replace(/\b\w/g, (c) =>
+                        value={item?.amount?.replace(/\b\w/g, (c) =>
                           c.toUpperCase(),
                         )}
                         onChange={(e) =>

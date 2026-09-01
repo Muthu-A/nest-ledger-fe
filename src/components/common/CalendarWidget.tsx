@@ -19,8 +19,8 @@ export default function CalendarWidget({ events }: CalendarWidgetProps) {
   const startOffset = start.day()
 
   const eventMap = new Map<string, { status: string; billName?: string }>()
-  events.forEach((event) => {
-    const dateValue = event?.status?.toLowerCase() === 'paid' ? event.paidDate || event.date : event.date
+  events.forEach((event:any) => {
+    const dateValue = event?.status?.toLowerCase() === 'paid' ? event.paidDate || event?.dueDate : event?.dueDate
     const eventDateKey = dayjs(dateValue).format('YYYY-MM-DD')
     eventMap.set(eventDateKey, {
       status: statusMap[event?.status?.toLowerCase() as keyof typeof statusMap],

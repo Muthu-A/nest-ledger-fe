@@ -1,3 +1,4 @@
+/// <reference types="jest" />
 // @ts-nocheck
 import request from 'supertest'
 import app from '../../../server.cjs'

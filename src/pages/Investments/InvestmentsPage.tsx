@@ -113,35 +113,88 @@ export default function InvestmentsPage() {
   })
 
   const handleSubmitInvestment = (formData: any) => {
-    const payload: Partial<Investment> = {
+    const formCategory = String(formData?.category || '')
+    const scheme = formData?.scheme || formData?.po_scheme
+    const isPostOffice = normalizeInvestmentCategory(formCategory) === 'post office' || ['TD', 'NSC', 'KVP', 'MIS', 'PPF', 'SCSS', 'SSA'].includes(scheme)
+
+    if (isPostOffice) {
+      const postOfficeScheme = scheme
+      if (!postOfficeScheme) {
+        setActionError('Please select a Post Office scheme.')
+        return
+      }
+
+      const payload: any = {
+        investmentName: formData.investmentName,
+        category: 'postOffice',
+        scheme: postOfficeScheme,
+        amountInvested: Number(formData.amountInvested || 0),
+        frequency: 'OneTime',
+        status: 'ACTIVE',
+        currency: 'INR',
+        notes: formData.notes || 'Post Office investment',
+      }
+
+      const selectedDate = formData.investmentDate || formData.po_investmentDate || formData.po_openingDate || formData.purchaseDate
+      if (selectedDate) {
+        payload.investmentDate = selectedDate
+        payload.purchaseDate = selectedDate
+      }
+      if (formData.po_interestRate != null) {
+        payload.interestRate = Number(formData.po_interestRate)
+      }
+
+      if (formData.po_openingDate || formData.accountOpeningDate) {
+        payload.accountOpeningDate = formData.po_openingDate || formData.accountOpeningDate
+      }
+
+      if (postOfficeScheme === 'TD' && formData.po_tenureYears) {
+        payload.tenureYears = Number(formData.po_tenureYears)
+      }
+
+      if (postOfficeScheme === 'KVP') {
+        const maturityMonths = Number(formData.po_maturityMonths || formData.maturityMonths || 0)
+        if (maturityMonths > 0) payload.maturityMonths = maturityMonths
+      }
+
+      if (postOfficeScheme === 'PPF' || postOfficeScheme === 'SSA') {
+        const openingDate = formData.po_openingDate || formData.accountOpeningDate || selectedDate
+        const contributionAmount = Number(formData.po_totalContributed || formData.amountInvested || 0)
+        if (openingDate && contributionAmount > 0) {
+          payload.accountOpeningDate = openingDate
+          payload.contributions = [{ date: openingDate, amount: contributionAmount }]
+        }
+      }
+
+      if (editInvestment) {
+        updateInvestmentMutation.mutate({ id: editInvestment._id, data: payload })
+        return
+      }
+
+      createInvestmentMutation.mutate(payload)
+      return
+    }
+
+    const payload: any = {
       investmentName: formData.investmentName,
       category: formData.category,
-      amountInvested: Number(formData.amountInvested),
-      currentValue: Number(formData.currentValue),
+      purity: formData.purity ?? (formData.category === 'Gold' ? '24K' : undefined),
+      amountInvested: Number(formData.amountInvested || 0),
+      currentValue: Number(formData.currentValue || 0),
       platform: formData.platform,
       purchaseDate: formData.purchaseDate,
       frequency: formData.frequency,
       reminderEnabled: formData.reminderEnabled,
       reminderDate: formData.reminderDate,
       notes: formData.notes,
+      status: formData.status,
+      currency: formData.currency,
+      isGrouped: false,
     }
 
     if (editInvestment) {
       updateInvestmentMutation.mutate({ id: editInvestment._id, data: payload })
       return
-    }
-
-    if (formData.actionMode === 'existing') {
-      const matchingInvestment = investmentList.find(
-        (investment: Investment) =>
-          normalizeInvestmentCategory(investment.category) ===
-          normalizeInvestmentCategory(formData.category),
-      )
-
-      if (matchingInvestment?._id) {
-        updateInvestmentMutation.mutate({ id: matchingInvestment._id, data: payload })
-        return
-      }
     }
 
     createInvestmentMutation.mutate(payload)

@@ -46,8 +46,21 @@ const getCategoryClass = (category: string = "") => {
     case "ppf":
       return "badge-pink";
 
+    case "savings account":
+    case "savings":
+      return "badge-teal";
+
+    case "t-bill":
+    case "tbill":
+    case "t bill":
+      return "badge-green";
+
     case "epf":
       return "badge-purple";
+
+    case "postoffice":
+    case "post office":
+      return "badge-orange";
 
     case "crypto":
       return "badge-orange";
@@ -149,6 +162,7 @@ export default function InvestmentTable({
             <th>Investment</th>
             <th>Category</th>
             <th>Amount</th>
+            <th>Created By</th>
             <th>Platform/Source</th>
             <th>Type</th>
             <th>Status</th>
@@ -168,7 +182,7 @@ export default function InvestmentTable({
                 <span
                   className={`table-badge ${getCategoryClass(item?.category)}`}
                 >
-                  {item?.category}
+                  {item?.category==='postOffice'?'Post Office':item?.category}
                 </span>
               </td>
 
@@ -176,11 +190,18 @@ export default function InvestmentTable({
                 <strong>{formatCurrency(item?.amountInvested)}</strong>
               </td>
 
-              <td>{item?.platform}</td>
+              <td>
+                <span
+                >
+                  {item?.userId?.name}
+                </span>
+              </td>
+
+              <td>{item?.platform??'-'}</td>
 
               <td>
                 <span className={`table-badge ${getTypeClass(item?.category)}`}>
-                  {item?.category}
+                  {item?.category==='postOffice'?'Post Office':item?.category}
                 </span>
               </td>
 

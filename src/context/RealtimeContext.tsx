@@ -51,6 +51,7 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
   const [budgets, setBudgets] = useState<AnyObj[]>([])
   const [goals, setGoals] = useState<AnyObj[]>([])
   const [goalContributions, setGoalContributions] = useState<AnyObj[]>([])
+  const [investments, setInvestments] = useState<AnyObj[]>([])
 
   const queryClient = useQueryClient()
   const { isAuthenticated, familyId, refreshFamily } = useAuth()
@@ -219,6 +220,47 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
         invalidateQueriesForEvent(EVENTS.GOAL_DELETED)
       }],
 
+      // Investments
+      [EVENTS.INVESTMENT_CREATED, (payload: any) => {
+        const item = normalize(payload)
+        setInvestments((s) => [item, ...s])
+        // invalidate all investment-related queries so the investment dashboard refreshes fully
+        queryClient.invalidateQueries({ queryKey: ['investments'] })
+        queryClient.invalidateQueries({ queryKey: ['investments-dashboard'] })
+        queryClient.invalidateQueries({ queryKey: ['investments-allocation'] })
+        queryClient.invalidateQueries({ queryKey: ['investments-trend'] })
+        queryClient.invalidateQueries({ queryKey: ['investments-reminders'] })
+        invalidateQueriesForEvent(EVENTS.INVESTMENT_CREATED)
+      }],
+      [EVENTS.INVESTMENT_UPDATED, (payload: any) => {
+        const item = normalize(payload)
+        setInvestments((s) => s.map((inv) => (inv.id === item.id ? item : inv)))
+        queryClient.invalidateQueries({ queryKey: ['investments'] })
+        queryClient.invalidateQueries({ queryKey: ['investments-dashboard'] })
+        queryClient.invalidateQueries({ queryKey: ['investments-allocation'] })
+        queryClient.invalidateQueries({ queryKey: ['investments-trend'] })
+        queryClient.invalidateQueries({ queryKey: ['investments-reminders'] })
+        invalidateQueriesForEvent(EVENTS.INVESTMENT_UPDATED)
+      }],
+      [EVENTS.INVESTMENT_DELETED, (payload: any) => {
+        const id = typeof payload === 'string' ? payload : (payload?.id ?? payload?._id)
+        if (!id) return
+        setInvestments((s) => s.filter((inv) => inv.id !== id))
+        queryClient.invalidateQueries({ queryKey: ['investments'] })
+        queryClient.invalidateQueries({ queryKey: ['investments-dashboard'] })
+        queryClient.invalidateQueries({ queryKey: ['investments-allocation'] })
+        queryClient.invalidateQueries({ queryKey: ['investments-trend'] })
+        queryClient.invalidateQueries({ queryKey: ['investments-reminders'] })
+        invalidateQueriesForEvent(EVENTS.INVESTMENT_DELETED)
+      }],
+      [EVENTS.INVESTMENT_REMINDER, (payload: any) => {
+        const item = normalize(payload)
+        // reminders may be separate — keep local activities and invalidate reminders
+        setActivities((s) => [item, ...s])
+        queryClient.invalidateQueries({ queryKey: ['investments-reminders'] })
+        invalidateQueriesForEvent(EVENTS.INVESTMENT_REMINDER)
+      }],
+
       // Goal contributions
       [EVENTS.GOAL_CONTRIBUTION_ADDED, (payload: any) => {
         const item = normalize(payload)
@@ -297,6 +339,7 @@ console.log('payload====',payload);
     budgets,
     goals,
     goalContributions,
+    investments,
 
     // incomes
     addIncome: (i: AnyObj) => setIncomes((s) => [i, ...s]),
@@ -323,11 +366,16 @@ console.log('payload====',payload);
     updateGoalContribution: (c: AnyObj) => setGoalContributions((s) => s.map((x) => (x.id === c.id ? c : x))),
     deleteGoalContribution: (id: string) => setGoalContributions((s) => s.filter((x) => x.id !== id)),
 
+    // investments
+    addInvestment: (i: AnyObj) => setInvestments((s) => [i, ...s]),
+    updateInvestment: (i: AnyObj) => setInvestments((s) => s.map((x) => (x.id === i.id ? i : x))),
+    deleteInvestment: (id: string) => setInvestments((s) => s.filter((x) => x.id !== id)),
+
     // activities & online
     addActivity: (a: AnyObj) => setActivities((s) => [a, ...s]),
     addOnlineMember: (m: AnyObj) => setOnlineMembers((s) => (s.find((x) => x.id === m.id) ? s : [...s, m])),
     removeOnlineMember: (id: string) => setOnlineMembers((s) => s.filter((x) => x.id !== id)),
-  }), [incomes, expenses, activities, onlineMembers, budgets, goals, goalContributions])
+  }), [incomes, expenses, activities, onlineMembers, budgets, goals, goalContributions, investments])
 
   return <RealtimeContext.Provider value={value}>{children}</RealtimeContext.Provider>
 }

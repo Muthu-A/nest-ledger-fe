@@ -1,3 +1,4 @@
+/// <reference types="jest" />
 // @ts-nocheck
 import { formatDate } from '../../utils/helpers'
 import { formatCurrency } from '../../utils/currency'

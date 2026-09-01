@@ -54,15 +54,12 @@ export const billService = {
     return apiDelete<void>(`/reminders/${id}`)
   },
 
-  getDashboard(): Promise<{
-    upcomingCount: number
-    totalDue: number
-    overdueCount: number
-    paidThisMonth: number
-    autoPayEnabled: number
-  }> {
+  // Dashboard response contains multiple fields including calendarEvents and recentPaidBills.
+  // Keep the return type flexible to match backend payload shape.
+  getDashboard(): Promise<any> {
     return apiGet('/bills/dashboard')
   },
+
 
   getSummary(): Promise<BillSummary> {
     return apiGet<BillSummary>('/bills/summary')

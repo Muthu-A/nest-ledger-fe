@@ -86,6 +86,7 @@ type AuthContextType = {
   changeMemberRole: (memberId: string, role: Member["role"]) => Promise<void>;
   // refresh family data from API
   refreshFamily: (token?: string, familyId?: string) => Promise<void>;
+  getFamilyWealth:() => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -314,6 +315,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }
 
+   async function getFamilyWealth() {
+    if (!token || !family) throw new Error("No family");
+    try {
+      const response = await familyService.getWealth();
+      return response;
+      // use local loading UI in the component that calls this
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  
+
   async function inviteMember(email: string) {
     if (!token || !family) throw new Error("No family");
     try {
@@ -405,6 +419,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     inviteMember,
     removeMember,
     changeMemberRole,
+    getFamilyWealth
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
