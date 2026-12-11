@@ -47,9 +47,23 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
   }
 
   if (!response.ok) {
+    const urlLower = url.toLowerCase()
+    const isFundingPreview = urlLower.includes('/investments/funding/preview')
+    if (isFundingPreview && payload && typeof payload === 'object') {
+      return payload as T
+    }
+
     const message = payload?.message || text || response.statusText
+    const error = new Error(message) as Error & {
+      status: number
+      code?: string
+      payload?: unknown
+    }
+    error.status = response.status
+    error.code = payload?.code
+    error.payload = payload
     toast.error('Request failed', message)
-    throw new Error(message)
+    throw error
   }
 
   const methodLabel = (options.method || 'GET').toUpperCase()
@@ -61,6 +75,12 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
   }
 
   if (payload && typeof payload === 'object' && 'success' in payload && 'data' in payload) {
+    const urlLower = url.toLowerCase()
+    const isFundingPreview = urlLower.includes('/investments/funding/preview')
+    if (isFundingPreview) {
+      return payload as T
+    }
+
     const data = payload.data as T
     if (methodLabel !== 'GET' && methodMessage[methodLabel]) {
       toast.success(methodMessage[methodLabel])
@@ -86,19 +106,19 @@ export function apiGet<T>(path: string, params?: QueryParams): Promise<T> {
   return p
 }
 
-export function apiPost<T>(path: string, body: unknown): Promise<T> {
+export function apiPost<T>(path: string, body: unknown, options?: RequestInit): Promise<T> {
   const url = buildUrl(path)
-  return request<T>(url, { method: 'POST', body: JSON.stringify(body) })
+  return request<T>(url, { ...options, method: 'POST', body: JSON.stringify(body) })
 }
 
-export function apiPut<T>(path: string, body: unknown): Promise<T> {
+export function apiPut<T>(path: string, body: unknown, options?: RequestInit): Promise<T> {
   const url = buildUrl(path)
-  return request<T>(url, { method: 'PUT', body: JSON.stringify(body) })
+  return request<T>(url, { ...options, method: 'PUT', body: JSON.stringify(body) })
 }
 
-export function apiPatch<T>(path: string, body: unknown): Promise<T> {
+export function apiPatch<T>(path: string, body: unknown, options?: RequestInit): Promise<T> {
   const url = buildUrl(path)
-  return request<T>(url, { method: 'PATCH', body: JSON.stringify(body) })
+  return request<T>(url, { ...options, method: 'PATCH', body: JSON.stringify(body) })
 }
 
 export function apiDelete<T = void>(path: string): Promise<T> {

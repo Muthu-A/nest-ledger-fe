@@ -6,7 +6,8 @@ import notificationSound from "../../assets/mixkit-correct-answer-tone-2870.wav"
 function playOscillator() {
   try {
     const AudioCtx =
-      (window as any).AudioContext || (window as any).webkitAudioContext;
+      window.AudioContext ||
+      (window as Window & typeof globalThis & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return;
     const ctx = new AudioCtx();
     const o = ctx.createOscillator();
@@ -47,7 +48,26 @@ function playBeep(audio: HTMLAudioElement | null) {
   playOscillator();
 }
 
-const activityStyles = {
+type ActivityStyleKey = "income" | "expense" | "budget" | "goal" | "default";
+
+type ActivityRecord = {
+  id?: string;
+  _id?: string;
+  type?: string;
+  message?: string;
+  title?: string;
+  meta?: {
+    type?: string;
+    incomeId?: string;
+    [key: string]: unknown;
+  };
+  actor?: { id?: string | number };
+  actorId?: string | number;
+  userId?: string | number;
+  [key: string]: unknown;
+};
+
+const activityStyles: Record<ActivityStyleKey, { icon: string; color: string }> = {
   income: {
     icon: "💰",
     color: "#22c55e",
@@ -70,25 +90,28 @@ const activityStyles = {
   },
 };
 
+function getActivityStyleKey(activity: ActivityRecord | null | undefined): ActivityStyleKey {
+  const type =
+    activity?.meta?.type?.toLowerCase() ??
+    activity?.type?.toLowerCase() ??
+    "default";
+
+  return type in activityStyles ? (type as ActivityStyleKey) : "default";
+}
+
 export default function ActivityToast({ soundEnabled }: { soundEnabled: boolean }) {
   const auth = useAuth();
   const { activities } = useRealtime();
   const { user } = auth;
 
   const seenRef = useRef(new Set<string>());
-  const queueRef = useRef<any[]>([]);
-  const [current, setCurrent] = useState<any | null>(null);
+  const queueRef = useRef<ActivityRecord[]>([]);
+  const [current, setCurrent] = useState<ActivityRecord | null>(null);
   const timerRef = useRef<number | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   // removed unused seenPairRef
 
-  const currentStyle = useMemo(() => {
-    const type =
-      current?.meta?.type?.toLowerCase() ||
-      current?.type?.toLowerCase() ||
-      "default";
-    return activityStyles[type] || activityStyles.default;
-  }, [current]);
+  const currentStyle = useMemo(() => activityStyles[getActivityStyleKey(current)], [current]);
 
   useEffect(() => {
     if (!soundEnabled) return;
@@ -98,7 +121,7 @@ export default function ActivityToast({ soundEnabled }: { soundEnabled: boolean 
     }
   }, [soundEnabled]);
 
-  function isPersistentActivity(activity: any) {
+  function isPersistentActivity(activity: ActivityRecord) {
     const type =
       activity?.meta?.type?.toLowerCase() ||
       activity?.type?.toLowerCase() ||
@@ -109,7 +132,7 @@ export default function ActivityToast({ soundEnabled }: { soundEnabled: boolean 
     );
   }
 
-  function handlePersistentActivity(activity: any) {
+  function handlePersistentActivity(activity: ActivityRecord) {
     // Keep the notification visible until the user closes it.
     // Do not redirect to login or log the user out here.
     console.log('[ActivityToast] persistent activity shown', activity);
@@ -243,7 +266,7 @@ export default function ActivityToast({ soundEnabled }: { soundEnabled: boolean 
           </div>
           {current?.meta?.type && (
             <div style={{ opacity: 0.85, marginTop: 6, fontSize: 13 }}>
-              {current?.meta?.type && current?.meta?.type.replace(/\b\w/g, (c) => c.toUpperCase())}
+              {current?.meta?.type && current.meta.type.replace(/\b\w/g, (c: string) => c.toUpperCase())}
             </div>
           )}
         </div>

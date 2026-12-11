@@ -765,6 +765,69 @@
   align-items: center;
 }
 
+.funding-preview {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #dbe4f0;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+
+.funding-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.funding-preview-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--muted, #64748b);
+}
+
+.funding-preview-row strong {
+  color: var(--ink, #0f172a);
+}
+
+.funding-preview-policy,
+.funding-preview-guarantee {
+  margin: 0;
+  color: var(--muted, #64748b);
+  font-size: 12px;
+}
+
+.funding-preview-historical {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid #f59e0b;
+  border-radius: 10px;
+  background: #fffbeb;
+}
+
+.funding-preview-historical p {
+  margin: 0;
+}
+
+.funding-preview-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.funding-preview-error {
+  grid-column: 1 / -1;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
 .form-actions {
   display: flex;
   justify-content: flex-end;

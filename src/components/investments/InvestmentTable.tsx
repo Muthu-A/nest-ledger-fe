@@ -111,6 +111,14 @@ export default function InvestmentTable({
   const [activityFilter, setActivityFilter] = useState<
     "all" | "active" | "inactive"
   >("all");
+  const filteredActivity = useMemo(() => {
+    if (activityFilter === "all") return investments;
+    return investments.filter(
+      (investment: any) =>
+        investment.status?.toLowerCase() === activityFilter.toLowerCase(),
+    );
+  }, [investments, activityFilter]);
+
   if (!investments || investments.length === 0) {
     return (
       <EmptyStateCard
@@ -121,14 +129,6 @@ export default function InvestmentTable({
       />
     );
   }
-
-  const filteredActivity = useMemo(() => {
-    if (activityFilter === "all") return investments;
-    return investments.filter(
-      (investment: any) =>
-        investment.status?.toLowerCase() === activityFilter.toLowerCase(),
-    );
-  }, [investments, activityFilter]);
 
   return (
     <div className="table-scroll investment-table-wrapper">
@@ -170,8 +170,8 @@ export default function InvestmentTable({
           </tr>
         </thead>
         <tbody>
-          {filteredActivity?.map((item) => (
-            <tr key={item.id}>
+          {filteredActivity?.map((item, index) => (
+            <tr key={String(item?._id ?? item?.id ?? `investment-${index}`)}>
               <td>{formatDate(item?.purchaseDate)}</td>
 
               <td>

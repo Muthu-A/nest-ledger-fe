@@ -17,6 +17,53 @@ export type InvestmentCategory =
 
 export type InvestmentFrequency = "One Time" | "Monthly" | "Quarterly" | "Yearly";
 
+export interface FundingAllocationLine {
+  sourceId: string;
+  sourcePeriod: string;
+  allocatedPaise: number;
+  remainingEligiblePaise?: number;
+}
+
+export interface FundingPreviewData {
+  investmentAmountPaise: number;
+  totalAvailableEligiblePaise: number;
+  currentMonthAllocatedPaise: number;
+  previousPeriodAllocatedPaise: number;
+  requiresHistoricalConfirmation: boolean;
+  allocation: FundingAllocationLine[];
+  previewFingerprint: string;
+  snapshotVersion: number;
+  expiresAt: string;
+  previewPolicy?: string;
+  recurringPeriodMonths?: number;
+  recurringEntryCount?: number;
+  recurringMonthsPaid?: number;
+  paidMonths?: number;
+  remainingMonths?: number;
+  guarantee?: string;
+}
+
+export interface FundingPreviewEnvelope {
+  snapshotFingerprint: string;
+  snapshotVersion: number;
+  expiresAt: string;
+}
+
+export interface FundingPreviewResponse {
+  success: boolean;
+  enabled: boolean;
+  status: "APPROVED" | "CONFIRMATION_REQUIRED" | "REJECTED" | "DISABLED" | string;
+  code?: string;
+  message?: string;
+  preview?: unknown;
+  data?: FundingPreviewData | null;
+}
+
+export interface FundingPreviewRequest {
+  amountInvested: number;
+  idempotencyKey?: string;
+}
+
 export interface InvestmentTransaction {
   id: string;
   date: string;
@@ -90,11 +137,28 @@ export interface TBillInvestment {
 }
 
 export interface Investment {
-  nextReminderDate: string;
+  nextReminderDate?: string;
+  nextRemainderDate?: string;
+  recurringNextEntryDate?: string;
   _id: string;
   investmentName: string;
   category: InvestmentCategory;
   type?: string;
+  recurringPeriodMonths?: number;
+  recurringEntryCount?: number;
+  recurringEndDate?: string;
+  existingInvestmentId?: string | null;
+  recurringMonthsPaid?: number;
+  paidMonths?: number;
+  remainingMonths?: number;
+  recurringGold?: {
+    recurringPeriodMonths?: number;
+    recurringEntryCount?: number;
+    recurringEndDate?: string;
+    recurringMonthsPaid?: number;
+    paidMonths?: number;
+    remainingMonths?: number;
+  };
   amountInvested: number;
   currentValue: number;
   platform?: string;

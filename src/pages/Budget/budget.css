@@ -430,6 +430,7 @@ tbody tr:not(:last-child) {
   .budget-section {
     padding: 16px;
     margin-bottom: 16px;
+    margin-top: 16px;
   }
 
   .summary-grid {
@@ -491,6 +492,7 @@ tbody tr:not(:last-child) {
     padding: 12px;
     margin-bottom: 12px;
     border-radius: 12px;
+    margin-top: 12px;
   }
 
   .section-header h3 {

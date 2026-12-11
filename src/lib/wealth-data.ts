@@ -25,6 +25,19 @@ export interface MemberWealth {
   allocation: { category: string; currentValue: number }[];
 }
 
+export interface HoldingByCategory {
+  category: string;
+  label?: string;
+  group?: string;
+  invested: number;
+  currentValue: number;
+  gainLoss?: number;
+  gainLossPercentage?: number;
+  valuationStatus?: string;
+  stale?: boolean;
+  [key: string]: unknown;
+}
+
 export interface FamilyWealth {
   asOf: string;
   currency: string;
@@ -44,6 +57,7 @@ export interface FamilyWealth {
     trend: { month: string; netWorth: number; liquid: number; investments: number }[];
   };
   members: MemberWealth[];
+  holdingsByCategory: HoldingByCategory[];
 }
 
 export const groupLabels: Record<AssetGroup, string> = {
@@ -136,6 +150,23 @@ export function normalizeFamilyWealthApiResponse(payload: unknown): FamilyWealth
         },
       ];
 
+  const holdingsByCategory: HoldingByCategory[] = rawAllocations.map((entry: Record<string, any>) => ({
+    ...entry,
+    category: String(entry.category ?? entry.label ?? "OTHER"),
+    label: typeof entry.label === "string" ? entry.label : undefined,
+    group: typeof entry.group === "string" ? entry.group : undefined,
+    invested: asNumber(entry.invested ?? entry.investedAmount ?? entry.value ?? 0),
+    currentValue: asNumber(entry.currentValue ?? entry.value ?? 0),
+    gainLoss: entry.gainLoss == null
+      ? undefined
+      : asNumber(entry.gainLoss),
+    gainLossPercentage: entry.gainLossPercentage == null
+      ? undefined
+      : asNumber(entry.gainLossPercentage),
+    valuationStatus: typeof entry.valuationStatus === "string" ? entry.valuationStatus : undefined,
+    stale: String(entry.valuationStatus ?? "").toUpperCase() === "STALE",
+  }));
+
   return {
     asOf: String(summary.asOf ?? new Date().toISOString()),
     currency: String(summary.currency ?? "INR"),
@@ -157,6 +188,7 @@ export function normalizeFamilyWealthApiResponse(payload: unknown): FamilyWealth
       allocation,
       trend,
     },
+    holdingsByCategory,
     members: Array.isArray(summary.members)
       ? summary.members.map((member: Record<string, any>, index: number) => {
           const name = String(member.name ?? `Member ${index + 1}`);
@@ -279,7 +311,10 @@ export const familyWealth: FamilyWealth = {
 };
 
 export function formatINR(value: number | null | undefined, compact = false) {
-  const numericValue = value == null ? 0 : value;
+  const parsedValue = value == null ? 0 : Number(value);
+  const numericValue = !Number.isFinite(parsedValue) || Object.is(parsedValue, -0) || Math.abs(parsedValue) < 0.5
+    ? 0
+    : parsedValue;
 
   return new Intl.NumberFormat("en-IN", {
     style: "currency",

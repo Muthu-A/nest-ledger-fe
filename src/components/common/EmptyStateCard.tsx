@@ -1,4 +1,13 @@
-import { EMPTY_STATE } from "./EmptyStateConfig";
+import { EMPTY_STATE, type EmptyStateVariant } from "./EmptyStateConfig";
+
+interface EmptyStateCardProps {
+  variant: EmptyStateVariant | keyof typeof EMPTY_STATE;
+  onAction?: () => void;
+  showButton?: boolean;
+  title?: string;
+  description?: string;
+  desMarginTop?: number;
+}
 
 export default function EmptyStateCard({
   variant,
@@ -7,8 +16,8 @@ export default function EmptyStateCard({
   title,
   description,
   desMarginTop,
-}: any) {
-  const config = EMPTY_STATE[variant];
+}: EmptyStateCardProps) {
+  const config = EMPTY_STATE[variant as keyof typeof EMPTY_STATE] ?? EMPTY_STATE.budget;
 
   return (
     <div
@@ -58,7 +67,7 @@ export default function EmptyStateCard({
 
       {showButton && (
         <button
-          onClick={() => onAction()}
+         onClick={() => onAction?.()}
           style={{
             marginTop: 24,
             padding: "12px 24px",

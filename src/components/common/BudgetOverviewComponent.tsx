@@ -4,6 +4,12 @@ import EmptyStateCard from "./EmptyStateCard";
 import { budgetService } from "../../services/budgetService";
 import { useNavigate } from "react-router-dom";
 
+interface BudgetItem {
+  budget: number;
+  spent: number;
+  progress: number;
+}
+
 interface Props {
   onViewBudget?: () => void;
   selectedMonth?: string;
@@ -18,10 +24,14 @@ export default function BudgetOverviewComponent({
   const navigate = useNavigate();
   const { data: budgetsResp } = useQuery({
     queryKey: ["budgets", selectedMonth],
-    queryFn: () => budgetService.getBudgetList(selectedMonth),
+    queryFn: () => budgetService.getBudgetList(selectedMonth ?? ""),
   });
 
-  const budgets: any = (budgetsResp && (budgetsResp.data ?? budgetsResp)) || [];
+  const budgets: BudgetItem[] = Array.isArray(budgetsResp?.data)
+    ? budgetsResp.data
+    : Array.isArray(budgetsResp)
+      ? budgetsResp
+      : [];
 
   if (isLoading) {
     return (
@@ -54,7 +64,7 @@ export default function BudgetOverviewComponent({
   let nearLimit = 0;
   let overspent = 0;
 
-  budgets.forEach((item) => {
+  budgets.forEach((item: BudgetItem) => {
     totalBudget += item.budget;
     totalSpent += item.spent;
 

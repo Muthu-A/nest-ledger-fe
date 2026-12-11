@@ -66,18 +66,22 @@ export default function BillsPage() {
         console.error("/api/bills/dashboard error", error);
       });
   }, []);
-  const bills: any = useMemo(() => billsQuery.data ?? [], [billsQuery.data]);
+  const bills: any[] = useMemo(() => {
+    const data = billsQuery.data
+    if (!Array.isArray(data)) return []
+    return data.filter((bill: any) => bill != null)
+  }, [billsQuery.data]);
 
   useEffect(() => {
     if (bills && bills.length > 0) {
       const upcomingBills = bills.filter(
-        (bill: any) => bill.status === "upcoming",
+        (bill: any) => bill?.status === "upcoming",
       );
       const recentPaidBills = bills.filter(
-        (bill: any) => bill.status === "paid",
+        (bill: any) => bill?.status === "paid",
       );
       const overdueBills = bills.filter(
-        (bill: any) => bill.status === "overdue",
+        (bill: any) => bill?.status === "overdue",
       );
       if (upcomingBills.length > 0) setFilter("upcoming");
       else if (recentPaidBills.length > 0) setFilter("paid");
@@ -392,7 +396,7 @@ export default function BillsPage() {
             reminders={
               reminders && reminders.length > 0
                 ? reminders?.filter(
-                    (bill: any) => bill.billId.status === "upcoming",
+                    (reminder: any) => reminder?.billId?.status === "upcoming",
                   ) || []
                 : []
             }

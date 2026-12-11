@@ -33,12 +33,12 @@ export default function InvestmentsPage() {
   const handleOpenInvestmentForm = () => {
     if (incomeLoading) return
 
-    if (backendIncome.length === 0) {
-      setActionError(
-        'Please add income for this month before creating an investment.',
-      )
-      return
-    }
+    // if (backendIncome.length === 0) {
+    //   setActionError(
+    //     'Please add income for this month before creating an investment.',
+    //   )
+    //   return
+    // }
 
     setActionError(null)
     setFormOpen(true)

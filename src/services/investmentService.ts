@@ -5,6 +5,8 @@ import type {
   InvestmentDashboardSummary,
   InvestmentReminder,
   InvestmentTrendPoint,
+  FundingPreviewRequest,
+  FundingPreviewResponse,
 } from '../types/investment'
 
 export const investmentService = {
@@ -22,6 +24,10 @@ export const investmentService = {
 
   createInvestment(investment: Partial<Investment>) {
     return apiPost<Investment>('/investments', investment)
+  },
+
+  previewFunding(request: FundingPreviewRequest) {
+    return apiPost<FundingPreviewResponse>('/investments/funding/preview', request)
   },
 
   updateInvestment(id: string, investment: Partial<Investment>) {

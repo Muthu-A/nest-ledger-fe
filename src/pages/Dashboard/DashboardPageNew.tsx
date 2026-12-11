@@ -205,6 +205,15 @@ export default function DashboardPage() {
       percentage: currentMonthData.changes?.["expense"] || 0,
     },
     {
+      icon: <CreditCard size={22} />,
+      label: "Investments",
+      value: formatCurrency(currentMonthData.investment),
+      badge: t("dashboard.monthly"),
+      compareText: t("dashboard.vsLastMonth"),
+      variant: "income",
+      percentage: currentMonthData.changes?.["investment"] || 0,
+    },
+    {
       icon: <PiggyBank size={22} />,
       label: t("dashboard.totalSavings"),
       value: formatCurrency(currentMonthData.savings),

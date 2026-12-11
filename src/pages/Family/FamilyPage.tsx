@@ -249,7 +249,12 @@ export default function FamilyPage() {
             <WealthComposition data={data} />
             <WealthTrend data={data} />
           </div>
-          <CategoryTable data={data} />
+          <CategoryTable
+            data={{
+              ...data,
+              holdingsByCategory: data.holdingsByCategory ?? [],
+            }}
+          />
        </TooltipProvider>
 
       <div className="family-grid">

@@ -3,6 +3,9 @@ import { useForm } from "react-hook-form";
 import { useTranslation } from 'react-i18next';
 import Modal from "../../components/common/Modal";
 import { investmentService } from "../../services/investmentService";
+import FundingPreview from "./FundingPreview";
+import useAuth from "../../hooks/useAuth";
+import type { FundingPreviewData, FundingPreviewEnvelope, FundingPreviewResponse } from "../../types/investment";
 import { formatCurrency } from "../../utils/currency";
 import { formatDate } from "../../utils/helpers";
 import type {
@@ -16,6 +19,9 @@ interface InvestmentFormValues {
   investmentName: string;
   category: InvestmentCategory;
   purity?: string;
+  recurringPeriodMonths?: number;
+  recurringEntryCount?: number;
+  recurringEndDate?: string;
   amountInvested: string; // For FD this will be principal, for RD monthly installment
   currentValue: string;
   platform?: string;
@@ -82,7 +88,7 @@ interface InvestmentFormValues {
 interface InvestmentFormProps {
   open: boolean;
   onClose: () => void;
-  onSubmit: (data: InvestmentFormValues) => Promise<unknown> | void;
+  onSubmit: (data: any) => Promise<unknown> | void;
   submitting?: boolean;
   initialValues?: Partial<Investment>;
   existingInvestments?: Investment[];
@@ -143,6 +149,11 @@ const getDefaultFormValues = (
   investmentName: "",
   category,
   purity: category === "Gold" ? "24K" : "",
+  recurringPeriodMonths: category === "Gold" ? 12 : undefined,
+  recurringEntryCount: category === "Gold" ? 12 : undefined,
+  recurringEndDate: category === "Gold"
+    ? new Date(new Date().setFullYear(new Date().getFullYear() + 1)).toISOString().slice(0, 10)
+    : undefined,
   amountInvested: "",
   currentValue: "",
   platform: "",
@@ -185,6 +196,13 @@ const buildFormValuesFromInvestment = (
   investmentName: investment.investmentName || "",
   category: (investment.category as InvestmentCategory) || category,
   purity: (investment as any).purity || (category === "Gold" ? "24K" : ""),
+  recurringPeriodMonths: (investment as any).recurringPeriodMonths ?? (category === "Gold" ? 12 : undefined),
+  recurringEntryCount: (investment as any).recurringEntryCount ?? (category === "Gold" ? 12 : undefined),
+  recurringEndDate: (investment as any).recurringEndDate
+    ? String((investment as any).recurringEndDate).slice(0, 10)
+    : category === "Gold"
+      ? new Date(new Date().setFullYear(new Date().getFullYear() + 1)).toISOString().slice(0, 10)
+      : undefined,
   amountInvested: investment.amountInvested
     ? String(investment.amountInvested)
     : (investment as any)?.postOffice?.amountInvested
@@ -198,7 +216,11 @@ const buildFormValuesFromInvestment = (
   frequency: investment.frequency || "One Time",
   reminderEnabled: investment.reminderEnabled ?? true,
   reminderDate: investment.reminderDate
-    ? new Date(investment.reminderDate).toISOString().split("T")[0]
+    ? String(
+        /^\d{1,2}$/.test(investment.reminderDate)
+          ? Number(investment.reminderDate)
+          : new Date(investment.reminderDate).getUTCDate()
+      ).padStart(2, "0")
     : "",
   isAutoMark: investment.isAutoMark ?? true,
   notes: investment.notes || "",
@@ -343,11 +365,14 @@ export default function InvestmentForm({
   existingInvestments,
 }: InvestmentFormProps) {
   const { t } = useTranslation();
+  const auth = useAuth();
+  console.log("auth",auth);
   const {
     register,
     handleSubmit,
     reset,
     watch,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<InvestmentFormValues>({
     defaultValues: getDefaultFormValues(),
@@ -356,6 +381,13 @@ export default function InvestmentForm({
   const reminderEnabled = watch("reminderEnabled");
   const selectedCategory = watch("category");
   const frequencyValue = watch("frequency");
+  const allWatchedValues = watch();
+
+  useEffect(() => {
+    if (!reminderEnabled) {
+      setValue("reminderDate", "")
+    }
+  }, [reminderEnabled, setValue])
   const [shouldIgnoreExistingMatch, setShouldIgnoreExistingMatch] =
     useState(false);
 
@@ -363,6 +395,21 @@ export default function InvestmentForm({
   const [poRates, setPoRates] = useState<Record<string, any> | null>(null);
   const [poRatesLoading, setPoRatesLoading] = useState(false);
   const [poRatesError, setPoRatesError] = useState<string | null>(null);
+  const [fundingPreview, setFundingPreview] = useState<FundingPreviewData | null>(null);
+  const [fundingPreviewLoading, setFundingPreviewLoading] = useState(false);
+  const [fundingError, setFundingError] = useState<string | null>(null);
+  const [fundingKey, setFundingKey] = useState("");
+  const [submittedFormFingerprint, setSubmittedFormFingerprint] = useState("");
+
+  useEffect(() => {
+    if (!submittedFormFingerprint) return
+    const currentFingerprint = JSON.stringify(allWatchedValues)
+    if (currentFingerprint !== submittedFormFingerprint) {
+      setFundingPreview(null)
+      setSubmittedFormFingerprint("")
+      setFundingError(null)
+    }
+  }, [allWatchedValues, submittedFormFingerprint])
 
   useEffect(() => {
     let active = true;
@@ -417,14 +464,18 @@ export default function InvestmentForm({
   }, [selectedCategory]);
 
   const resetForm = () => {
+    setFundingPreview(null)
+    setFundingError(null)
+    setFundingKey("")
+    setSubmittedFormFingerprint("")
     setShouldIgnoreExistingMatch(true);
     reset(getDefaultFormValues("Gold"));
     window.setTimeout(() => setShouldIgnoreExistingMatch(false), 0);
   };
 
   const handleModalClose = () => {
-    // Prevent closing while submission is in progress
-    if (isSubmitting) return;
+    // Prevent closing while submission or preview is in progress
+    if (isSubmitting || fundingPreviewLoading || submitting) return;
     setShouldIgnoreExistingMatch(true);
     reset(getDefaultFormValues("Gold"));
     window.setTimeout(() => setShouldIgnoreExistingMatch(false), 0);
@@ -507,7 +558,7 @@ export default function InvestmentForm({
       currentValue: undefined,
       platform: undefined,
       purity: undefined,
-      reminderEnabled: undefined,
+      reminderEnabled: false,
       reminderDate: undefined,
       isAutoMark: undefined,
       isGrouped: undefined,
@@ -579,14 +630,153 @@ export default function InvestmentForm({
     };
   };
 
+  const getFormFingerprint = (data: InvestmentFormValues) => JSON.stringify(data)
+
   const handleFormSubmit = async (data: InvestmentFormValues) => {
+    if (fundingPreviewLoading || submitting) return
+
+    const fingerprint = getFormFingerprint(data)
+    if (fundingPreview && submittedFormFingerprint === fingerprint) {
+      if (fundingPreview.requiresHistoricalConfirmation) {
+        await handleConfirmHistorical()
+      } else {
+        setFundingError("Please cancel and change the form values if you need a new preview.")
+      }
+      return
+    }
+
     const normalizedData = normalizeInvestmentCategory(data.category) === "post office"
       ? buildPostOfficeBackendPayload(data)
       : data;
 
-    await onSubmit(normalizedData);
-    resetForm();
+    setFundingError(null)
+
+    try {
+      setFundingPreviewLoading(true)
+      const response = await investmentService.previewFunding({
+        amountInvested: Number((normalizedData as any).amountInvested || 0),
+        idempotencyKey: fundingKey || undefined,
+      })
+
+      if (!response || (response as any).enabled === false || (response as any).status === "DISABLED") {
+        setFundingPreview(null)
+        await onSubmit(normalizedData)
+        resetForm()
+        return
+      }
+
+      const previewDataResponse = (response as FundingPreviewResponse).data as FundingPreviewData | null
+      const previewData = previewDataResponse
+        ? {
+            ...previewDataResponse,
+            recurringPeriodMonths: previewDataResponse.recurringPeriodMonths,
+            recurringEntryCount: previewDataResponse.recurringEntryCount,
+            recurringMonthsPaid: previewDataResponse.recurringMonthsPaid,
+            paidMonths: previewDataResponse.paidMonths,
+            remainingMonths: previewDataResponse.remainingMonths,
+          }
+        : null
+      if (!previewData) {
+        throw new Error(response.message || "Funding preview is unavailable")
+      }
+
+      if ((response as FundingPreviewResponse).code === "HISTORICAL_CONFIRMATION_REQUIRED") {
+        setFundingPreview(previewData)
+        setSubmittedFormFingerprint(fingerprint)
+        if (!fundingKey) {
+          setFundingKey(typeof crypto !== "undefined" && crypto.randomUUID
+            ? crypto.randomUUID()
+            : `investment-${Date.now()}-${Math.random().toString(36).slice(2)}`)
+        }
+        setFundingError(null)
+        return
+      }
+
+      setFundingPreview(previewData)
+      setSubmittedFormFingerprint(fingerprint)
+      if (!fundingKey) {
+        setFundingKey(typeof crypto !== "undefined" && crypto.randomUUID
+          ? crypto.randomUUID()
+          : `investment-${Date.now()}-${Math.random().toString(36).slice(2)}`)
+      }
+
+      if (previewData.requiresHistoricalConfirmation) {
+        return
+      }
+
+      const fundingPreviewEnvelope: FundingPreviewEnvelope = {
+        snapshotFingerprint: previewData.previewFingerprint,
+        snapshotVersion: previewData.snapshotVersion,
+        expiresAt: previewData.expiresAt,
+      }
+
+      await onSubmit({
+        ...normalizedData,
+        fundingPreview: fundingPreviewEnvelope,
+        confirmHistoricalFunds: false,
+        idempotencyKey: fundingKey || undefined,
+      })
+      resetForm()
+    } catch (error) {
+      const apiError = error as Error & { status?: number; code?: string }
+      const code = apiError.code
+      const message = apiError.message || "Unable to preview investment funding."
+
+      if (code === "INSUFFICIENT_FUNDS" || code === "INSUFFICIENT_ELIGIBLE_FUNDS") {
+        setFundingError(`Insufficient funds: ${message}`)
+      } else if (code === "HISTORICAL_CONFIRMATION_REQUIRED") {
+        setFundingError(message)
+      } else if (code === "NOT_FAMILY_MEMBER") {
+        setFundingError("Permission denied: you do not have access to investment funding.")
+      } else if (code === "PREVIEW_EXPIRED") {
+        setFundingError("Funding preview expired. Preview the investment again.")
+      } else if (code === "PREVIEW_STALE" || code === "FUNDING_PREVIEW_REJECTED") {
+        setFundingError(message)
+      } else {
+        setFundingError(message)
+      }
+    } finally {
+      setFundingPreviewLoading(false)
+    }
   };
+
+  const handleConfirmHistorical = async () => {
+    if (!fundingPreview || isSubmitting || submitting) return
+    if (auth?.user?.role !== "owner" && auth?.user?.role !== "editor") {
+      setFundingError("Permission denied: only owners and editors can confirm historical funding.")
+      return
+    }
+
+    const data = watch()
+    const normalizedData = normalizeInvestmentCategory(data.category) === "post office"
+      ? buildPostOfficeBackendPayload(data)
+      : data
+
+    try {
+      const fundingPreviewEnvelope: FundingPreviewEnvelope = {
+        snapshotFingerprint: fundingPreview.previewFingerprint,
+        snapshotVersion: fundingPreview.snapshotVersion,
+        expiresAt: fundingPreview.expiresAt,
+      }
+
+      await onSubmit({
+        ...normalizedData,
+        fundingPreview: fundingPreviewEnvelope,
+        confirmHistoricalFunds: true,
+        idempotencyKey: fundingKey || undefined,
+      })
+      resetForm()
+    } catch (error) {
+      const apiError = error as Error & { status?: number; code?: string }
+      setFundingError(apiError.message || "Unable to create the funded investment.")
+    }
+  }
+
+  const handleCancelHistorical = () => {
+    setFundingPreview(null)
+    setSubmittedFormFingerprint("")
+    setFundingError(null)
+  }
 
   if (!open) return null;
 
@@ -656,18 +846,73 @@ export default function InvestmentForm({
         )}
 
         {selectedCategory === "Gold" && (
-          <div className="form-group">
-            <label style={{ color: "var(--ink)" }}>Gold Purity</label>
-            <select style={{ color: "var(--ink)" }} {...register("purity")}>
-              {["24K", "22K", "21K", "20K", "18K", "16K", "14K", "10K"].map(
-                (p) => (
-                  <option key={p} value={p}>
-                    {p}
-                  </option>
-                ),
+          <>
+            <div className="form-group">
+              <label style={{ color: "var(--ink)" }}>Gold Purity</label>
+              <select style={{ color: "var(--ink)" }} {...register("purity")}>
+                {["24K", "22K", "21K", "20K", "18K", "16K", "14K", "10K"].map(
+                  (p) => (
+                    <option key={p} value={p}>
+                      {p}
+                    </option>
+                  ),
+                )}
+              </select>
+            </div>
+
+            <div className="form-group">
+              <label style={{ color: "var(--ink)" }}>Recurring Period (months)</label>
+              <input
+                style={{ color: "var(--ink)" }}
+                type="number"
+                min="1"
+                step="1"
+                {...register("recurringPeriodMonths", {
+                  required: "Recurring period is required",
+                  valueAsNumber: true,
+                  min: { value: 1, message: "Enter at least 1 month" },
+                })}
+                disabled={isSubmitting}
+              />
+              {errors.recurringPeriodMonths && (
+                <span className="error">{errors.recurringPeriodMonths.message}</span>
               )}
-            </select>
-          </div>
+            </div>
+
+            <div className="form-group">
+              <label style={{ color: "var(--ink)" }}>Recurring Entry Count</label>
+              <input
+                style={{ color: "var(--ink)" }}
+                type="number"
+                min="1"
+                step="1"
+                {...register("recurringEntryCount", {
+                  required: "Recurring entry count is required",
+                  valueAsNumber: true,
+                  min: { value: 1, message: "Enter at least 1 entry" },
+                })}
+                disabled={isSubmitting}
+              />
+              {errors.recurringEntryCount && (
+                <span className="error">{errors.recurringEntryCount.message}</span>
+              )}
+            </div>
+
+            <div className="form-group">
+              <label style={{ color: "var(--ink)" }}>Recurring End Date</label>
+              <input
+                style={{ color: "var(--ink)" }}
+                type="date"
+                {...register("recurringEndDate", {
+                  required: "Recurring end date is required",
+                })}
+                disabled={isSubmitting}
+              />
+              {errors.recurringEndDate && (
+                <span className="error">{errors.recurringEndDate.message}</span>
+              )}
+            </div>
+          </>
         )}
 
         <div className="form-group">
@@ -1756,7 +2001,7 @@ export default function InvestmentForm({
                     style={{ background: "transparent" }}
                     type="checkbox"
                     {...register("reminderEnabled")}
-                    checked
+                    disabled={isSubmitting || submitting}
                   />
                 </div>
               </div>
@@ -1871,14 +2116,34 @@ export default function InvestmentForm({
 
         {reminderEnabled && (
           <div className="form-group">
-            <label style={{ color: "var(--ink)" }}>Reminder Date *</label>
-            <input
-              style={{ color: "var(--ink)" }}
-              type="date"
-              {...register("reminderDate", {
-                required: "Reminder date is required when reminder is enabled",
-              })}
-            />
+            <label style={{ color: "var(--ink)" }}>Monthly Reminder *</label>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              <span style={{ color: "var(--ink)" }}>Every month on day</span>
+              <input
+                style={{ color: "var(--ink)", width: 90 }}
+                type="number"
+                min="1"
+                max="31"
+                step="1"
+                placeholder="e.g. 15"
+                {...register("reminderDate", {
+                  required: "Reminder day is required when reminder is enabled",
+                  setValueAs: (value) => {
+                    if (value === "" || value == null) return ""
+                    const day = Number(value)
+                    return Number.isInteger(day) && day >= 1 && day <= 31
+                      ? String(day).padStart(2, "0")
+                      : String(value)
+                  },
+                  validate: (value) => {
+                    const day = Number(value)
+                    return (Number.isInteger(day) && day >= 1 && day <= 31)
+                      || "Enter a day between 1 and 31"
+                  },
+                })}
+                disabled={isSubmitting || submitting}
+              />
+            </div>
             {errors.reminderDate && (
               <span className="error">{errors.reminderDate.message}</span>
             )}
@@ -1894,6 +2159,22 @@ export default function InvestmentForm({
           />
         </div>
 
+        {fundingError && (
+          <div className="funding-preview-error" role="alert">
+            {fundingError}
+          </div>
+        )}
+
+        {fundingPreview && (
+          <FundingPreview
+            preview={fundingPreview}
+            isConfirming={isSubmitting || submitting}
+            canConfirmHistorical={auth?.user?.role === "owner" || auth?.user?.role === "editor"}
+            onConfirmHistorical={handleConfirmHistorical}
+            onCancelHistorical={handleCancelHistorical}
+          />
+        )}
+
         <div className="form-actions">
           <button
             style={{ color: "var(--ink)" }}
@@ -1907,8 +2188,8 @@ export default function InvestmentForm({
           <button
             type="submit"
             className="button primary"
-            disabled={isSubmitting}
-            aria-busy={isSubmitting}
+            disabled={isSubmitting || fundingPreviewLoading}
+            aria-busy={isSubmitting || fundingPreviewLoading}
           >
             {isSubmitting ? (
               <span
@@ -1940,6 +2221,8 @@ export default function InvestmentForm({
               </span>
             ) : initialValues ? (
               "Update Investment"
+            ) : fundingPreview?.requiresHistoricalConfirmation ? (
+              "Confirm & Add Investment"
             ) : (
               "Add Investment"
             )}

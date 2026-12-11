@@ -98,10 +98,11 @@ export default function UpcomingBillsTable({
     { label: t("bills.all"), value: "all" },
   ];
   const filteredBills =
-    bills && bills?.length > 0
+    Array.isArray(bills) && bills.length > 0
       ? bills
-          ?.filter((bill) =>
-            filter === "all" ? true : bill.status.toLowerCase() === filter,
+          .filter((bill): bill is Bill => bill != null)
+          .filter((bill) =>
+            filter === "all" ? true : bill?.status?.toLowerCase() === filter,
           )
           ?.filter(
             (bill) =>
@@ -179,8 +180,8 @@ export default function UpcomingBillsTable({
               </tr>
             </thead>
             <tbody>
-              {filteredBills.map((bill) => (
-                <tr key={bill.id} className="table-row-hover">
+              {filteredBills.map((bill, index) => (
+                <tr key={String(bill?._id ?? bill?.id ?? `bill-${index}`)} className="table-row-hover">
                   <td>
                     <div className="bill-name-cell">
                       <div className="bill-icon-circle">
@@ -213,7 +214,7 @@ export default function UpcomingBillsTable({
                     <StatusBadge status={bill?.status} />
                   </td>
                   <td>
-                    {bill.status === "paid" ? (
+                    {bill?.status === "paid" ? (
                       "-"
                     ) : (
                       <ActionMenu

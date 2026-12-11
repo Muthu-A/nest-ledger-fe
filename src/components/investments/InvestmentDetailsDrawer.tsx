@@ -1,9 +1,19 @@
 import { X, ExternalLink } from "lucide-react";
 import { useTranslation } from 'react-i18next';
+import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { formatCurrency } from "../../utils/currency";
 import { formatDate } from "../../utils/helpers";
 import type { Investment } from "../../types/investment";
 import { normalizeInvestmentCategory } from "./InvestmentForm";
+import { toast } from '../../lib/toast';
+import { useCreateRDPayment, useRDPaymentPreview, useRDPayments, useRDSummary, useUpdateRDAutoPay } from '../../hooks/useRDPayments';
+import RDOverview from './rd/RDOverview';
+import RDInstallmentSchedule from './rd/RDInstallmentSchedule';
+import RDPaymentForm from './rd/RDPaymentForm';
+import RDPaymentPreview from './rd/RDPaymentPreview';
+import RDPaymentHistory from './rd/RDPaymentHistory';
+import type { RDPaymentIntent, RDPaymentPreviewResponse } from '../../types/rd';
 
 interface InvestmentDetailsDrawerProps {
   investment?: Investment | null;
@@ -22,8 +32,122 @@ export default function InvestmentDetailsDrawer({
   onClose,
   history,
   onOpenContribution,
+  onOpenUpdateBalance,
 }: InvestmentDetailsDrawerProps) {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const [showPaymentForm, setShowPaymentForm] = useState(false);
+  const [showPaymentPreview, setShowPaymentPreview] = useState(false);
+  const [selectedInstallment, setSelectedInstallment] = useState<number | null>(null);
+  const [paymentDraft, setPaymentDraft] = useState<RDPaymentIntent | null>(null);
+  const [paymentPreview, setPaymentPreview] = useState<RDPaymentPreviewResponse | null>(null);
+  const [idempotencyKey, setIdempotencyKey] = useState<string | null>(null);
+
+  const investmentId = investment?._id ?? undefined;
+  const isRD = normalizeInvestmentCategory(investment?.category) === 'rd';
+  const rdInvestmentId = isRD ? investmentId : undefined;
+
+  const rdSummaryQuery = useRDSummary(rdInvestmentId);
+  const rdPaymentsQuery = useRDPayments(rdInvestmentId);
+  const previewMutation = useRDPaymentPreview(rdInvestmentId);
+  const createPaymentMutation = useCreateRDPayment(rdInvestmentId);
+  const updateAutoPayMutation = useUpdateRDAutoPay(rdInvestmentId);
+
+  const rdSummary = rdSummaryQuery.data ?? null;
+
+  const getSafeText = (value: unknown, fallback = "—") => {
+    if (typeof value === "string" || typeof value === "number") return String(value);
+    return fallback;
+  };
+
+  const getCreatedByName = (createdBy: unknown) => {
+    if (typeof createdBy === "string") return createdBy;
+    if (createdBy && typeof createdBy === "object") {
+      const creator = createdBy as { name?: unknown };
+      return typeof creator.name === "string" ? creator.name : "You";
+    }
+    return "You";
+  };
+  const rdPayments = rdPaymentsQuery.data ?? [];
+
+  const resetRDFlow = () => {
+    setShowPaymentForm(false);
+    setShowPaymentPreview(false);
+    setSelectedInstallment(null);
+    setPaymentDraft(null);
+    setPaymentPreview(null);
+    setIdempotencyKey(null);
+  };
+
+  const handleRecordPayment = (installmentNumber: number) => {
+    setSelectedInstallment(installmentNumber);
+    setPaymentDraft({
+      installmentNumber,
+      paidDate: new Date().toISOString().slice(0, 10),
+      amountPaid: 0,
+      status: 'PARTIAL',
+      notes: '',
+    });
+    setShowPaymentForm(true);
+    setShowPaymentPreview(false);
+  };
+
+  const handlePreview = async (payload: RDPaymentIntent) => {
+    setPaymentDraft(payload);
+    try {
+      const result = await previewMutation.mutateAsync(payload);
+      setPaymentPreview(result);
+      setShowPaymentPreview(true);
+      setShowPaymentForm(false);
+    } catch (error: any) {
+      const message = error?.message || 'Unable to generate RD payment preview.';
+      toast.error('Preview failed', message);
+    }
+  };
+
+  const handleConfirmPayment = async () => {
+    if (!paymentDraft) {
+      toast.error('Payment details missing', 'Please review the RD payment before confirming.');
+      return;
+    }
+
+    const key = idempotencyKey || (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `rd-${Date.now()}-${Math.random().toString(16).slice(2)}`);
+    setIdempotencyKey(key);
+
+    try {
+      const result = await createPaymentMutation.mutateAsync({
+        payload: paymentDraft,
+        idempotencyKey: key,
+      });
+
+      if (result?.success) {
+        toast.success('RD payment recorded', 'The payment was confirmed and the RD summary has been refreshed.');
+      }
+
+      await queryClient.invalidateQueries({ queryKey: ['rd-summary', investmentId] });
+      await queryClient.invalidateQueries({ queryKey: ['rd-payments', investmentId] });
+      resetRDFlow();
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Unable to confirm RD payment.';
+      if (message.includes('IDEMPOTENCY_KEY_CONFLICT') || message.includes('different payload')) {
+        toast.error('Payment operation conflict', 'This payment operation changed and cannot be retried with the current request. Please review the payment details and start a new payment.');
+        return;
+      }
+      if (message.toLowerCase().includes('duplicate') || message.toLowerCase().includes('already')) {
+        toast.info('Payment already recorded', 'The backend has already stored this payment. Refreshing RD summary and history.');
+        await queryClient.invalidateQueries({ queryKey: ['rd-summary', investmentId] });
+        await queryClient.invalidateQueries({ queryKey: ['rd-payments', investmentId] });
+        resetRDFlow();
+        return;
+      }
+      toast.error('Confirmation failed', message);
+    }
+  };
+
+  const handleAutoPayToggle = async (enabled: boolean) => {
+    await updateAutoPayMutation.mutateAsync({ enabled });
+  };
+
   if (!open) return null;
 
   return (
@@ -49,101 +173,208 @@ export default function InvestmentDetailsDrawer({
             </div>
           ) : (
             <>
-              <section className="drawer-section">
+              {isRD ? (
+                <>
+                  <RDOverview
+                    investment={investment}
+                    summary={rdSummary}
+                    isLoading={rdSummaryQuery.isLoading}
+                    isUpdatingAutoPay={updateAutoPayMutation.isPending}
+                    onToggleAutoPay={handleAutoPayToggle}
+                  />
+                  <RDInstallmentSchedule
+                    investment={investment}
+                    summary={rdSummary}
+                    onRecordPayment={handleRecordPayment}
+                  />
+                  <RDPaymentHistory payments={rdPayments} summary={rdSummary} isLoading={rdPaymentsQuery.isLoading} />
+                  {showPaymentForm && selectedInstallment !== null && (
+                    <RDPaymentForm
+                      installmentNumber={selectedInstallment}
+                      initialValues={paymentDraft ?? undefined}
+                      onPreview={handlePreview}
+                      onCancel={() => {
+                        setShowPaymentForm(false);
+                        setSelectedInstallment(null);
+                        setPaymentDraft(null);
+                      }}
+                    />
+                  )}
+                  {showPaymentPreview && paymentPreview && (
+                    <RDPaymentPreview
+                      preview={paymentPreview}
+                      onBack={() => {
+                        setShowPaymentPreview(false);
+                        setShowPaymentForm(true);
+                      }}
+                      onConfirm={handleConfirmPayment}
+                      isConfirming={createPaymentMutation.isPending}
+                    />
+                  )}
+                </>
+              ) : (
+                <>
+                  <section className="drawer-section">
                 <h3>Investment information</h3>
                 <div className="drawer-row">
-                  <span>Category</span>
-                  <strong>{investment?.category}</strong>
+                     <span>Category</span>
+                     <strong>{getSafeText(investment?.category)}</strong>
                 </div>
                 <div className="drawer-row">
-                  <span>Platform</span>
-                  <strong>{investment?.platform || "—"}</strong>
+                     <span>Platform</span>
+                     <strong>{getSafeText(investment?.platform)}</strong>
                 </div>
                 <div className="drawer-row">
-                  <span>Amount invested</span>
-                  <strong>
-                    {formatCurrency(investment?.amountInvested ?? 0)}
-                  </strong>
+                     <span>Amount invested</span>
+                     <strong>
+                       {formatCurrency(investment?.amountInvested ?? 0)}
+                     </strong>
                 </div>
                 <div className="drawer-row">
-                  <span>Current value</span>
-                  <strong>
-                    {formatCurrency(investment?.currentValue ?? 0)}
-                  </strong>
+                     <span>Current value</span>
+                     <strong>
+                       {formatCurrency(investment?.currentValue ?? 0)}
+                     </strong>
                 </div>
                 <div className="drawer-row">
-                  <span>Gain/Loss</span>
-                  <strong>
-                    {formatCurrency(
-                      (investment?.currentValue ?? 0) -
-                        (investment?.amountInvested ?? 0),
+                     <span>Gain/Loss</span>
+                     <strong>
+                       {formatCurrency(
+                         (investment?.currentValue ?? 0) -
+                           (investment?.amountInvested ?? 0),
+                       )}
+                     </strong>
+                </div>
+                <div className="drawer-row">
+                     <span>Purchase date</span>
+                     <strong>
+                       {investment?.purchaseDate
+                         ? formatDate(investment.purchaseDate)
+                         : "—"}
+                     </strong>
+                </div>
+                <div className="drawer-row">
+                     <span>Frequency</span>
+                     <strong>{getSafeText(investment?.frequency)}</strong>
+                </div>
+                {normalizeInvestmentCategory(investment?.category) === 'gold' && (() => {
+                  const recurring = (investment as any)?.recurringGold ?? {};
+                  const recurringPeriodMonths = (investment as any)?.recurringPeriodMonths ?? recurring.recurringPeriodMonths;
+                  const recurringEntryCount = (investment as any)?.recurringEntryCount ?? recurring.recurringEntryCount;
+                  const recurringEndDate = (investment as any)?.recurringEndDate ?? recurring.recurringEndDate;
+                  const recurringMonthsPaid = (investment as any)?.recurringMonthsPaid ?? recurring.recurringMonthsPaid;
+                  const paidMonths = (investment as any)?.paidMonths ?? recurring.paidMonths;
+                  const remainingMonths = (investment as any)?.remainingMonths ?? recurring.remainingMonths;
+                  const recurringNextEntryDate = (investment as any)?.recurringNextEntryDate ?? recurring.recurringNextEntryDate;
+                  return (
+                  <>
+                    {recurringPeriodMonths != null && (
+                      <div className="drawer-row">
+                        <span>Recurring period</span>
+                        <strong>{recurringPeriodMonths} months</strong>
+                      </div>
                     )}
-                  </strong>
-                </div>
-                <div className="drawer-row">
-                  <span>Purchase date</span>
-                  <strong>
-                    {investment?.purchaseDate
-                      ? formatDate(investment.purchaseDate)
-                      : "—"}
-                  </strong>
-                </div>
-                <div className="drawer-row">
-                  <span>Frequency</span>
-                  <strong>{investment?.frequency || "—"}</strong>
-                </div>
-              </section>
+                    {recurringEntryCount != null && (
+                      <div className="drawer-row">
+                        <span>Recurring entries</span>
+                        <strong>{recurringEntryCount}</strong>
+                      </div>
+                    )}
+                    {recurringNextEntryDate != null && (
+                      <div className="drawer-row">
+                        <span>Next recurring entry</span>
+                        <strong>{formatDate(recurringNextEntryDate)}</strong>
+                      </div>
+                    )}
+                    {recurringEndDate != null && (
+                      <div className="drawer-row">
+                        <span>Recurring end date</span>
+                        <strong>{formatDate(recurringEndDate)}</strong>
+                      </div>
+                    )}
+                    {recurringMonthsPaid != null && (
+                      <div className="drawer-row">
+                        <span>Recurring months paid</span>
+                        <strong>{recurringMonthsPaid}</strong>
+                      </div>
+                    )}
+                    {paidMonths != null && (
+                      <div className="drawer-row">
+                        <span>Paid months</span>
+                        <strong>{paidMonths}</strong>
+                      </div>
+                    )}
+                    {remainingMonths != null && (
+                      <div className="drawer-row">
+                        <span>Remaining months</span>
+                        <strong>{remainingMonths}</strong>
+                      </div>
+                    )}
+                  </>
+                  );
+                })()}
+                 </section>
 
-              <section className="drawer-section">
-                <h3>Performance summary</h3>
-                <div className="drawer-row">
-                  <span>Status</span>
-                  <strong>{investment?.status || "—"}</strong>
-                </div>
-                <div className="drawer-row">
-                  <span>Reminder</span>
-                  <strong>
-                    {investment?.reminderEnabled
-                      ? formatDate(investment.reminderDate) || "Active"
-                      : "Off"}
-                  </strong>
-                </div>
-                <div className="drawer-row">
-                  <span>Next reminder</span>
-                  <strong>
-                    {investment?.nextReminderDate
-                      ? formatDate(investment.nextReminderDate)
-                      : "—"}
-                  </strong>
-                </div>
-                <div className="drawer-row">
-                  <span>Created by</span>
-                  <strong>{investment?.createdBy || "You"}</strong>
-                </div>
-                <div className="drawer-row">
-                  <span>Created</span>
-                  <strong>
-                    {investment?.createdAt
-                      ? formatDate(investment.createdAt)
-                      : "—"}
-                  </strong>
-                </div>
-                <div className="drawer-row">
-                  <span>Updated</span>
-                  <strong>
-                    {investment?.updatedAt
-                      ? formatDate(investment.updatedAt)
-                      : "—"}
-                  </strong>
-                </div>
-              </section>
+                 <section className="drawer-section">
+              <h3>Performance summary</h3>
+              <div className="drawer-row">
+                     <span>Status</span>
+                     <strong>{getSafeText(investment?.status)}</strong>
+              </div>
+              {/* {investment?.reminderDate && (
+              <div className="drawer-row">
+                     <span>Reminder</span>
+                     <strong>
+                       {investment?.reminderEnabled
+                         ? formatDate(investment.reminderDate) || "Active"
+                         : "Off"}
+                     </strong>
+              </div>
+              )} */}
+              <div className="drawer-row">
+                     <span>Next reminder</span>
+                     <strong>
+                       {((investment as any)?.nextRemainderDate ??
+                         (investment as any)?.recurringNextEntryDate ??
+                         investment?.nextReminderDate)
+                         ? formatDate(
+                             (investment as any)?.nextRemainderDate ??
+                             (investment as any)?.recurringNextEntryDate ??
+                             investment?.nextReminderDate,
+                           )
+                         : "—"}
+                     </strong>
+              </div>
+              <div className="drawer-row">
+                     <span>Created by</span>
+                     <strong>
+                       {getCreatedByName(investment?.createdBy)}
+                     </strong>
+              </div>
+              <div className="drawer-row">
+                     <span>Created</span>
+                     <strong>
+                       {investment?.createdAt
+                         ? formatDate(investment.createdAt)
+                         : "—"}
+                     </strong>
+              </div>
+              <div className="drawer-row">
+                     <span>Updated</span>
+                     <strong>
+                       {investment?.updatedAt
+                         ? formatDate(investment.updatedAt)
+                         : "—"}
+                     </strong>
+              </div>
+                 </section>
 
-              <section className="drawer-section">
-                <h3>Notes</h3>
-                <p className="drawer-notes">
-                  {investment?.notes || "No notes added for this investment."}
-                </p>
-              </section>
+                 <section className="drawer-section">
+                   <h3>Notes</h3>
+                   <p className="drawer-notes">
+                     {investment?.notes || "No notes added for this investment."}
+                   </p>
+                 </section>
 
               {/* FD/RD specific details */}
               {(() => {
@@ -506,7 +737,7 @@ export default function InvestmentDetailsDrawer({
                                 </div>
                                 <div>
                                   <strong>{formatCurrency(transaction.amountInvested)}</strong>
-                                  <p style={{ color: "green" }}>By {transaction?.createdBy?.name}</p>
+                                  <p style={{ color: "green" }}>By {getCreatedByName(transaction?.createdBy)}</p>
                                 </div>
                               </div>
                             ))}
@@ -616,6 +847,8 @@ export default function InvestmentDetailsDrawer({
 
                 return null;
               })()}
+                </>
+              )}
               <section className="drawer-section">
                 <div className="drawer-section-header">
                   <h3 style={{ fontWeight: "bold", color: "var(--text)" }}>
@@ -663,7 +896,7 @@ export default function InvestmentDetailsDrawer({
                           )}
 
                           <p style={{ color: "green" }}>
-                            By {transaction?.createdBy?.name}
+                            By {getCreatedByName(transaction?.createdBy)}
                           </p>
                         </div>
                       </div>

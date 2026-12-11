@@ -14,7 +14,7 @@ export function WealthHero({ data }: Props) {
   const pills = [
     { icon: Wallet, label: "Liquid balance", value: totals.liquidBalance },
     { icon: TrendingUp, label: "Investments", value: totals.investmentCurrentValue },
-    { icon: Landmark, label: "Loans outstanding", value: -totals.outstandingLoans },
+    { icon: Landmark, label: "Loans outstanding", value: totals.outstandingLoans > 0 ? -totals.outstandingLoans : 0 },
   ];
 
   return (
@@ -43,10 +43,10 @@ export function WealthHero({ data }: Props) {
           <p className="text-5xl font-bold tracking-tight sm:text-6xl" style={{marginTop: "-20px"}}>
             {formatINR(totals.netWorth)}
           </p>
-          <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-primary-foreground/15 px-3 py-1 text-sm font-medium">
+          {/* <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-primary-foreground/15 px-3 py-1 text-sm font-medium">
             <ArrowUpRight className="size-4" />
             {formatINR(changeAmount)} · {changePercent}% vs last month
-          </div>
+          </div> */}
         </div>
 
         <div className="grid w-full max-w-md grid-cols-1 gap-2 sm:grid-cols-3 lg:w-auto">

@@ -333,14 +333,56 @@ export default function InvestmentsDashboardPage() {
   );
   const selectedInvestmentHistory =
     selectedInvestmentQuery?.data?.investments ?? null;
+  const selectedInvestmentDetail = Array.isArray((selectedInvestmentQuery?.data as any)?.investments)
+    ? (selectedInvestmentQuery.data as any).investments[0]
+    : null;
+  const selectedInvestmentWithDetails = selectedInvestmentQuery?.data
+    ? {
+        ...selectedInvestment,
+        ...(selectedInvestmentQuery.data as any),
+        ...(selectedInvestmentDetail ?? {}),
+        recurringPeriodMonths:
+          selectedInvestmentDetail?.recurringPeriodMonths ??
+          (selectedInvestmentQuery.data as any)?.recurringPeriodMonths ??
+          selectedInvestment?.recurringPeriodMonths,
+        recurringEntryCount:
+          selectedInvestmentDetail?.recurringEntryCount ??
+          (selectedInvestmentQuery.data as any)?.recurringEntryCount ??
+          selectedInvestment?.recurringEntryCount,
+        recurringMonthsPaid:
+          selectedInvestmentDetail?.recurringMonthsPaid ??
+          (selectedInvestmentQuery.data as any)?.recurringMonthsPaid ??
+          selectedInvestment?.recurringMonthsPaid,
+        paidMonths:
+          selectedInvestmentDetail?.paidMonths ??
+          (selectedInvestmentQuery.data as any)?.paidMonths ??
+          selectedInvestment?.paidMonths,
+        remainingMonths:
+          selectedInvestmentDetail?.remainingMonths ??
+          (selectedInvestmentQuery.data as any)?.remainingMonths ??
+          selectedInvestment?.remainingMonths,
+        recurringEndDate:
+          selectedInvestmentDetail?.recurringEndDate ??
+          (selectedInvestmentQuery.data as any)?.recurringEndDate ??
+          selectedInvestment?.recurringEndDate,
+        nextRemainderDate:
+          selectedInvestmentDetail?.nextRemainderDate ??
+          selectedInvestmentDetail?.recurringNextEntryDate ??
+          (selectedInvestmentQuery.data as any)?.nextRemainderDate ??
+          (selectedInvestmentQuery.data as any)?.nextReminderDate ??
+          selectedInvestment?.nextRemainderDate ??
+          selectedInvestment?.nextReminderDate ??
+          null,
+      }
+    : selectedInvestment;
 
   const handleOpenInvestmentForm = () => {
     if (incomeLoading) return;
 
-    if (backendIncome?.incomes?.length === 0) {
-      setActionError(t("investments.addIncomeRequired"));
-      return;
-    }
+    // if (backendIncome?.incomes?.length === 0) {
+    //   setActionError(t("investments.addIncomeRequired"));
+    //   return;
+    // }
 
     setActionError(null);
     setFormOpen(true);
@@ -575,6 +617,9 @@ export default function InvestmentsDashboardPage() {
           ? Number(formData.interestRate)
           : undefined,
         notes: formData.notes || "Post Office investment",
+        ...(formData.fundingPreview ? { fundingPreview: formData.fundingPreview } : {}),
+        ...(formData.confirmHistoricalFunds === true ? { confirmHistoricalFunds: true } : {}),
+        ...(formData.idempotencyKey ? { idempotencyKey: formData.idempotencyKey } : {}),
         tenureYears: formData.tenureYears ? Number(formData.tenureYears) : 1,
         purchaseDate:
           formData.purchaseDate ||
@@ -642,11 +687,26 @@ export default function InvestmentsDashboardPage() {
       platform: formData.platform,
       purchaseDate: formData.purchaseDate,
       frequency: formData.frequency,
-      reminderEnabled: formData.reminderEnabled,
-      reminderDate: formData.reminderDate,
+      reminderEnabled: Boolean(formData.reminderEnabled),
+      reminderDate: formData.reminderEnabled
+        ? String(Number(formData.reminderDate)).padStart(2, "0")
+        : undefined,
       isAutoMark: formData.isAutoMark ?? true,
       notes: formData.notes,
       isGrouped: false,
+      ...(normalizedCategory === "gold"
+        ? {
+            recurringPeriodMonths: Number(formData.recurringPeriodMonths || 12),
+            recurringEntryCount: Number(formData.recurringEntryCount || 12),
+            recurringEndDate: formData.recurringEndDate,
+            existingInvestmentId: editInvestment?._id ?? formData.existingInvestmentId ?? null,
+          }
+        : {
+            existingInvestmentId: formData.existingInvestmentId ?? null,
+          }),
+      ...(formData.fundingPreview ? { fundingPreview: formData.fundingPreview } : {}),
+      ...(formData.confirmHistoricalFunds === true ? { confirmHistoricalFunds: true } : {}),
+      ...(formData.idempotencyKey ? { idempotencyKey: formData.idempotencyKey } : {}),
     };
 
     // FD payload
@@ -712,6 +772,7 @@ export default function InvestmentsDashboardPage() {
   const handleDeleteInvestment = () => {
     if (deleteInvestment) {
       deleteInvestmentMutation.mutate(deleteInvestment._id);
+      setConfirmDeleteOpen(false);
       return;
     }
     setConfirmDeleteOpen(false);
@@ -866,7 +927,7 @@ export default function InvestmentsDashboardPage() {
                 description={t("investments.noInvestmentsDescription")}
               />
             ) : (
-              recentInvestments.map((item: any) => {
+              recentInvestments.map((item: any, index: number) => {
                 const gainLossValue = Number(item?.gainLoss ?? 0);
                 const gainLossPercentageValue = Number(
                   item?.gainLossPercentage ?? 0,
@@ -884,7 +945,7 @@ export default function InvestmentsDashboardPage() {
                 } = getInvestmentIcon(item.category);
 
                 return (
-                  <div key={item.id} className="investment-card-item">
+                  <div key={String(item?._id ?? item?.id ?? `investment-card-${index}`)} className="investment-card-item">
                     <div className="investment-card-row">
                       <div className="investment-left">
                         <div
@@ -1590,7 +1651,7 @@ export default function InvestmentsDashboardPage() {
         open={Boolean(selectedInvestmentId)}
         loading={selectedInvestmentQuery.isLoading}
         onClose={() => setSelectedInvestmentId(null)}
-        investment={selectedInvestment}
+        investment={selectedInvestmentWithDetails as Investment | null}
         history={selectedInvestmentHistory}
         onOpenContribution={openContributionModal}
         onOpenUpdateBalance={openUpdateBalanceModal}
