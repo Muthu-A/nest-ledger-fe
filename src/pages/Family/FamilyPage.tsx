@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useReducer, useState } from "react";
 import "./family.css";
 import FamilyIcon from "../../assets/family-icon.png";
 import useAuth from "../../hooks/useAuth";
@@ -23,10 +23,10 @@ import DashboardSkeleton from "../Dashboard/DashboardSkeleton";
 import { useTranslation } from "react-i18next";
 import { WealthHero } from "../../components/wealth/WealthHero";
 import {
-  familyWealth,
-  normalizeFamilyWealthApiResponse,
-  type FamilyWealth,
-} from "../../lib/wealth-data";
+  familyWealthReducer,
+  initialFamilyWealthState,
+  loadFamilyWealth,
+} from "../../utils/familyWealthState";
 import { TooltipProvider } from "../../components/common/Tooltip";
 import { WealthTrend } from "../../components/wealth/WealthTrend";
 import { WealthComposition } from "../../components/wealth/WealthComposition";
@@ -73,7 +73,10 @@ export default function FamilyPage() {
   const [members, setMembers] = useState<FamilyMember[]>(
     (auth.family?.members as FamilyMember[]) ?? [],
   );
-  const [wealthData, setWealthData] = useState<FamilyWealth>(familyWealth);
+  const [wealthState, dispatchWealth] = useReducer(
+    familyWealthReducer,
+    initialFamilyWealthState,
+  );
   const [search, setSearch] = useState("");
   const [inviteName, setInviteName] = useState("");
   const [inviteEmail, setInviteEmail] = useState("");
@@ -95,24 +98,48 @@ export default function FamilyPage() {
   const isOwner = auth.user?.id === auth.family?.ownerId;
 
   useEffect(() => {
-    async function loadFamily() {
-      if (!auth.family?.id) return;
-      setLoading(true);
-      try {
-        const wealthResponse = await auth.getFamilyWealth();
-        setWealthData(normalizeFamilyWealthApiResponse(wealthResponse));
+    let active = true;
 
+    async function loadFamily() {
+      if (!auth.family?.id) {
+        dispatchWealth({
+          type: "error",
+          error: new Error("Family is unavailable"),
+        });
+        return;
+      }
+
+      dispatchWealth({ type: "loading" });
+      setLoading(true);
+
+      const wealthResult = await loadFamilyWealth(() => auth.getFamilyWealth());
+      if (wealthResult.status === "error") {
+        if (active) {
+          dispatchWealth({ type: "error", error: wealthResult.error });
+        }
+        console.error("Failed to load family wealth", wealthResult.error);
+      } else if (active) {
+        dispatchWealth({ type: "success", data: wealthResult.data });
+      }
+
+      try {
         const response: any = await auth.refreshFamily();
-        setMembers(response?.members ?? []);
-        setRecentActivity(response?.recentActivities ?? []);
+        if (active) {
+          setMembers(response?.members ?? []);
+          setRecentActivity(response?.recentActivities ?? []);
+        }
       } catch (err) {
         console.error("Failed to refresh family", err);
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     }
 
     loadFamily();
+
+    return () => {
+      active = false;
+    };
   }, [auth.family?.id]);
 
   const filteredMembers = useMemo(() => {
@@ -187,8 +214,6 @@ export default function FamilyPage() {
     return <DashboardSkeleton />;
   }
 
-  const data = wealthData;
-
   return (
     <section className="page family-page">
       <div className="family-top">
@@ -243,18 +268,30 @@ export default function FamilyPage() {
       </div>
 
  <TooltipProvider delayDuration={150}>
-       <WealthHero data={data} />
-          
-             <div className="grid gap-6 lg:grid-cols-2">
-            <WealthComposition data={data} />
-            <WealthTrend data={data} />
-          </div>
-          <CategoryTable
-            data={{
-              ...data,
-              holdingsByCategory: data.holdingsByCategory ?? [],
-            }}
-          />
+       {wealthState.status === "success" ? (
+         <>
+           <WealthHero data={wealthState.data} />
+           <div className="grid gap-6 lg:grid-cols-2">
+             <WealthComposition data={wealthState.data} />
+             <WealthTrend data={wealthState.data} />
+           </div>
+           <CategoryTable
+             data={{
+               ...wealthState.data,
+               holdingsByCategory: wealthState.data.holdingsByCategory ?? [],
+             }}
+           />
+         </>
+       ) : (
+         <div
+           className="rounded-3xl border border-border/70 p-6 text-center text-muted-foreground"
+           role={wealthState.status === "error" ? "alert" : "status"}
+         >
+           {wealthState.status === "error"
+             ? t("family.wealthUnavailable")
+             : t("common.loading")}
+         </div>
+       )}
        </TooltipProvider>
 
       <div className="family-grid">

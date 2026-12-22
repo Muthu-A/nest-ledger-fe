@@ -1,4 +1,4 @@
-import { ArrowUpRight, Info, Wallet, TrendingUp, Landmark } from "lucide-react";
+import { Info, Wallet, TrendingUp, Landmark } from "lucide-react";
 import { formatINR, type FamilyWealth } from "../../lib/wealth-data";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../common/Tooltip";
 
@@ -7,9 +7,7 @@ interface Props {
 }
 
 export function WealthHero({ data }: Props) {
-  const { totals, changeVsLastMonth, name, memberCount } = data.family;
-  const changeAmount = changeVsLastMonth.amount ?? 0;
-  const changePercent = changeVsLastMonth.percent ?? 0;
+  const { totals, name, memberCount } = data.family;
 
   const pills = [
     { icon: Wallet, label: "Liquid balance", value: totals.liquidBalance },

@@ -7,22 +7,11 @@ import type {
   TopTransactionsResponse,
 } from '../types/report'
 import { apiGet } from './api'
-
-const DEFAULT_MONTHS = 6
-
-function getDefaultDateRange() {
-  const endDate = new Date()
-  const startDate = new Date(endDate)
-  startDate.setMonth(startDate.getMonth() - DEFAULT_MONTHS)
-  return {
-    startDate: startDate.toISOString().slice(0, 10),
-    endDate: endDate.toISOString().slice(0, 10),
-  }
-}
+import { getDefaultReportRange } from '../utils/reportingPeriod'
 
 export const reportService = {
   getAll(): Promise<Report[]> {
-    const { startDate, endDate } = getDefaultDateRange()
+    const { startDate, endDate } = getDefaultReportRange()
     return apiGet<ReportSummaryResponse>('/reports/summary', {
       startDate,
       endDate,

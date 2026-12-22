@@ -2,17 +2,7 @@ import { useEffect, useState } from 'react'
 import { reportService } from '../services/reportService'
 import { useMonth } from '../context/MonthContext'
 import type { Report } from '../types/report'
-
-function getMonthRange(month?: string) {
-  const current = month ? new Date(`${month}-01`) : new Date()
-  const endDate = new Date(current.getFullYear(), current.getMonth() + 1, 0)
-  const startDate = new Date(current.getFullYear(), current.getMonth() - 5, 1)
-
-  return {
-    startDate: startDate.toISOString().slice(0, 10),
-    endDate: endDate.toISOString().slice(0, 10),
-  }
-}
+import { getMonthlyReportRange } from '../utils/reportingPeriod'
 
 export function useReports(selectedMonth?: string): Report[] {
   const { month } = useMonth()
@@ -24,7 +14,7 @@ export function useReports(selectedMonth?: string): Report[] {
 
     async function loadReports() {
       try {
-        const { startDate, endDate } = getMonthRange(effectiveMonth)
+        const { startDate, endDate } = getMonthlyReportRange(effectiveMonth)
         const data = await reportService.getSummary(startDate, endDate, 'month')
 
         if (active) {

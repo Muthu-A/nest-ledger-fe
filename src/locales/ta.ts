@@ -423,6 +423,7 @@ export const ta = {
     invitationSent: 'அழைப்பு அனுப்பப்பட்டது!',
     copy: 'நகலெடு',
     expiresOn: 'காலாவதியாகும் தேதி',
+    wealthUnavailable: 'குடும்பச் செல்வத் தரவு தற்போது கிடைக்கவில்லை.',
     close: 'மூடு',
   },
 

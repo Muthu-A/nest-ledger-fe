@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMonth } from "../../context/MonthContext";
+import { getBusinessPeriod } from "../../utils/reportingPeriod";
 import type {
   DashboardSummary,
   RecentTransaction,
@@ -59,7 +60,7 @@ export default function DashboardPage() {
   const navigate = useNavigate();
   const { month: selectedMonth, setMonth: setSelectedMonth } = useMonth();
   const [selectedYear, setSelectedYear] = useState<string>(
-    String(new Date().getFullYear()),
+    getBusinessPeriod().year,
   );
 
   function normalizeToYYYYMM(raw?: string) {

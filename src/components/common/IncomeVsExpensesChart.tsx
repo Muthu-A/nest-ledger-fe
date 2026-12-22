@@ -12,6 +12,7 @@ import {
   Line,
 } from "recharts";
 import EmptyStateCard from "./EmptyStateCard";
+import { resolveBusinessYear } from "../../utils/reportingPeriod";
 
 export interface IncomeExpenseData {
   month: string;
@@ -45,7 +46,7 @@ function InnerIncomeExpenseChart({
   const [localYear, setLocalYear] = useState<string | undefined>(selectedYear);
 
   const currentYear =
-    selectedYear || localYear || String(new Date().getFullYear());
+    resolveBusinessYear(selectedYear || localYear);
   const handleYearChange = (date: Date | null) => {
     if (!date) return;
     const y = String(date.getFullYear());
@@ -151,8 +152,8 @@ function InnerIncomeExpenseChart({
               />
 
               <Tooltip
-                formatter={(value: number) =>
-                  `₹${value.toLocaleString("en-IN")}`
+                formatter={(value) =>
+                  `₹${Number(value ?? 0).toLocaleString("en-IN")}`
                 }
               />
 
@@ -217,8 +218,8 @@ function InnerIncomeExpenseChart({
               />
 
               <Tooltip
-                formatter={(value: number) =>
-                  `₹${value.toLocaleString("en-IN")}`
+                formatter={(value) =>
+                  `₹${Number(value ?? 0).toLocaleString("en-IN")}`
                 }
               />
 
@@ -266,8 +267,8 @@ function InnerIncomeExpenseChart({
               />
 
               <Tooltip
-                formatter={(value: number) =>
-                  `₹${value.toLocaleString("en-IN")}`
+                formatter={(value) =>
+                  `₹${Number(value ?? 0).toLocaleString("en-IN")}`
                 }
               />
 
@@ -322,8 +323,8 @@ function InnerIncomeExpenseChart({
               />
 
               <Tooltip
-                formatter={(value: number) =>
-                  `₹${value.toLocaleString("en-IN")}`
+                formatter={(value) =>
+                  `₹${Number(value ?? 0).toLocaleString("en-IN")}`
                 }
               />
 

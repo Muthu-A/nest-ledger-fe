@@ -448,6 +448,7 @@ export const te = {
     invitationSent: 'ఆహ్వానం పంపబడింది!',
     copy: 'కాపీ చేయి',
     expiresOn: 'గడువు ముగిసే తేదీ',
+    wealthUnavailable: 'కుటుంబ సంపద సమాచారం ప్రస్తుతం అందుబాటులో లేదు.',
     close: 'మూసివేయి',
   },
 

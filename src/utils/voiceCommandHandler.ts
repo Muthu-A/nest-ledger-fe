@@ -2,6 +2,7 @@ import { expenseService } from '../services/expenseService'
 import { incomeService } from '../services/incomeService'
 import { budgetService } from '../services/budgetService'
 import { goalService } from '../services/goalService'
+import { getBusinessMonth } from './reportingPeriod'
 
 type VoiceCommandPayload = Record<string, unknown>
 type VoiceCommand = {
@@ -24,7 +25,7 @@ function getNumber(value: unknown, fallback = 0) {
 }
 
 function getCurrentMonth() {
-  return new Date().toISOString().slice(0, 7)
+  return getBusinessMonth()
 }
 
 function getTodayDate() {

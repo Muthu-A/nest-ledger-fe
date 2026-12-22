@@ -29,6 +29,7 @@ import {
   type IncomeResponse,
 } from "../../services/incomeService";
 import { useMonth } from "../../context/MonthContext";
+import { getBusinessPeriod } from "../../utils/reportingPeriod";
 import { formatDate } from "../../utils/helpers";
 import type { Income } from "../../types/income";
 import { useRealtime } from "../../context/RealtimeContext";
@@ -80,7 +81,7 @@ export default function IncomePage() {
   const [isSavingIncome, setIsSavingIncome] = useState(false);
   const [isDeletingIncome, setIsDeletingIncome] = useState(false);
   const [selectedYear, setSelectedYear] = useState<string>(
-    String(new Date().getFullYear()),
+    getBusinessPeriod().year,
   );
   const monthlyExpensesQuery = useMonthlyExpenses(selectedYear);
 

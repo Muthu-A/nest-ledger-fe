@@ -24,6 +24,7 @@ import { goalService } from "../../services/goalService";
 import { useQuery } from "@tanstack/react-query";
 import DashboardSkeleton from "../Dashboard/DashboardSkeleton";
 import { useTranslation } from "react-i18next";
+import { getBusinessPeriod } from "../../utils/reportingPeriod";
 
 export default function ReportsPage() {
   const { t } = useTranslation();
@@ -32,7 +33,7 @@ export default function ReportsPage() {
   const [loading, setLoading] = useState(true);
   const recentQuery = useRecentTransactions();
   const [selectedYear, setSelectedYear] = useState<string>(
-    String(new Date().getFullYear()),
+    getBusinessPeriod().year,
   );
 
   const { data: goalsResp }: any = useQuery({

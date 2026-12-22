@@ -86,7 +86,7 @@ type AuthContextType = {
   changeMemberRole: (memberId: string, role: Member["role"]) => Promise<void>;
   // refresh family data from API
   refreshFamily: (token?: string, familyId?: string) => Promise<void>;
-  getFamilyWealth:() => Promise<void>;
+  getFamilyWealth: () => Promise<unknown>;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);

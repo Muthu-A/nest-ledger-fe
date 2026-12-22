@@ -1,8 +1,3 @@
-/**
- * Mock shape mirroring the `GET /api/family/{familyId}/wealth` contract.
- * The app now normalizes the real `/wealth/summary` payload into this same shape.
- */
-
 export type AssetGroup = "liquid" | "precious" | "deposits" | "market" | "govt" | "property";
 
 export interface AllocationEntry {
@@ -88,9 +83,28 @@ const API_GROUP_MAP: Record<string, AssetGroup> = {
   OTHER: "liquid",
 };
 
-function asNumber(value: unknown, fallback = 0) {
-  const n = Number(value);
-  return Number.isFinite(n) ? n : fallback;
+function parseNumber(value: unknown): number | undefined {
+  if (
+    (typeof value !== "number" && typeof value !== "string") ||
+    (typeof value === "string" && value.trim() === "")
+  ) {
+    return undefined;
+  }
+
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+function requiredNumber(value: unknown, field: string) {
+  const parsed = parseNumber(value);
+  if (parsed === undefined) {
+    throw new Error(`Invalid Wealth response: ${field} must be a number`);
+  }
+  return parsed;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function normalizeApiGroup(value: unknown): AssetGroup {
@@ -100,221 +114,234 @@ function normalizeApiGroup(value: unknown): AssetGroup {
 
 export function normalizeFamilyWealthApiResponse(payload: unknown): FamilyWealth {
   const apiResponse =
-    payload && typeof payload === "object" && "data" in (payload as Record<string, unknown>)
-      ? (payload as Record<string, unknown>).data
+    isRecord(payload) && "data" in payload
+      ? payload.data
       : payload;
 
-  if (!apiResponse || typeof apiResponse !== "object") return familyWealth;
+  if (!isRecord(apiResponse) || !isRecord(apiResponse.family)) {
+    throw new Error("Invalid Wealth response: family data is missing");
+  }
 
-  const summary = apiResponse as Record<string, any>;
-  const familyInfo = (summary.family ?? {}) as Record<string, any>;
-  const totals = (familyInfo.totals ?? {}) as Record<string, any>;
+  const summary = apiResponse;
+  const familyInfo = apiResponse.family;
+  if (!isRecord(familyInfo.totals)) {
+    throw new Error("Invalid Wealth response: family totals are missing");
+  }
+
+  const totals = familyInfo.totals;
+  if (
+    (summary.holdingsByCategory != null &&
+      !Array.isArray(summary.holdingsByCategory)) ||
+    (familyInfo.allocation != null && !Array.isArray(familyInfo.allocation))
+  ) {
+    throw new Error("Invalid Wealth response: allocations are malformed");
+  }
+
   const rawAllocations = Array.isArray(summary.holdingsByCategory)
     ? summary.holdingsByCategory
     : Array.isArray(familyInfo.allocation)
       ? familyInfo.allocation
       : [];
 
-  const allocation: AllocationEntry[] = rawAllocations.map((entry: Record<string, any>) => {
+  const liquidBalance = requiredNumber(totals.liquidBalance, "liquidBalance");
+  const investedAmount = requiredNumber(totals.investedAmount, "investedAmount");
+  const investmentCurrentValue = requiredNumber(
+    totals.investmentCurrentValue,
+    "investmentCurrentValue",
+  );
+  const outstandingLoans = requiredNumber(
+    totals.outstandingLoans,
+    "outstandingLoans",
+  );
+  const netWorth =
+    totals.netWorth == null
+      ? liquidBalance + investmentCurrentValue - outstandingLoans
+      : requiredNumber(totals.netWorth, "netWorth");
+  const unrealisedGain =
+    totals.unrealisedGain == null
+      ? investmentCurrentValue - investedAmount
+      : requiredNumber(totals.unrealisedGain, "unrealisedGain");
+
+  const allocation: AllocationEntry[] = rawAllocations.map((value, index) => {
+    if (!isRecord(value)) {
+      throw new Error(`Invalid Wealth response: allocation ${index} is malformed`);
+    }
+
+    const entry = value;
     const group = normalizeApiGroup(entry.group ?? entry.category ?? "OTHER");
     const category = String(entry.label ?? entry.category ?? groupLabels[group]);
     return {
       category,
       group,
-      investedAmount: asNumber(entry.invested ?? entry.investedAmount ?? entry.value ?? 0),
-      currentValue: asNumber(entry.currentValue ?? entry.value ?? 0),
+      investedAmount: requiredNumber(
+        entry.invested ?? entry.investedAmount ?? entry.value,
+        `allocation ${index} invested amount`,
+      ),
+      currentValue: requiredNumber(
+        entry.currentValue ?? entry.value,
+        `allocation ${index} current value`,
+      ),
       stale: String(entry.valuationStatus ?? "").toUpperCase() === "STALE",
     };
   });
 
-  const investedAmount = asNumber(totals.investedAmount ?? 0);
-  const investmentCurrentValue = asNumber(totals.investmentCurrentValue ?? 0);
-  const liquidBalance = asNumber(totals.liquidBalance ?? 0);
-  const outstandingLoans = asNumber(totals.outstandingLoans ?? 0);
-  const netWorth = asNumber(totals.netWorth ?? liquidBalance + investmentCurrentValue - outstandingLoans);
-  const changeVsLastMonth = (familyInfo.changeVsLastMonth ?? {}) as Record<string, any>;
+  if (familyInfo.trend != null && !Array.isArray(familyInfo.trend)) {
+    throw new Error("Invalid Wealth response: trend is malformed");
+  }
 
-  const trend = Array.isArray(familyInfo.trend) && familyInfo.trend.length > 0
-    ? familyInfo.trend.map((point: Record<string, any>) => ({
-        month: String(point.month ?? "Current"),
-        netWorth: asNumber(point.netWorth ?? netWorth),
-        liquid: asNumber(point.liquid ?? liquidBalance),
-        investments: asNumber(point.investments ?? investmentCurrentValue),
-      }))
-    : [
-        {
-          month: "Current",
-          netWorth,
-          liquid: liquidBalance,
-          investments: investmentCurrentValue,
-        },
-      ];
+  const trend = Array.isArray(familyInfo.trend)
+    ? familyInfo.trend.map((value, index) => {
+        if (!isRecord(value)) {
+          throw new Error(`Invalid Wealth response: trend point ${index} is malformed`);
+        }
 
-  const holdingsByCategory: HoldingByCategory[] = rawAllocations.map((entry: Record<string, any>) => ({
-    ...entry,
-    category: String(entry.category ?? entry.label ?? "OTHER"),
-    label: typeof entry.label === "string" ? entry.label : undefined,
-    group: typeof entry.group === "string" ? entry.group : undefined,
-    invested: asNumber(entry.invested ?? entry.investedAmount ?? entry.value ?? 0),
-    currentValue: asNumber(entry.currentValue ?? entry.value ?? 0),
-    gainLoss: entry.gainLoss == null
-      ? undefined
-      : asNumber(entry.gainLoss),
-    gainLossPercentage: entry.gainLossPercentage == null
-      ? undefined
-      : asNumber(entry.gainLossPercentage),
-    valuationStatus: typeof entry.valuationStatus === "string" ? entry.valuationStatus : undefined,
-    stale: String(entry.valuationStatus ?? "").toUpperCase() === "STALE",
-  }));
+        return {
+          month: String(value.month ?? "Current"),
+          netWorth: requiredNumber(value.netWorth, `trend point ${index} netWorth`),
+          liquid: requiredNumber(value.liquid, `trend point ${index} liquid`),
+          investments: requiredNumber(
+            value.investments,
+            `trend point ${index} investments`,
+          ),
+        };
+      })
+    : [];
 
-  return {
-    asOf: String(summary.asOf ?? new Date().toISOString()),
-    currency: String(summary.currency ?? "INR"),
-    family: {
-      name: String(familyInfo.name ?? "Family"),
-      memberCount: asNumber(familyInfo.memberCount ?? (Array.isArray(summary.members) ? summary.members.length : 0)),
-      totals: {
-        liquidBalance,
-        investedAmount,
-        investmentCurrentValue,
-        unrealisedGain: asNumber(totals.unrealisedGain ?? investmentCurrentValue - investedAmount),
-        outstandingLoans,
-        netWorth,
-      },
-      changeVsLastMonth: {
-        amount: changeVsLastMonth.amount == null ? null : asNumber(changeVsLastMonth.amount),
-        percent: changeVsLastMonth.percent == null ? null : asNumber(changeVsLastMonth.percent),
-      },
-      allocation,
-      trend,
+  const holdingsByCategory: HoldingByCategory[] = rawAllocations.map(
+    (value, index) => {
+      if (!isRecord(value)) {
+        throw new Error(`Invalid Wealth response: holding ${index} is malformed`);
+      }
+
+      const entry = value;
+      return {
+        ...entry,
+        category: String(entry.category ?? entry.label ?? "OTHER"),
+        label: typeof entry.label === "string" ? entry.label : undefined,
+        group: typeof entry.group === "string" ? entry.group : undefined,
+        invested: requiredNumber(
+          entry.invested ?? entry.investedAmount ?? entry.value,
+          `holding ${index} invested amount`,
+        ),
+        currentValue: requiredNumber(
+          entry.currentValue ?? entry.value,
+          `holding ${index} current value`,
+        ),
+        gainLoss:
+          entry.gainLoss == null
+            ? undefined
+            : requiredNumber(entry.gainLoss, `holding ${index} gain/loss`),
+        gainLossPercentage:
+          entry.gainLossPercentage == null
+            ? undefined
+            : requiredNumber(
+                entry.gainLossPercentage,
+                `holding ${index} gain/loss percentage`,
+              ),
+        valuationStatus:
+          typeof entry.valuationStatus === "string"
+            ? entry.valuationStatus
+            : undefined,
+        stale: String(entry.valuationStatus ?? "").toUpperCase() === "STALE",
+      };
     },
-    holdingsByCategory,
-    members: Array.isArray(summary.members)
-      ? summary.members.map((member: Record<string, any>, index: number) => {
-          const name = String(member.name ?? `Member ${index + 1}`);
-          const initials = name
+  );
+
+  const members: MemberWealth[] = Array.isArray(summary.members)
+    ? summary.members.flatMap((value, index) => {
+        if (!isRecord(value)) return [];
+
+        const member = value;
+        const financialValues = [
+          parseNumber(member.liquidBalance),
+          parseNumber(member.assets ?? member.investmentCurrentValue),
+          parseNumber(member.liabilities ?? member.outstandingLoans),
+          parseNumber(member.netWorthContribution ?? member.netWorth),
+        ];
+        const [
+          liquidBalance,
+          investmentCurrentValue,
+          outstandingLoans,
+          netWorth,
+        ] = financialValues;
+        if (
+          liquidBalance === undefined ||
+          investmentCurrentValue === undefined ||
+          outstandingLoans === undefined ||
+          netWorth === undefined
+        ) {
+          return [];
+        }
+
+        const name = String(member.name ?? `Member ${index + 1}`);
+        const initials =
+          name
             .split(" ")
             .map((part) => part[0])
             .join("")
             .slice(0, 2)
             .toUpperCase() || "F";
 
-          return {
+        return [
+          {
             userId: String(member.memberId ?? member.userId ?? `member-${index + 1}`),
             name,
             initials,
             role: "Member" as const,
-            liquidBalance: asNumber(member.liquidBalance ?? 0),
-            investmentCurrentValue: asNumber(member.assets ?? member.investmentCurrentValue ?? 0),
-            outstandingLoans: asNumber(member.liabilities ?? member.outstandingLoans ?? 0),
-            netWorth: asNumber(member.netWorthContribution ?? member.netWorth ?? 0),
+            liquidBalance,
+            investmentCurrentValue,
+            outstandingLoans,
+            netWorth,
             allocation: [],
-          };
-        })
-      : [],
+          },
+        ];
+      })
+    : [];
+  const changeVsLastMonth = isRecord(familyInfo.changeVsLastMonth)
+    ? familyInfo.changeVsLastMonth
+    : {};
+
+  return {
+    asOf: String(summary.asOf ?? ""),
+    currency: String(summary.currency ?? "INR"),
+    family: {
+      name: String(familyInfo.name ?? "Family"),
+      memberCount: requiredNumber(
+        familyInfo.memberCount ?? (Array.isArray(summary.members) ? summary.members.length : 0),
+        "memberCount",
+      ),
+      totals: {
+        liquidBalance,
+        investedAmount,
+        investmentCurrentValue,
+        unrealisedGain,
+        outstandingLoans,
+        netWorth,
+      },
+      changeVsLastMonth: {
+        amount:
+          changeVsLastMonth.amount == null
+            ? null
+            : requiredNumber(changeVsLastMonth.amount, "change amount"),
+        percent:
+          changeVsLastMonth.percent == null
+            ? null
+            : requiredNumber(changeVsLastMonth.percent, "change percent"),
+      },
+      allocation,
+      trend,
+    },
+    holdingsByCategory,
+    members,
   };
 }
 
-const allocation: AllocationEntry[] = [
-  { category: "Savings balance", group: "liquid", investedAmount: 28800, currentValue: 28800 },
-  { category: "Gold", group: "precious", investedAmount: 16000, currentValue: 17365 },
-  { category: "Fixed Deposit", group: "deposits", investedAmount: 10500, currentValue: 11038 },
-  { category: "Recurring Deposit", group: "deposits", investedAmount: 5000, currentValue: 5142 },
-  { category: "Mutual Funds", group: "market", investedAmount: 24000, currentValue: 29610 },
-  { category: "SIP", group: "market", investedAmount: 18000, currentValue: 20940 },
-  { category: "Bonds", group: "market", investedAmount: 8000, currentValue: 8320 },
-  { category: "Post Office", group: "govt", investedAmount: 7000, currentValue: 7000 },
-  { category: "PPF", group: "govt", investedAmount: 12000, currentValue: 13260 },
-  { category: "T-Bill", group: "govt", investedAmount: 6000, currentValue: 6180 },
-  { category: "Real Estate", group: "property", investedAmount: 260000, currentValue: 315000, stale: true },
-];
-
-const members: MemberWealth[] = [
-  {
-    userId: "1",
-    name: "Muthu A",
-    initials: "M",
-    role: "Owner",
-    liquidBalance: 19400,
-    investmentCurrentValue: 344015,
-    outstandingLoans: 84000,
-    netWorth: 279415,
-    allocation: [
-      { category: "Real Estate", currentValue: 315000 },
-      { category: "Mutual Funds", currentValue: 29610 },
-      { category: "Gold", currentValue: 12365 },
-      { category: "PPF", currentValue: 8860 },
-      { category: "Fixed Deposit", currentValue: 6180 },
-    ],
-  },
-  {
-    userId: "2",
-    name: "Swathi",
-    initials: "S",
-    role: "Member",
-    liquidBalance: 9400,
-    investmentCurrentValue: 89840,
-    outstandingLoans: 12000,
-    netWorth: 87240,
-    allocation: [
-      { category: "SIP", currentValue: 20940 },
-      { category: "Bonds", currentValue: 8320 },
-      { category: "Post Office", currentValue: 7000 },
-      { category: "Gold", currentValue: 5000 },
-      { category: "Recurring Deposit", currentValue: 5142 },
-    ],
-  },
-];
-
-const investedAmount = allocation
-  .filter((a) => a.group !== "liquid")
-  .reduce((s, a) => s + a.investedAmount, 0);
-const investmentCurrentValue = allocation
-  .filter((a) => a.group !== "liquid")
-  .reduce((s, a) => s + a.currentValue, 0);
-const liquidBalance = 28800;
-const outstandingLoans = 96000;
-const netWorth = liquidBalance + investmentCurrentValue - outstandingLoans;
-
-export const familyWealth: FamilyWealth = {
-  asOf: "2026-08-23",
-  currency: "INR",
-  family: {
-    name: "KV Family",
-    memberCount: 2,
-    totals: {
-      liquidBalance,
-      investedAmount,
-      investmentCurrentValue,
-      unrealisedGain: investmentCurrentValue - investedAmount,
-      outstandingLoans,
-      netWorth,
-    },
-    changeVsLastMonth: { amount: 21480, percent: 5.8 },
-    allocation,
-    trend: [
-      { month: "Sep", netWorth: 268000, liquid: 14000, investments: 340000 },
-      { month: "Oct", netWorth: 274500, liquid: 15200, investments: 346000 },
-      { month: "Nov", netWorth: 281900, liquid: 17800, investments: 351000 },
-      { month: "Dec", netWorth: 292400, liquid: 21000, investments: 358000 },
-      { month: "Jan", netWorth: 301100, liquid: 19600, investments: 366000 },
-      { month: "Feb", netWorth: 312800, liquid: 22400, investments: 374000 },
-      { month: "Mar", netWorth: 324600, liquid: 24100, investments: 381000 },
-      { month: "Apr", netWorth: 336900, liquid: 25600, investments: 389000 },
-      { month: "May", netWorth: 349200, liquid: 26900, investments: 397000 },
-      { month: "Jun", netWorth: 361400, liquid: 27600, investments: 404000 },
-      { month: "Jul", netWorth: 373175, liquid: 28100, investments: 411000 },
-      { month: "Aug", netWorth: 394655, liquid: 28800, investments: 433855 },
-    ],
-  },
-  members,
-};
-
 export function formatINR(value: number | null | undefined, compact = false) {
-  const parsedValue = value == null ? 0 : Number(value);
-  const numericValue = !Number.isFinite(parsedValue) || Object.is(parsedValue, -0) || Math.abs(parsedValue) < 0.5
+  if (value == null || !Number.isFinite(value)) return "—";
+
+  const numericValue = Object.is(value, -0) || Math.abs(value) < 0.5
     ? 0
-    : parsedValue;
+    : value;
 
   return new Intl.NumberFormat("en-IN", {
     style: "currency",

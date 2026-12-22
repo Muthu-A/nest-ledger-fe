@@ -448,6 +448,7 @@ export const en = {
     invitationSent: 'Invitation Sent!',
     copy: 'Copy',
     expiresOn: 'Expires on',
+    wealthUnavailable: 'Family wealth data is currently unavailable.',
     close: 'Close',
   },
 
